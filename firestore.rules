@@ -64,7 +64,7 @@ service cloud.firestore {
       allow get: if resource.data.isDemo == true
         && resource.data.status in ['ACTIVE', 'LOCKED']
         && resource.data.email is string
-        && resource.data.email.matches('^.*@tdtbank[.]demo;
+        && resource.data.email.matches('^[A-Za-z0-9._%+-]+@tdtbank[.]demo$');
       allow list, create, update, delete: if false;
     }
 
