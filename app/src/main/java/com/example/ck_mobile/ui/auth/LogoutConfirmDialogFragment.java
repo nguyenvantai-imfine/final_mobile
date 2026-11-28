@@ -17,7 +17,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.DialogFragment;
 
-import com.example.ck_mobile.databinding.DialogLogoutConfirmBinding;
+import com.example.ck_mobile.databinding.ActivityLogoutDialogBinding;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -26,7 +26,7 @@ public class LogoutConfirmDialogFragment extends DialogFragment {
     public static final String TAG = "LogoutConfirmDialog";
     private static final String ARG_EMAIL = "arg_email";
 
-    private DialogLogoutConfirmBinding binding;
+    private ActivityLogoutDialogBinding binding;
     private OnLogoutConfirmedListener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -87,7 +87,7 @@ public class LogoutConfirmDialogFragment extends DialogFragment {
             @Nullable ViewGroup container,
             @Nullable Bundle savedInstanceState
     ) {
-        binding = DialogLogoutConfirmBinding.inflate(inflater, container, false);
+        binding = ActivityLogoutDialogBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
 
@@ -112,15 +112,15 @@ public class LogoutConfirmDialogFragment extends DialogFragment {
         binding.tvSessionAccountInfo.setText(spanned);
 
         View.OnClickListener dismissClick = v -> dismissAllowingStateLoss();
-        binding.logoutBackdrop.setOnClickListener(dismissClick);
-        binding.btnCancelLogout.setOnClickListener(dismissClick);
-        binding.btnCloseX.setOnClickListener(dismissClick);
-        binding.cardLogoutDialog.setOnClickListener(v -> { /* chặn click xuyên qua card */ });
+        binding.scrimOverlay.setOnClickListener(dismissClick);
+        binding.btnCancel.setOnClickListener(dismissClick);
+        binding.btnClose.setOnClickListener(dismissClick);
+        binding.logoutDialog.setOnClickListener(v -> { /* chặn click xuyên qua card */ });
 
         binding.btnConfirmLogout.setOnClickListener(v -> {
             binding.btnConfirmLogout.setEnabled(false);
-            binding.btnCancelLogout.setEnabled(false);
-            binding.btnCloseX.setEnabled(false);
+            binding.btnCancel.setEnabled(false);
+            binding.btnClose.setEnabled(false);
             binding.btnConfirmLogout.setIcon(null);
             binding.btnConfirmLogout.setText("Đang thoát...");
 
