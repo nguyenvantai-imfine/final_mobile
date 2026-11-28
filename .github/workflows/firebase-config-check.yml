@@ -1,0 +1,57 @@
+name: Firebase configuration checks
+
+on:
+  pull_request:
+    paths:
+      - "firebase.json"
+      - ".firebaserc"
+      - "firestore.rules"
+      - "storage.rules"
+      - "firestore.indexes.json"
+      - "firebase-seed/**"
+      - ".gitignore"
+      - ".github/workflows/firebase-config-check.yml"
+  push:
+    branches:
+      - "feature/firebase-phase-2"
+    paths:
+      - "firebase.json"
+      - ".firebaserc"
+      - "firestore.rules"
+      - "storage.rules"
+      - "firestore.indexes.json"
+      - "firebase-seed/**"
+      - ".gitignore"
+      - ".github/workflows/firebase-config-check.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate JSON configuration
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('.firebaserc', 'utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firestore.indexes.json', 'utf8'))"
+          node -e "JSON.parse(require('fs').readFileSync('firebase-seed/package.json', 'utf8'))"
+
+      - name: Validate seed JavaScript syntax
+        run: node --check firebase-seed/seed.js
+
+      - name: Run seed dry-run without credentials
+        run: node firebase-seed/seed.js
+
+      - name: Ensure local credentials are ignored
+        run: |
+          grep -q "firebase-seed/serviceAccountKey.json" .gitignore
+          grep -q "firebase-seed/.env" .gitignore
+          test ! -f firebase-seed/serviceAccountKey.json
+          test ! -f firebase-seed/.env

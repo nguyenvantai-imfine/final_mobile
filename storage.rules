@@ -1,23 +1,39 @@
 rules_version = '2';
 
-// Ảnh eKYC: kyc/{uid}/face_*.jpg. Triển khai: firebase deploy --only storage
-// Lưu ý: dùng firestore.get() nên lần đầu triển khai Firebase có thể yêu cầu cấp quyền
-// "Firebase Rules Firestore Service Agent" cho Storage Rules (làm theo gợi ý trên console).
 service firebase.storage {
   match /b/{bucket}/o {
-
-    function isOfficer() {
-      return request.auth != null
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'OFFICER';
+    function signedIn() {
+      return request.auth != null;
     }
 
-    match /kyc/{uid}/{file} {
-      allow read: if request.auth != null && (request.auth.uid == uid || isOfficer());
-      allow write: if isOfficer()
+    function profile() {
+      return firestore.get(
+        /databases/(default)/documents/users/$(request.auth.uid)
+      ).data;
+    }
+
+    function activeUser() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && profile().status == 'ACTIVE';
+    }
+
+    function officer() {
+      return activeUser() && profile().role == 'OFFICER';
+    }
+
+    // KYC images are stored as files; Firestore stores only the Storage path.
+    match /kyc/{uid}/{fileName} {
+      allow read: if activeUser() && (request.auth.uid == uid || officer());
+      allow create, update: if activeUser()
+        && (request.auth.uid == uid || officer())
+        && request.resource != null
         && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/.*');
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if false;
     }
 
+    // No public files or other uploads in the demo project.
     match /{allPaths=**} {
       allow read, write: if false;
     }
