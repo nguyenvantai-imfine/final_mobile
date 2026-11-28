@@ -396,8 +396,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:nestedScrollingEnabled="false"
-                tools:listitem="@layout/item_mortgage_installment" />
+                android:nestedScrollingEnabled="false" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/card_schedule_empty_state"
