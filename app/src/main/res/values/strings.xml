@@ -6,7 +6,7 @@
     <string name="hero_illustration">Illustration showing smartphone with banking features</string>
     <string name="onboarding_headline">Quản lý tài chính &amp; Thanh toán siêu tốc</string>
     <string name="onboarding_body">Trải nghiệm ngân hàng số chuẩn bảo mật quốc tế, chuyển tiền 24/7 và đầu tư sinh lời vượt trội.</string>
-    <string name="continue_button">Tiếp tục</string>
+    
 
     <!-- Splash Screen -->
     <string name="splash_slogan">Ngân hàng số thế hệ mới</string>
@@ -222,7 +222,7 @@
     <string name="action_savings">Tiết kiệm</string>
     <string name="action_card">Thẻ TDT</string>
     <string name="recent_transactions">Giao dịch gần đây</string>
-    <string name="view_all">Xem tất cả</string>
+    
     <string name="transaction_university">Đại học Tôn Đức Thắng</string>
     <string name="transaction_detail_1">Học phí kỳ 2 • Hôm nay 14:20</string>
     <string name="transaction_amount_1">-12,500,000 đ</string>
@@ -258,11 +258,11 @@
     <string name="util_hotel_label">Khách sạn</string>
     <string name="util_shop_label">Mua sắm</string>
     <string name="util_branch_label">Chi nhánh</string>
-    <string name="nav_home">Trang chủ</string>
+    
     <string name="nav_accounts">Tài khoản</string>
-    <string name="nav_utilities">Tiện ích</string>
-    <string name="nav_map">Bản đồ</string>
-    <string name="nav_profile">Cá nhân</string>
+    
+    
+    
 
     <!-- Customer Accounts Screen -->
     <string name="accounts_screen_title">Tài Khoản</string>
@@ -313,7 +313,7 @@
     <string name="add_principal_button">Nạp thêm gốc</string>
     <string name="withdraw_button">Rút tiết kiệm</string>
     <string name="interest_history_title">Lịch sử trả lãi</string>
-    <string name="view_all">Xem tất cả</string>
+    
     <string name="interest_month_10">Trả lãi định kỳ tháng 10</string>
     <string name="interest_date_10">15/10/2026</string>
     <string name="interest_month_09">Trả lãi định kỳ tháng 09</string>
@@ -349,14 +349,14 @@
     <string name="method_vnpay_desc">Thanh toán qua cổng VNPay</string>
     <string name="method_stripe_title">Qua cổng quốc tế Stripe</string>
     <string name="method_stripe_desc">Hỗ trợ Visa / Mastercard</string>
-    <string name="vnpay_text_1">VN</string>
-    <string name="vnpay_text_2">PAY</string>
+    
+    
     <string name="qr_pay_badge">QR Pay</string>
     <string name="global_badge">Global</string>
     <string name="deposit_security_note">Giao dịch an toàn chuẩn PCI-DSS &amp; bảo mật sinh trắc học TDT Sovereign.</string>
     <string name="deposit_info_title">Thông tin nạp tiền</string>
     <string name="deposit_info_desc">Hạn mức và biểu phí áp dụng theo quy định hiện hành của từng kênh nạp.</string>
-    <string name="continue_button">Tiếp tục</string>
+    
     <string name="biometric_note">Xác thực bằng FaceID / Sinh trắc học bước kế</string>
 
     <!-- Loan Detail (Mortgage) Screen -->
@@ -418,9 +418,9 @@
     <string name="source_account_label">Tài khoản nguồn</string>
     <string name="account_active_status">Đang hoạt động</string>
     <string name="account_checking_title_short">Checking - Tài khoản thanh toán</string>
-    <string name="default_badge">Mặc định</string>
-    <string name="account_number_masked">1903 •••• 6666</string>
-    <string name="available_balance_label">Số dư khả dụng:</string>
+    
+    
+    
     <string name="account_balance_value">15.850.000 đ</string>
     <string name="withdraw_amount_label">Số tiền muốn rút</string>
     <string name="min_withdraw_label">Tối thiểu: 50.000 đ</string>
@@ -470,16 +470,16 @@
     <string name="saved_beneficiaries_title">Người thụ hưởng đã lưu</string>
     <string name="view_all_contacts">Xem tất cả danh bạ</string>
     <string name="search_beneficiary_hint">Tìm kiếm người nhận, số tài khoản...</string>
-    <string name="beneficiary_1_initials">TM</string>
-    <string name="beneficiary_1_name">TRẦN MINH QUÝ</string>
-    <string name="beneficiary_1_bank">TDT Bank •••• 8899</string>
+    
+    
+    
     <string name="transfer_now">Chuyển ngay</string>
-    <string name="beneficiary_2_initials">LH</string>
-    <string name="beneficiary_2_name">LÊ HOÀNG ĐẠT</string>
-    <string name="beneficiary_2_bank">Vietcombank •••• 1234</string>
-    <string name="beneficiary_3_initials">NT</string>
-    <string name="beneficiary_3_name">NGUYỄN THU HÀ</string>
-    <string name="beneficiary_3_bank">BIDV •••• 5678</string>
+    
+    
+    
+    
+    
+    
     <string name="scan_qr_button">Quét mã QR</string>
     <string name="add_recipient_button">Thêm người nhận</string>
 
@@ -502,7 +502,7 @@
     <string name="recipient_account_number">1029 384 756</string>
     <string name="recipient_label">Người thụ hưởng</string>
     <string name="recipient_info_label">Thông tin người nhận</string>
-    <string name="recipient_name">TRẦN MINH QUÝ</string>
+    
     <string name="recipient_bank_info">Ngân hàng TDT Bank • CN Sài Gòn</string>
     <string name="transfer_amount_label">Số tiền chuyển</string>
     <string name="transfer_max_button">Chuyển tối đa</string>
@@ -528,7 +528,7 @@
     <string name="receiving_bank_label">Ngân hàng nhận</string>
     <string name="bank_vietcombank">Vietcombank</string>
     <string name="bank_vietcombank_full">TMCP Ngoại Thương Việt Nam</string>
-    <string name="bank_bidv">BIDV</string>
+    
     <string name="bank_techcombank">Techcombank</string>
     <string name="bank_mb">MB Bank</string>
     <string name="recipient_account_number_label">Số tài khoản nhận</string>
@@ -563,6 +563,7 @@
     <string name="add_new_button">Thêm mới</string>
     <string name="search_beneficiary_hint_list">Tìm tên hoặc số tài khoản</string>
     <string name="filter_all_simple">Tất cả</string>
+    <string name="branch_filter_all">Tất cả</string>
     <string name="filter_internal">Nội bộ TDT</string>
     <string name="filter_interbank">Liên ngân hàng</string>
     <string name="beneficiary_1_initials">TM</string>
@@ -608,7 +609,7 @@
     <string name="transaction_security_notice_desc">Giao dịch có thể yêu cầu xác thực bổ sung tùy theo quy định áp dụng. Tuyệt đối không chia sẻ mã xác thực với bất kỳ ai.</string>
     <string name="auth_method_label">Phương thức xác thực</string>
     <string name="auth_method_value">Sinh trắc học / Smart OTP</string>
-    <string name="change_button">Thay đổi</string>
+    
     <string name="confirm_continue_button">Xác nhận &amp; Tiếp tục</string>
     <string name="ssl_security_note">Bảo mật bằng chứng chỉ SSL 256-bit</string>
 
@@ -1083,7 +1084,7 @@
 
     <!-- Customer Profile Screen -->
     <string name="customer_profile_title">Thông tin cá nhân</string>
-    <string name="notifications">Thông báo</string>
+    
     <string name="customer_name">Nguyễn Văn Tài</string>
     <string name="customer_email">tai.nv@tdtu.edu.vn</string>
     <string name="ekyc_verified">Đã xác thực eKYC</string>
