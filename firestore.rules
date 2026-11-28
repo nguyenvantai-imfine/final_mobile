@@ -64,7 +64,90 @@ service cloud.firestore {
       allow get: if resource.data.isDemo == true
         && resource.data.status in ['ACTIVE', 'LOCKED']
         && resource.data.email is string
-        && resource.data.email.matches('.*@tdtbank[.]demo');
+        && resource.data.email.matches('^.*@tdtbank[.]demo;
+      allow list, create, update, delete: if false;
+    }
+
+    // Root-level account documents follow the approved ERD.
+    // Balance/account mutations are server-only; Android clients are read-only here.
+    match /accounts/{accountId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
+    match /account_lookup/{accountNumber} {
+      allow get: if activeUser() && resource.data.isDemo == true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Immutable ledger. Trusted backend/Admin SDK is the only writer.
+    match /transactions/{txId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /kyc/{uid} {
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
+    match /otp/{otpId} {
+      allow read, write: if false;
+    }
+
+    match /loan_installments/{installmentId} {
+      allow get, list: if officer() || ownsAccount(resource.data.accountId);
+      allow create, update, delete: if false;
+    }
+
+    match /rates/{rateId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /service_catalog/{serviceId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /banks/{bankCode} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // Deny everything not explicitly included above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+);
       allow list, create, update, delete: if false;
     }
 
