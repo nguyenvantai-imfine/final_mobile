@@ -1,0 +1,16 @@
+{
+  "name": "firebase-seed",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TDT Bank demo-data seeder using Firebase Admin SDK",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "seed:dry": "node seed.js",
+    "seed:apply": "node seed.js --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
