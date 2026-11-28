@@ -16,6 +16,45 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
+            <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <ImageButton
+                            android:id="@+id/btn_back_schedule"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Quay lại"
+                            android:src="@drawable/ic_arrow_back"
+                            android:tint="@color/tdt_brand_primary" />
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Lịch trả nợ"
+                            android:textColor="@color/tdt_text_primary"
+                            android:textSize="20sp"
+                            android:textStyle="bold" />
+                        <ImageButton
+                            android:id="@+id/btn_download_schedule"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Tải lịch trả nợ"
+                            android:src="@drawable/ic_download"
+                            android:tint="@color/tdt_brand_primary" />
+                        <ImageButton
+                            android:id="@+id/btn_export_schedule_120"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:contentDescription="Xuất lịch trả nợ"
+                            android:src="@drawable/ic_share"
+                            android:tint="@color/tdt_brand_primary" />
+                    </LinearLayout>
             android:paddingStart="16dp"
             android:paddingTop="16dp"
             android:paddingEnd="16dp"
@@ -46,6 +85,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
+                        android:id="@+id/tv_schedule_contract_code"
                         android:text="@string/contract_id"
                         android:textColor="@color/tdt_text_primary"
                         android:textSize="14sp"
@@ -66,6 +106,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:id="@+id/tv_schedule_term_badge"
                             android:text="@string/contract_term_info"
                             android:textColor="@color/tdt_text_secondary"
                             android:textSize="12sp" />
@@ -97,6 +138,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
+                            android:id="@+id/tv_schedule_paid_count"
                             android:text="@string/paid_periods_value"
                             android:textColor="@color/tdt_success"
                             android:textSize="16sp"
@@ -121,6 +163,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
+                            android:id="@+id/tv_schedule_remaining_count"
                             android:text="@string/remaining_periods_value"
                             android:textColor="@color/tdt_text_secondary"
                             android:textSize="16sp"
@@ -136,7 +179,7 @@
                     android:orientation="vertical">
 
                     <ProgressBar
-                        android:id="@+id/progress_payment"
+                        android:id="@+id/progress_schedule_completion"
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="10dp"
@@ -162,11 +205,27 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:id="@+id/tv_schedule_completion_percent"
                             android:text="@string/payment_progress_value"
                             android:textColor="@color/tdt_text_secondary"
                             android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
+                <TextView
+                    android:id="@+id/tv_schedule_installment_ratio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:textColor="@color/tdt_text_secondary"
+                    android:textSize="12sp" />
+                <TextView
+                    android:id="@+id/tv_schedule_interest_rate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/tdt_brand_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <!-- Next Payment Highlight Card -->
@@ -212,6 +271,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
+                        android:id="@+id/tv_schedule_next_due_meta"
                         android:text="@string/next_payment_due"
                         android:textColor="@color/tdt_text_primary"
                         android:textSize="16sp"
@@ -235,6 +295,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:id="@+id/tv_schedule_next_due_amount"
                         android:text="@string/next_payment_amount"
                         android:textColor="@color/tdt_brand_primary"
                         android:textSize="18sp"
@@ -260,67 +321,38 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
                 android:scrollbars="none">
-
-                <LinearLayout
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chip_group_schedule_filter"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/chip_all"
+                    app:singleSelection="true"
+                    app:selectionRequired="true">
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_all"
+                        style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_filter_chip_active"
-                        android:paddingStart="14dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/filter_all"
-                        android:textColor="@color/tdt_on_primary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chip_upcoming"
+                        android:checked="true"
+                        android:text="@string/filter_all" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_due"
+                        style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_filter_chip_inactive"
-                        android:paddingStart="14dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/filter_upcoming"
-                        android:textColor="@color/tdt_text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chip_paid"
+                        android:text="@string/filter_upcoming" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_paid"
+                        style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_filter_chip_inactive"
-                        android:paddingStart="14dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/filter_paid"
-                        android:textColor="@color/tdt_text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/chip_overdue"
+                        android:text="@string/filter_paid" />
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chip_filter_overdue"
+                        style="@style/Widget.Material3.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_filter_chip_inactive"
-                        android:paddingStart="14dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="14dp"
-                        android:paddingBottom="6dp"
-                        android:text="@string/filter_overdue"
-                        android:textColor="@color/tdt_text_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                        android:text="@string/filter_overdue" />
+                </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
             <!-- Year Dropdown & List Meta -->
@@ -339,39 +371,59 @@
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="11sp" />
 
-                <LinearLayout
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_select_schedule_year"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_year_dropdown"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingTop="4dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="4dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/year_2026"
-                        android:textColor="@color/tdt_text_primary"
-                        android:textSize="12sp" />
-
-                    <ImageView
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_marginStart="4dp"
-                        android:src="@drawable/ic_keyboard_arrow_down"
-                        android:tint="@color/tdt_text_secondary" />
-                </LinearLayout>
+                    android:layout_height="40dp"
+                    android:text="@string/year_2026"
+                    app:icon="@drawable/ic_keyboard_arrow_down"
+                    app:iconGravity="textEnd"
+                    app:iconTint="@color/tdt_text_secondary"
+                    style="@style/Widget.Material3.Button.OutlinedButton" />
             </LinearLayout>
 
-            <!-- Installment Cards List -->
+            <TextView
+                android:id="@+id/tv_schedule_year_total"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/tdt_text_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_installment_schedule"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:nestedScrollingEnabled="false"
+                tools:listitem="@layout/item_mortgage_installment" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_schedule_empty_state"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:visibility="gone"
+                app:cardCornerRadius="12dp"
+                app:cardBackgroundColor="@color/tdt_surface_container_low">
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:padding="20dp"
+                    android:gravity="center"
+                    android:text="Không có kỳ thanh toán phù hợp"
+                    android:textColor="@color/tdt_text_secondary"
+                    android:textSize="13sp" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Static Stitch preview cards hidden when the live schedule adapter is active -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <!-- Card 1: Kỳ 37/120 (Đến hạn) -->
                 <LinearLayout
