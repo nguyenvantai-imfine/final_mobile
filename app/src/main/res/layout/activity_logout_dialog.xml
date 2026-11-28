@@ -509,6 +509,7 @@
 
             <!-- Description -->
             <TextView
+                android:id="@+id/tv_session_account_info"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
