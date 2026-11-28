@@ -31,8 +31,8 @@
                 app:layout_constraintStart_toStartOf="parent"
                 app:layout_constraintTop_toTopOf="parent">
 
-                <ImageView
-                    android:id="@+id/btn_back"
+                <ImageButton
+                    android:id="@+id/btn_back_saving"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:padding="10dp"
@@ -50,11 +50,20 @@
                     android:textStyle="bold" />
 
                 <ImageView
-                    android:id="@+id/btn_share"
+                    android:id="@+id/btn_more_saving"
                     android:layout_width="44dp"
                     android:layout_height="44dp"
                     android:padding="10dp"
                     android:src="@drawable/ic_share"
+                    android:tint="@color/tdt_on_primary" />
+
+                <ImageButton
+                    android:id="@+id/btn_copy_saving_detail"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Sao chép số tài khoản"
+                    android:src="@drawable/ic_content_copy"
                     android:tint="@color/tdt_on_primary" />
 
                 <FrameLayout
@@ -116,6 +125,7 @@
                             android:background="@drawable/bg_pulse_dot" />
 
                         <TextView
+                        android:id="@+id/tv_saving_detail_rate_pill"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/earning_badge"
@@ -133,6 +143,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tv_saving_detail_balance"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/principal_amount"
@@ -195,6 +206,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                        android:id="@+id/tv_saving_effective_rate"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_rate_badge"
@@ -209,6 +221,7 @@
                         </LinearLayout>
 
                         <TextView
+                        android:id="@+id/tv_saving_detail_number"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -273,6 +286,7 @@
                             android:orientation="horizontal">
 
                             <TextView
+                        android:id="@+id/tv_saving_monthly_profit"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/monthly_profit_amount"
@@ -291,6 +305,30 @@
                         </LinearLayout>
 
                         <TextView
+                                android:id="@+id/tv_saving_projected_interest"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/tdt_brand_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tv_saving_accrued_days"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/tdt_text_secondary"
+                                android:textSize="11sp" />
+                            <TextView
+                                android:id="@+id/tv_saving_accrued_interest"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="@color/tdt_brand_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                            <TextView
+                        android:id="@+id/tv_saving_accrued_note"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -317,6 +355,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                        android:id="@+id/tv_saving_elapsed_term"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -325,6 +364,7 @@
                             android:textSize="11sp" />
 
                         <TextView
+                        android:id="@+id/tv_saving_term_percent"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/maturity_progress_value"
@@ -334,7 +374,7 @@
                     </LinearLayout>
 
                     <ProgressBar
-                        android:id="@+id/progress_maturity"
+                        android:id="@+id/progress_saving_term"
                         style="?android:attr/progressBarStyleHorizontal"
                         android:layout_width="match_parent"
                         android:layout_height="6dp"
@@ -397,6 +437,7 @@
                         android:padding="12dp">
 
                         <TextView
+                        android:id="@+id/tv_saving_start_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/term_duration_label"
@@ -404,6 +445,7 @@
                             android:textSize="11sp" />
 
                         <TextView
+                        android:id="@+id/tv_saving_term_months_sub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -411,6 +453,20 @@
                             android:textColor="@color/tdt_text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Ngày mở sổ"
+                            android:textColor="@color/tdt_text_secondary"
+                            android:textSize="11sp" />
+                        <TextView
+                            android:id="@+id/tv_saving_opened_date"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/tdt_text_primary"
+                            android:textSize="12sp" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -429,6 +485,7 @@
                                 android:textSize="11sp" />
 
                             <TextView
+                        android:id="@+id/tv_saving_payout_method"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
@@ -450,6 +507,7 @@
                         android:padding="12dp">
 
                         <TextView
+                        android:id="@+id/tv_saving_end_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/maturity_date_label"
@@ -457,6 +515,7 @@
                             android:textSize="11sp" />
 
                         <TextView
+                        android:id="@+id/tv_saving_due_date"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -520,6 +579,7 @@
                         android:layout_weight="1" />
 
                     <TextView
+                        android:id="@+id/tv_saving_renewal_instruction"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/renewal_method_value"
@@ -527,6 +587,20 @@
                         android:textSize="11sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="Tài khoản nhận lãi"
+                    android:textColor="@color/tdt_text_secondary"
+                    android:textSize="11sp" />
+                <TextView
+                    android:id="@+id/tv_saving_beneficiary_account"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/tdt_text_primary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <!-- Action Buttons -->
@@ -541,7 +615,7 @@
                 app:layout_constraintTop_toBottomOf="@id/term_info_card">
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_add_principal"
+                    android:id="@+id/btn_saving_topup"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
@@ -554,7 +628,7 @@
                     style="@style/Widget.TDT.Button.Primary" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_withdraw"
+                    android:id="@+id/btn_saving_early_withdraw"
                     android:layout_width="0dp"
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
@@ -566,6 +640,14 @@
                     app:iconTint="@color/tdt_on_primary_container"
                     style="@style/Widget.TDT.Button.Secondary" />
             </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_saving_change_renewal"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="8dp"
+                android:text="Thay đổi phương thức tái tục"
+                style="@style/Widget.TDT.Button.Outlined" />
 
             <!-- Interest Ledger -->
             <LinearLayout
