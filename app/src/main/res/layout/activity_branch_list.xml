@@ -186,7 +186,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginEnd="8dp"
-                        android:text="@string/filter_all"
+                        android:text="@string/branch_filter_all"
                         android:textColor="@color/tdt_on_primary_fixed"
                         android:textSize="12sp"
                         app:backgroundTint="@color/tdt_primary_fixed"
