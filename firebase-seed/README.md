@@ -1,0 +1,81 @@
+# TDT Bank – Demo Firebase Seed
+
+Script tạo dữ liệu giả lập cho đồ án TDT Bank bằng Firebase Admin SDK. Script không chạy trong Android và không đưa Service Account Key vào APK.
+
+## Yêu cầu
+
+- Node.js 20 trở lên.
+- Firebase project `ebank-final`.
+- Email/Password provider được bật trong Firebase Authentication.
+- Cloud Firestore đã được tạo.
+- Service Account có quyền quản trị Firebase Authentication và Cloud Firestore.
+
+## Cài đặt cục bộ
+
+1. Copy `.env.example` thành `.env`.
+2. Đổi `DEMO_DEFAULT_PASSWORD` thành mật khẩu demo do nhóm tự chọn (ít nhất 10 ký tự).
+3. Tải Service Account JSON từ Firebase Console và đặt tại `firebase-seed/serviceAccountKey.json`, hoặc đặt biến `GOOGLE_APPLICATION_CREDENTIALS` tới vị trí file key an toàn.
+4. Không gửi file key, `.env` hoặc mật khẩu lên GitHub.
+5. Chạy:
+
+```bash
+npm install
+node seed.js
+```
+
+Lệnh trên chỉ in kế hoạch, không ghi dữ liệu. Sau khi đã xác nhận đúng project, chạy:
+
+```bash
+node seed.js --apply
+```
+
+## Dữ liệu được tạo
+
+| Collection / resource | Số lượng dự kiến |
+|---|---:|
+| Firebase Authentication users | 14 |
+| `users` | 14 |
+| `accounts` | 28 |
+| `transactions` | 396 |
+| `orders` | 72 |
+| `kyc` | 12 |
+| `users/{uid}/chat_messages` | 96 |
+| `loan_installments` | 48 |
+| `login_lookup` | 42 |
+| `account_lookup` | 24 |
+| `service_catalog` | 12 |
+| `branches` | 8 |
+| `banks` | 8 |
+| `rates` | 4 |
+| `audit_logs` | 16 |
+| `config` | 1 |
+| **Tổng Firestore documents** | **781** |
+
+Tất cả bản ghi đều là dữ liệu giả lập. Script không tạo OTP đang hiệu lực và không upload ảnh KYC.
+
+## Đăng nhập demo
+
+Tất cả người dùng mới tạo bởi script dùng cùng mật khẩu được đặt trong `.env` (`DEMO_DEFAULT_PASSWORD`). Với mỗi người dùng, email, số điện thoại và mọi số tài khoản của người đó là các định danh thay thế cho **cùng một Firebase Auth UID và cùng mật khẩu**.
+
+| Vai trò | Email | Số điện thoại | Trạng thái |
+|---|---|---|---|
+| Officer | `officer001@tdtbank.demo` | `0888000001` | ACTIVE |
+| Officer | `officer002@tdtbank.demo` | `0888000002` | ACTIVE |
+| Customer 01–11 | `customer001@tdtbank.demo` … `customer011@tdtbank.demo` | `0905000001` … `0905000011` | ACTIVE |
+| Customer 12 | `customer012@tdtbank.demo` | `0905000012` | LOCKED |
+
+Số tài khoản được tạo tuần tự từ `970000000101` trở đi. Tài khoản khách hàng có thể dùng làm định danh đăng nhập gồm Checking, Saving và Mortgage; `account_lookup` chỉ chứa Checking/Saving để tra cứu người thụ hưởng.
+
+Với người dùng đã tồn tại trong Firebase Authentication, script giữ nguyên mật khẩu hiện tại trừ khi `RESET_DEMO_PASSWORD=true`. Chỉ bật tùy chọn reset khi nhóm thực sự muốn đổi mật khẩu của tất cả tài khoản seed.
+
+## Tính lặp lại và lưu ý
+
+- Document IDs được tạo ổn định, nên chạy lại sẽ ghi đè các document seed tương ứng thay vì nhân bản chúng.
+- Script không xóa document cũ ngoài tập ID do script quản lý. Nếu đổi số điện thoại/số tài khoản trong dữ liệu seed, cần chủ động dọn alias cũ.
+- Một người dùng LOCKED vẫn tồn tại ở Firebase Auth để ứng dụng demo có thể đăng nhập rồi đọc trạng thái hồ sơ và từ chối truy cập. Auth user không bị disable.
+- Ledger có số dư đầu kỳ, `balanceBefore`, `balanceAfter` và cặp bút toán chuyển khoản ring theo `groupId`.
+- Admin SDK bỏ qua Firestore Security Rules. Chỉ chạy trên project demo đã xác nhận.
+
+## Bảo mật lookup đăng nhập
+
+Ứng dụng hiện đọc `login_lookup/{phone_...}` hoặc `login_lookup/{acc_...}` trước khi xác thực Firebase Auth. Firestore Rules vì vậy chỉ cho phép `get` trực tiếp đối với document có `isDemo=true`, trạng thái ACTIVE/LOCKED và email thuộc domain demo; không cho list hoặc ghi từ client. Cách này chỉ chấp nhận được với dữ liệu giả lập. Không lưu số điện thoại, email hoặc số tài khoản thật trong collection lookup này.
