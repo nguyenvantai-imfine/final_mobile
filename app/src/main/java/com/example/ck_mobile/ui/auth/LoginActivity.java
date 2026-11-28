@@ -324,7 +324,7 @@ public class LoginActivity extends AppCompatActivity {
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.VISIBLE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.VISIBLE);
         if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_locked_field);
-        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_locker);
+        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_locked_field);
 
         etEmail.setEnabled(false);
         etPassword.setEnabled(false);
@@ -379,7 +379,7 @@ public class LoginActivity extends AppCompatActivity {
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.GONE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.GONE);
         if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_field);
-        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_normal);
+        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_field);
 
         etEmail.setEnabled(true);
         etPassword.setEnabled(true);
@@ -420,8 +420,8 @@ public class LoginActivity extends AppCompatActivity {
 
     private void clearErrorState() {
         if (!isTemporarilyLocked) {
-            if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_normal);
-            if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_normal);
+            if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_field);
+            if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_field);
             if (tvEmailErrorBadge != null) tvEmailErrorBadge.setVisibility(View.GONE);
         }
         if (cardLoginErrorBanner != null) {
