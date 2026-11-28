@@ -8,6 +8,7 @@
     tools:context=".LoginActivity">
 
     <ScrollView
+        android:id="@+id/scroll_login_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true">
@@ -39,7 +40,7 @@
 
                     <!-- Language Switcher -->
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_language"
+                        android:id="@+id/btn_lang_switch"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:background="@drawable/bg_header_action"
@@ -61,7 +62,7 @@
 
                     <!-- Hotline Button -->
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_hotline"
+                        android:id="@+id/btn_header_hotline"
                         android:layout_width="wrap_content"
                         android:layout_height="36dp"
                         android:background="@drawable/bg_header_action"
@@ -116,6 +117,7 @@
 
                 <!-- Greeting -->
                 <TextView
+                    android:id="@+id/layout_header_greeting_default"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
@@ -131,6 +133,16 @@
                     android:text="@string/login_subtitle"
                     android:textColor="@color/tdt_on_primary"
                     android:textSize="12sp" />
+                            <TextView
+                    android:id="@+id/layout_header_greeting_locked"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Tạm khóa đăng nhập"
+                    android:textColor="@color/tdt_on_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <!-- Login Card (Floating) -->
@@ -155,7 +167,7 @@
 
                     <!-- Username Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/til_username"
+                        android:id="@+id/box_input_email"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:hint="@string/username_label"
@@ -170,15 +182,32 @@
                         style="@style/Widget.TDT.TextInputLayout">
 
                         <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/et_username"
+                            android:id="@+id/et_email"
                             android:layout_width="match_parent"
                             android:layout_height="52dp"
-                            android:background="@drawable/bg_input_normal"
+                            android:background="@drawable/bg_input_field"
                             android:inputType="textEmailAddress"
                             android:paddingStart="44dp"
                             android:paddingEnd="16dp"
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
+
+                    <TextView
+                        android:id="@+id/tv_email_error_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Kiểm tra thông tin đăng nhập"
+                        android:textColor="@color/tdt_error"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/tv_email_locked_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Đã tạm khóa"
+                        android:textColor="@color/tdt_error"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -192,7 +221,7 @@
 
                     <!-- Password Input -->
                     <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/til_password"
+                        android:id="@+id/box_input_password"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
@@ -219,6 +248,14 @@
                             android:paddingEnd="44dp"
                             android:textSize="14sp" />
                     </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:id="@+id/tv_password_locked_badge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Đã tạm khóa"
+                        android:textColor="@color/tdt_error"
+                        android:textSize="11sp"
+                        android:visibility="gone" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -263,9 +300,74 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_login_error_banner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/tdt_error_container"
+                        app:cardCornerRadius="10dp">
+                        <TextView
+                            android:id="@+id/tv_login_error_message"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:padding="12dp"
+                            android:textColor="@color/tdt_error"
+                            android:textSize="12sp" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/card_lockout_alert"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/tdt_error_container"
+                        app:cardCornerRadius="10dp">
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+                            <TextView
+                                android:id="@+id/tv_lockout_attempts_badge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="@color/tdt_error"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tv_lockout_description"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:textColor="@color/tdt_error"
+                                android:textSize="12sp" />
+                            <LinearLayout
+                                android:id="@+id/layout_lockout_countdown"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:visibility="gone">
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btn_countdown_lock"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:enabled="false"
+                                    android:text="Vui lòng chờ" />
+                                <com.google.android.material.progressindicator.LinearProgressIndicator
+                                    android:id="@+id/progress_lock_countdown"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="4dp"
+                                    android:max="30"
+                                    android:progress="30" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
                     <!-- Login Button -->
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_login"
+                        android:id="@+id/btn_login_submit"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginTop="8dp"
