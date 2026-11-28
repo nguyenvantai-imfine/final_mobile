@@ -3,12 +3,9 @@ package com.example.ck_mobile.ui.auth;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.text.TextUtils;
-import android.text.method.HideReturnsTransformationMethod;
-import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,7 +34,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private EditText etEmail;
     private EditText etPassword;
-    private ImageButton btnTogglePassword;
     private Button btnLoginSubmit;
 
     private View boxInputEmail;
@@ -61,7 +57,6 @@ public class LoginActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private FirebaseFirestore db;
 
-    private boolean isPasswordVisible = false;
     private boolean isRequestInFlight = false;
     private boolean isTemporarilyLocked = false;
     private int failedAttempts = 0;
@@ -89,7 +84,6 @@ public class LoginActivity extends AppCompatActivity {
     private void bindViews() {
         etEmail = findViewById(R.id.et_email);
         etPassword = findViewById(R.id.et_password);
-        btnTogglePassword = findViewById(R.id.btn_toggle_password);
         btnLoginSubmit = findViewById(R.id.btn_login_submit);
 
         boxInputEmail = findViewById(R.id.box_input_email);
@@ -113,18 +107,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private void bindEvents() {
         btnLoginSubmit.setOnClickListener(v -> attemptLogin());
-
-        btnTogglePassword.setOnClickListener(v -> {
-            isPasswordVisible = !isPasswordVisible;
-            if (isPasswordVisible) {
-                etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
-                btnTogglePassword.setAlpha(1f);
-            } else {
-                etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
-                btnTogglePassword.setAlpha(0.75f);
-            }
-            etPassword.setSelection(etPassword.getText().length());
-        });
 
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         int[] devIds = {
@@ -341,12 +323,11 @@ public class LoginActivity extends AppCompatActivity {
 
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.VISIBLE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.VISIBLE);
-        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_locker);
+        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_locked_field);
         if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_locker);
 
         etEmail.setEnabled(false);
         etPassword.setEnabled(false);
-        btnTogglePassword.setEnabled(false);
 
         if (tvLockoutAttemptsBadge != null) {
             tvLockoutAttemptsBadge.setText(failedAttempts + "/" + MAX_FAILED_ATTEMPTS + " lần lỗi");
@@ -397,12 +378,11 @@ public class LoginActivity extends AppCompatActivity {
 
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.GONE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.GONE);
-        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_normal);
+        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_field);
         if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_normal);
 
         etEmail.setEnabled(true);
         etPassword.setEnabled(true);
-        btnTogglePassword.setEnabled(true);
         btnLoginSubmit.setVisibility(View.VISIBLE);
         btnLoginSubmit.setEnabled(true);
         clearErrorState();
@@ -415,7 +395,6 @@ public class LoginActivity extends AppCompatActivity {
             btnLoginSubmit.setText(loading ? "Đang đăng nhập..." : "Đăng nhập");
             etEmail.setEnabled(!loading);
             etPassword.setEnabled(!loading);
-            btnTogglePassword.setEnabled(!loading);
         }
     }
 
