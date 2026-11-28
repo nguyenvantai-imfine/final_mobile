@@ -1,0 +1,41 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return firestore.get(
+        /databases/(default)/documents/users/$(request.auth.uid)
+      ).data;
+    }
+
+    function activeUser() {
+      return signedIn()
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && profile().status == 'ACTIVE';
+    }
+
+    function officer() {
+      return activeUser() && profile().role == 'OFFICER';
+    }
+
+    // KYC images are stored as files; Firestore stores only the Storage path.
+    match /kyc/{uid}/{fileName} {
+      allow read: if activeUser() && (request.auth.uid == uid || officer());
+      allow create, update: if activeUser()
+        && (request.auth.uid == uid || officer())
+        && request.resource != null
+        && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      allow delete: if false;
+    }
+
+    // No public files or other uploads in the demo project.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
