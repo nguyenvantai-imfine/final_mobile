@@ -4,7 +4,7 @@ Script tạo dữ liệu giả lập cho đồ án TDT Bank bằng Firebase Admi
 
 ## Yêu cầu
 
-- Node.js 20 trở lên.
+- Node.js 22 trở lên (Firebase Admin Node.js SDK hiện yêu cầu Node.js 22+ theo tài liệu Firebase).
 - Firebase project `ebank-final`.
 - Email/Password provider được bật trong Firebase Authentication.
 - Cloud Firestore đã được tạo.
