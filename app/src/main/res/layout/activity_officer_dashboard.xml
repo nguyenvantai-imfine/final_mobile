@@ -1105,7 +1105,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="4dp"
-                                        android:text="@string/10_minutes_ago"
+                                        android:text="@string/time_10_minutes_ago"
                                         android:textColor="@color/tdt_text_secondary"
                                         android:textSize="11sp" />
                                 </LinearLayout>
@@ -1268,7 +1268,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="4dp"
-                                        android:text="@string/25_minutes_ago"
+                                        android:text="@string/time_25_minutes_ago"
                                         android:textColor="@color/tdt_text_secondary"
                                         android:textSize="11sp" />
                                 </LinearLayout>
@@ -1430,7 +1430,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="4dp"
-                                        android:text="@string/1_hour_ago"
+                                        android:text="@string/time_1_hour_ago"
                                         android:textColor="@color/tdt_text_secondary"
                                         android:textSize="11sp" />
                                 </LinearLayout>
