@@ -1070,7 +1070,7 @@
     <string name="walking_navigation_title">Chỉ đường đi bộ</string>
     <string name="your_location">Vị trí của bạn</string>
     <string name="cn_bien_hoa_short">TDT - CN Biên Hòa</string>
-    <string name="8_min_walk">8 phút đi bộ</string>
+    <string name="walk_8_min">8 phút đi bộ</string>
     <string name="next_instruction">Chỉ dẫn tiếp theo</string>
     <string name="instruction_go_straight_200m">Đi thẳng <b>200m</b> theo đường Võ Thị Sáu</string>
     <string name="instruction_turn_right">Sau đó rẽ phải tại ngã tư hướng vào tòa nhà TDT Bank.</string>
@@ -1078,7 +1078,7 @@
     <string name="cn_bien_hoa">CN Biên Hòa</string>
     <string name="distance">Khoảng cách</string>
     <string name="remaining_time">Thời gian còn lại</string>
-    <string name="8_minutes">8 phút</string>
+    <string name="duration_8_minutes">8 phút</string>
     <string name="end_navigation">Kết thúc chỉ đường</string>
     <string name="prototype_notice_navigation">Chỉ dẫn đi bộ mang tính minh họa UI prototype. Không sử dụng thiết bị GPS thời gian thực.</string>
 
@@ -1168,7 +1168,7 @@
     <string name="review">Xét duyệt</string>
     <string name="activate">Kích hoạt</string>
     <string name="ekyc_lifecycle">Vòng đời hồ sơ eKYC</string>
-    <string name="4_statuses">4 Trạng thái</string>
+    <string name="ekyc_statuses_count">4 Trạng thái</string>
     <string name="not_registered">Chưa đăng ký</string>
     <string name="not_verified">Chưa xác thực</string>
     <string name="not_registered_desc">Bạn chưa bắt đầu quy trình xác thực eKYC trong tình huống minh họa này.</string>
@@ -1235,16 +1235,16 @@
     <string name="customer_name_1">Trần Đình Trọng</string>
     <string name="account_number_1">079095••••82</string>
     <string name="pending_approval">Chờ duyệt</string>
-    <string name="10_minutes_ago">10 phút trước</string>
+    <string name="time_10_minutes_ago">10 phút trước</string>
     <string name="view_profile">Xem hồ sơ</string>
     <string name="initials_vl">VL</string>
     <string name="customer_name_2">Vũ Thị Mai Lan</string>
     <string name="account_number_2">001198••••34</string>
-    <string name="25_minutes_ago">25 phút trước</string>
+    <string name="time_25_minutes_ago">25 phút trước</string>
     <string name="initials_nb">NB</string>
     <string name="customer_name_3">Nguyễn Quốc Bảo</string>
     <string name="account_number_3">048092••••19</string>
-    <string name="1_hour_ago">1 giờ trước</string>
+    <string name="time_1_hour_ago">1 giờ trước</string>
     <string name="khach_hang">Khách hàng</string>
     <string name="lai_suat">Lãi suất</string>
     <string name="ca_nhan">Cá nhân</string>
