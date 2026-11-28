@@ -243,7 +243,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="@string/currency_vnd"
+                                android:text="@string/currency_vnd_symbol"
                                 android:textColor="@color/tdt_text_secondary"
                                 android:textSize="18sp" />
                         </LinearLayout>
@@ -634,7 +634,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/security_note"
+                    android:text="@string/deposit_security_note"
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
