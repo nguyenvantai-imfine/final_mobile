@@ -912,7 +912,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/total_payment_label"
+                    android:text="@string/topup_total_payment_label"
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="12sp" />
 
@@ -935,7 +935,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:text="@string/currency_vnd"
+                        android:text="@string/currency_vnd_symbol"
                         android:textColor="@color/tdt_brand_primary_container"
                         android:textSize="16sp"
                         android:textStyle="bold" />
