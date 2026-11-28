@@ -107,12 +107,12 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 R.id.btn_top_notifications,
                 R.id.card_top_avatar,
                 R.id.btn_hero_search,
-                R.id.btn_hero_notification,
+                R.id.btn_top_notifications,
                 R.id.btn_quick_deposit_withdraw,
                 R.id.btn_quick_transfer,
                 R.id.btn_quick_pay_bill,
                 R.id.btn_quick_scan_qr,
-                R.id.btn_all_utilities,
+                R.id.nav_cust_utilities,
                 R.id.btn_all_transactions,
                 R.id.util_electricity,
                 R.id.util_water,
@@ -126,7 +126,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 R.id.tx_item_2,
                 R.id.tx_item_3,
                 R.id.nav_cust_utilities,
-                R.id.nav_cust_chatbot,
+                R.id.btn_chatbot_fab,
                 R.id.nav_cust_profile
         };
 
