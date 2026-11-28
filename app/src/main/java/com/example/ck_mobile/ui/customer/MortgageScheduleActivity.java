@@ -22,7 +22,7 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
-import com.google.android.material.progressindicator.LinearProgressIndicator;
+import android.widget.ProgressBar;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.util.ArrayList;
@@ -34,7 +34,7 @@ public class MortgageScheduleActivity extends BaseSecureActivity {
     private TextView tvTermBadge;
     private TextView tvCompletionPercent;
     private TextView tvInstallmentRatio;
-    private LinearProgressIndicator progressCompletion;
+    private ProgressBar progressCompletion;
     private TextView tvPaidCount;
     private TextView tvRemainingCount;
     private TextView tvInterestRate;
@@ -68,7 +68,7 @@ public class MortgageScheduleActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_mortgage_schedule);
+        setContentView(R.layout.activity_loan_detail);
 
         accountRepository = new AccountRepository();
         mortgageAccount = (BankAccount) getIntent().getSerializableExtra(MortgageDetailActivity.EXTRA_MORTGAGE_ACCOUNT);
