@@ -20,7 +20,7 @@ import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.FinancialCalculator;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.progressindicator.LinearProgressIndicator;
+import android.widget.ProgressBar;
 import com.google.firebase.auth.FirebaseUser;
 
 public class SavingDetailActivity extends BaseSecureActivity {
@@ -33,7 +33,7 @@ public class SavingDetailActivity extends BaseSecureActivity {
     private TextView tvTermPercent;
     private TextView tvStartLabel;
     private TextView tvEndLabel;
-    private LinearProgressIndicator progressTerm;
+    private ProgressBar progressTerm;
 
     private TextView tvOpenedDate;
     private TextView tvDueDate;
@@ -60,7 +60,7 @@ public class SavingDetailActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_saving_detail);
+        setContentView(R.layout.activity_account_detail);
 
         accountRepository = new AccountRepository();
         bindViews();
@@ -150,7 +150,8 @@ public class SavingDetailActivity extends BaseSecureActivity {
             btnEarlyWithdraw.setOnClickListener(v -> showPrematureWithdrawalDialog());
         }
 
-        findViewById(R.id.btn_more_saving).setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
+        View btnMore = findViewById(R.id.btn_more_saving);
+        if (btnMore != null) btnMore.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
     }
 
     private void renderSavingDetails(BankAccount acc) {
