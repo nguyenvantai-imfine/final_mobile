@@ -267,7 +267,7 @@
                     android:background="@drawable/bg_status_count"
                     android:paddingHorizontal="8dp"
                     android:paddingVertical="2dp"
-                    android:text="@string/4_statuses"
+                    android:text="@string/ekyc_statuses_count"
                     android:textColor="@color/tdt_brand_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
