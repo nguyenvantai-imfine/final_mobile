@@ -290,7 +290,7 @@
     <string name="principal_balance_label">Số dư gốc gửi</string>
     <string name="earning_badge">Đang sinh lời</string>
     <string name="principal_amount">30.000.000</string>
-    <string name="currency_vnd">đ</string>
+    <string name="currency_vnd_symbol">đ</string>
     <string name="interest_rate_label">Lãi suất hiện hành</string>
     <string name="interest_rate_value">5.8% / năm</string>
     <string name="account_info">TK: 1903 9999 1111 • Sovereign Elite</string>
@@ -335,7 +335,7 @@
     <string name="account_saving_meta_short">1903 •••• 8899 • 82.400.000 đ</string>
     <string name="amount_label">Số tiền nạp</string>
     <string name="default_amount">1.000.000</string>
-    <string name="currency_vnd">đ</string>
+    
     <string name="quick_amount_100k">100.000đ</string>
     <string name="quick_amount_500k">500.000đ</string>
     <string name="quick_amount_1m">1.000.000đ</string>
@@ -353,7 +353,7 @@
     <string name="vnpay_text_2">PAY</string>
     <string name="qr_pay_badge">QR Pay</string>
     <string name="global_badge">Global</string>
-    <string name="security_note">Giao dịch an toàn chuẩn PCI-DSS &amp; bảo mật sinh trắc học TDT Sovereign.</string>
+    <string name="deposit_security_note">Giao dịch an toàn chuẩn PCI-DSS &amp; bảo mật sinh trắc học TDT Sovereign.</string>
     <string name="deposit_info_title">Thông tin nạp tiền</string>
     <string name="deposit_info_desc">Hạn mức và biểu phí áp dụng theo quy định hiện hành của từng kênh nạp.</string>
     <string name="continue_button">Tiếp tục</string>
@@ -484,7 +484,7 @@
     <string name="add_recipient_button">Thêm người nhận</string>
 
     <!-- Internal Transfer Screen -->
-    <string name="internal_transfer_title">Chuyển Tiền Nội Bộ</string>
+    <string name="internal_transfer_form_title">Chuyển Tiền Nội Bộ</string>
     <string name="account_payment_title">Tài khoản thanh toán</string>
     <string name="vnd_badge">VND</string>
     <string name="account_balance_label">Số dư: 15.850.000 đ</string>
@@ -520,7 +520,7 @@
     <string name="security_encryption_note">Bảo mật giao dịch mã hóa 256-bit</string>
 
     <!-- Interbank Transfer Screen -->
-    <string name="interbank_transfer_title">Chuyển Tiền Liên Ngân Hàng</string>
+    <string name="interbank_transfer_form_title">Chuyển Tiền Liên Ngân Hàng</string>
     <string name="account_payment_title_short">TK Thanh toán</string>
     <string name="primary_badge">Chính</string>
     <string name="available_label">Khả dụng</string>
@@ -562,7 +562,7 @@
     <string name="beneficiary_count">4 người nhận</string>
     <string name="add_new_button">Thêm mới</string>
     <string name="search_beneficiary_hint_list">Tìm tên hoặc số tài khoản</string>
-    <string name="filter_all">Tất cả</string>
+    <string name="filter_all_simple">Tất cả</string>
     <string name="filter_internal">Nội bộ TDT</string>
     <string name="filter_interbank">Liên ngân hàng</string>
     <string name="beneficiary_1_initials">TM</string>
@@ -604,8 +604,8 @@
     <string name="description_label">Nội dung</string>
     <string name="description_value">Thanh toán cá nhân</string>
     <string name="fee_value_zero">0 đ</string>
-    <string name="security_notice_title">Lưu ý bảo mật</string>
-    <string name="security_notice_desc">Giao dịch có thể yêu cầu xác thực bổ sung tùy theo quy định áp dụng. Tuyệt đối không chia sẻ mã xác thực với bất kỳ ai.</string>
+    <string name="transaction_security_notice_title">Lưu ý bảo mật</string>
+    <string name="transaction_security_notice_desc">Giao dịch có thể yêu cầu xác thực bổ sung tùy theo quy định áp dụng. Tuyệt đối không chia sẻ mã xác thực với bất kỳ ai.</string>
     <string name="auth_method_label">Phương thức xác thực</string>
     <string name="auth_method_value">Sinh trắc học / Smart OTP</string>
     <string name="change_button">Thay đổi</string>
@@ -634,7 +634,7 @@
     <string name="bank_vcb">VCB</string>
     <string name="bank_tcb">TCB</string>
     <string name="bank_bidv">BIDV</string>
-    <string name="bank_mb">MB</string>
+    <string name="gateway_bank_mb_short">MB</string>
     <string name="bank_more">+36</string>
     <string name="international_card_title">Thẻ quốc tế</string>
     <string name="international_card_desc">Hỗ trợ Visa, Mastercard, JCB</string>
@@ -759,7 +759,7 @@
     <string name="water_provider_full_value">Cấp nước Sài Gòn (SAWACO)</string>
     <string name="water_prototype_note">Dữ liệu tra cứu minh họa giao diện UI Prototype. Hóa đơn sẽ được xóa ngay khi xác nhận mã giao dịch.</string>
     <string name="debit_account_label">Tài khoản trích nợ</string>
-    <string name="primary_badge">CHÍNH</string>
+    <string name="water_primary_badge">CHÍNH</string>
 
     <!-- Mobile Top-up Screen -->
     <string name="mobile_topup_title">Nạp tiền điện thoại</string>
@@ -804,7 +804,7 @@
     <string name="recipient_3_name">Bố</string>
     <string name="recipient_3_phone">0988 999...</string>
     <string name="recipient_3_carrier">Viettel</string>
-    <string name="total_payment_label">Tổng thanh toán</string>
+    <string name="topup_total_payment_label">Tổng thanh toán</string>
     <string name="total_amount_value">100.000</string>
     <string name="topup_now_button">Nạp ngay</string>
     <string name="topup_security_note">Không phát sinh thêm phụ phí hoặc thuế VAT. Bảo mật chuẩn PCI-DSS.</string>
@@ -911,7 +911,7 @@
     <string name="departure_label">Điểm khởi hành</string>
     <string name="airport_sgn">SGN</string>
     <string name="city_hcm">TP. Hồ Chí Minh</string>
-    <string name="destination_label">Điểm hạ cánh</string>
+    <string name="flight_destination_label">Điểm hạ cánh</string>
     <string name="airport_han">HAN</string>
     <string name="city_hanoi">Hà Nội</string>
     <string name="flight_date_fri_18_dec">Thứ Sáu, 18/12/2026</string>
@@ -1022,7 +1022,7 @@
     <string name="map_view">Bản đồ</string>
     <string name="search_by_name_or_address">Tìm theo tên hoặc địa chỉ</string>
     <string name="clear_search">Xóa tìm kiếm</string>
-    <string name="filter_all">Tất cả</string>
+    
     <string name="filter_nearest">Gần tôi nhất</string>
     <string name="filter_branch">Chi nhánh</string>
     <string name="filter_atm_24_7_list">ATM 24/7</string>
@@ -1106,7 +1106,7 @@
     <string name="security_ekyc_settings">Cài đặt bảo mật &amp; eKYC</string>
     <string name="smart_otp_activated">Đã kích hoạt Smart OTP</string>
     <string name="change_password">Đổi mật khẩu</string>
-    <string name="biometric_login">Đăng nhập sinh trắc học</string>
+    <string name="profile_biometric_login">Đăng nhập sinh trắc học</string>
     <string name="fingerprint_face_id">Vân tay / Face ID</string>
     <string name="logout">Đăng xuất</string>
     <string name="profile_disclaimer">Dữ liệu cá nhân minh họa cho giao diện prototype UI.</string>
@@ -1144,7 +1144,7 @@
     <string name="editable">Có thể sửa</string>
     <string name="full_name">Họ và tên</string>
     <string name="enter_full_name">Nhập họ và tên</string>
-    <string name="phone_number_label">Số điện thoại liên lạc</string>
+    <string name="profile_phone_number_label">Số điện thoại liên lạc</string>
     <string name="phone_format_hint">09xx xxx xxx</string>
     <string name="phone_number_value">0908 123 456</string>
     <string name="vietnam_phone_format">Định dạng số di động Việt Nam 10 chữ số</string>
@@ -1650,7 +1650,7 @@
     <string name="profile_kpi3_label">Tài khoản mở mới</string>
     <string name="profile_change_password">Đổi mật khẩu tài khoản Officer</string>
     <string name="profile_handover">Bàn giao ca trực &amp; Đăng xuất</string>
-    <string name="profile_disclaimer">Dữ liệu mẫu minh họa hệ thống quản trị nội bộ TDT Bank Sovereign Elite. Mọi hành vi đăng xuất được ghi vào Ledger bảo mật phân tán.</string>
+    <string name="officer_profile_disclaimer">Dữ liệu mẫu minh họa hệ thống quản trị nội bộ TDT Bank Sovereign Elite. Mọi hành vi đăng xuất được ghi vào Ledger bảo mật phân tán.</string>
     <string name="profile_modal_handover_title">Xác nhận bàn giao ca trực</string>
     <string name="profile_modal_handover_subtitle">Thao tác này kết thúc phiên giao dịch của EMP-042</string>
     <string name="profile_modal_handover_desc">Bàn giao toàn bộ quyền tiếp nhận quầy và ca trực cho đồng nghiệp tiếp quản, đồng thời đăng xuất khỏi hệ thống an toàn?</string>
