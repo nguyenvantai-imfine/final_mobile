@@ -113,4 +113,14 @@
     <color name="tdt_primary_fixed_pink">#FFD9E5</color>
     <color name="tdt_on_primary_alpha15">#26FFFFFF</color>
     <color name="tdt_on_primary_alpha20">#33FFFFFF</color>
+    <!-- Semantic aliases required by Stitch screen drawables -->
+    <color name="tdt_primary_fixed_dim">@color/tdt_primary_fixed_pink</color>
+    <color name="tdt_brand_primary_container">@color/tdt_primary_container</color>
+    <color name="tdt_atm_24_7_bg">@color/tdt_emerald_light</color>
+    <color name="tdt_success_bg">@color/tdt_income_bg</color>
+    <color name="tdt_location_blue">@color/secondary</color>
+    <color name="tdt_atm_24_7_dot">@color/tdt_success</color>
+    <color name="tdt_open_green">@color/tdt_success</color>
+    <color name="tdt_warning_container">@color/tdt_amber_light</color>
+    <color name="tdt_map_bg">@color/tdt_surface_container_low</color>
 </resources>
