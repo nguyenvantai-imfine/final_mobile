@@ -1,0 +1,232 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(userPath(request.auth.uid));
+    }
+
+    function currentUser() {
+      return get(userPath(request.auth.uid)).data;
+    }
+
+    function activeUser() {
+      return hasProfile() && currentUser().status == 'ACTIVE';
+    }
+
+    function officer() {
+      return activeUser() && currentUser().role == 'OFFICER';
+    }
+
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function ownsAccount(accountId) {
+      return activeUser()
+        && exists(/databases/$(database)/documents/accounts/$(accountId))
+        && get(/databases/$(database)/documents/accounts/$(accountId)).data.ownerUid == request.auth.uid;
+    }
+
+    // USER PROFILE: clients cannot create accounts, promote roles, or change account status.
+    match /users/{uid} {
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+      allow create, update, delete: if false;
+
+      // A customer may append only their own user-authored chat messages.
+      match /chat_messages/{messageId} {
+        allow get, list: if self(uid) && activeUser();
+        allow create: if self(uid)
+          && activeUser()
+          && request.resource.data.keys().hasOnly([
+            'id', 'text', 'fromUser', 'actionLabel', 'actionTarget', 'createdAt'
+          ])
+          && request.resource.data.fromUser == true
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 2000;
+        allow update, delete: if false;
+      }
+    }
+
+    // DEMO-ONLY pre-auth resolver for the current LoginActivity.
+    // Contains fabricated identifiers only; direct document get is necessary before Auth sign-in.
+    // Never place real customer email/phone/account information in this collection.
+    match /login_lookup/{lookupId} {
+      allow get: if resource.data.isDemo == true
+        && resource.data.status in ['ACTIVE', 'LOCKED']
+        && resource.data.email is string
+        && resource.data.email.matches('^[A-Za-z0-9._%+-]+@tdtbank[.]demo$');
+      allow list, create, update, delete: if false;
+    }
+
+    // Root-level account documents follow the approved ERD.
+    // Balance/account mutations are server-only; Android clients are read-only here.
+    match /accounts/{accountId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
+    match /account_lookup/{accountNumber} {
+      allow get: if activeUser() && resource.data.isDemo == true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Immutable ledger. Trusted backend/Admin SDK is the only writer.
+    match /transactions/{txId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /kyc/{uid} {
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
+    match /otp/{otpId} {
+      allow read, write: if false;
+    }
+
+    match /loan_installments/{installmentId} {
+      allow get, list: if officer() || ownsAccount(resource.data.accountId);
+      allow create, update, delete: if false;
+    }
+
+    match /rates/{rateId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /service_catalog/{serviceId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /banks/{bankCode} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // Deny everything not explicitly included above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+);
+      allow list, create, update, delete: if false;
+    }
+
+    // Root-level account documents follow the approved ERD.
+    // Balance/account mutations are server-only; Android clients are read-only here.
+    match /accounts/{accountId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
+    match /account_lookup/{accountNumber} {
+      allow get: if activeUser() && resource.data.isDemo == true;
+      allow list, create, update, delete: if false;
+    }
+
+    // Immutable ledger. Trusted backend/Admin SDK is the only writer.
+    match /transactions/{txId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get, list: if officer()
+        || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow create, update, delete: if false;
+    }
+
+    match /kyc/{uid} {
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
+    match /otp/{otpId} {
+      allow read, write: if false;
+    }
+
+    match /loan_installments/{installmentId} {
+      allow get, list: if officer() || ownsAccount(resource.data.accountId);
+      allow create, update, delete: if false;
+    }
+
+    match /rates/{rateId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /service_catalog/{serviceId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /banks/{bankCode} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if officer();
+      allow create, update, delete: if false;
+    }
+
+    // Deny everything not explicitly included above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
