@@ -414,7 +414,7 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_advanced_filter"
+                    android:id="@+id/btn_transaction_filter"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:text="Lọc"
