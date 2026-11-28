@@ -1587,7 +1587,7 @@
     <string name="interest_rate_policy_notice">Dữ liệu biểu lãi suất chỉ mang tính chất nguyên mẫu minh họa quản trị, không phải chính sách huy động vốn thực tế của TDT Bank.</string>
     <string name="interest_rate_modal_title">Xác nhận thay đổi lãi suất?</string>
     <string name="interest_rate_modal_subtitle">Lệnh trình duyệt mã #IR-2026-11</string>
-    <string name="interest_rate_modal_summary">Xác nhận điều chỉnh lãi suất kỳ hạn 12 tháng từ 5.8%/năm lên 6.2%/năm có hiệu lực từ ngày 01/12/2026?</string>
+    <string name="interest_rate_modal_summary" formatted="false">Xác nhận điều chỉnh lãi suất kỳ hạn 12 tháng từ 5.8%/năm lên 6.2%/năm có hiệu lực từ ngày 01/12/2026?</string>
     <string name="interest_rate_modal_limit">Khớp hạn mức trần NHNN 2026</string>
     <string name="interest_rate_modal_cancel">Hủy bỏ</string>
     <string name="interest_rate_modal_confirm">Xác nhận</string>
