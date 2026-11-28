@@ -195,7 +195,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/8_min_walk"
+                    android:text="@string/walk_8_min"
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="14sp" />
             </LinearLayout>
@@ -454,7 +454,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
-                            android:text="@string/8_minutes"
+                            android:text="@string/duration_8_minutes"
                             android:textColor="@color/tdt_brand_primary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
