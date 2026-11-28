@@ -4,7 +4,7 @@
   "private": true,
   "description": "TDT Bank demo-data seeder using Firebase Admin SDK",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "seed:dry": "node seed.js",
