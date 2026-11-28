@@ -103,4 +103,14 @@
     <color name="tdt_amber">#F5A623</color>
     <color name="tdt_amber_dark">#B45309</color>
     <color name="tdt_camera_bg">#121316</color>
+    <!-- Transaction History & Detail Accents -->
+    <color name="tdt_orange_light">#FEF0E6</color>
+    <color name="tdt_orange_light2">#FFF3E0</color>
+    <color name="tdt_orange_text">#E65100</color>
+    <color name="tdt_income_bg">#E8F8EE</color>
+    <color name="tdt_income_label">#1A6137</color>
+    <color name="tdt_expense_label">#6B003F</color>
+    <color name="tdt_primary_fixed_pink">#FFD9E5</color>
+    <color name="tdt_on_primary_alpha15">#26FFFFFF</color>
+    <color name="tdt_on_primary_alpha20">#33FFFFFF</color>
 </resources>
