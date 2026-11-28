@@ -1409,7 +1409,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/profile_disclaimer"
+                        android:text="@string/officer_profile_disclaimer"
                         android:textColor="@color/tdt_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
