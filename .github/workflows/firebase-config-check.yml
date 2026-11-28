@@ -46,6 +46,9 @@ jobs:
       - name: Validate seed JavaScript syntax
         run: node --check firebase-seed/seed.js
 
+      - name: Run seed dry-run without credentials
+        run: node firebase-seed/seed.js
+
       - name: Ensure local credentials are ignored
         run: |
           grep -q "firebase-seed/serviceAccountKey.json" .gitignore
