@@ -56,7 +56,7 @@ public class OfficerMainActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_home_officer);
+        setContentView(R.layout.activity_officer_dashboard);
 
         tvSessionTimer = findViewById(R.id.tv_session_timer);
         tvTicketTimer = findViewById(R.id.tv_ticket_timer);
