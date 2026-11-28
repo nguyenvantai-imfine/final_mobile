@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Compile-time IDs retained for OfficerMainActivity while its old
+        controller is being mapped to activity_officer_dashboard.xml.
+        These declarations do not create views; findViewById returns null
+        until each ID is attached to an actual dashboard view.
+    -->
+    <item type="id" name="tv_session_timer" />
+    <item type="id" name="tv_ticket_timer" />
+    <item type="id" name="tv_ticket_number" />
+    <item type="id" name="btn_officer_logout_switch" />
+    <item type="id" name="btn_complete_ticket" />
+    <item type="id" name="btn_call_next_ticket" />
+    <item type="id" name="btn_officer_notifications" />
+    <item type="id" name="card_kpi_customers" />
+    <item type="id" name="card_kpi_ekyc" />
+    <item type="id" name="card_kpi_deposit" />
+    <item type="id" name="card_kpi_new_accounts" />
+    <item type="id" name="btn_officer_open_account" />
+    <item type="id" name="btn_officer_review_ekyc" />
+    <item type="id" name="btn_officer_biometric_reg" />
+    <item type="id" name="btn_officer_interest_rates" />
+    <item type="id" name="btn_view_all_ekyc" />
+    <item type="id" name="btn_approve_ekyc_1" />
+    <item type="id" name="btn_check_ekyc_2" />
+    <item type="id" name="btn_verify_ekyc_3" />
+    <item type="id" name="layout_shift_support" />
+    <item type="id" name="nav_off_overview" />
+    <item type="id" name="nav_off_customers" />
+    <item type="id" name="nav_off_ekyc" />
+    <item type="id" name="nav_off_profile_shift" />
+</resources>
