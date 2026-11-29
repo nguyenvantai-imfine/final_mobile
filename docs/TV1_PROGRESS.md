@@ -1539,3 +1539,25 @@ After modifying code:
 1. Pull latest feature/tv1-phase-1 and rerun ./gradlew :app:processDebugResources.
 2. If it passes, run ./gradlew :app:assembleDebug and share the complete next error log, if any.
 3. Once the resource/build pipeline is green, inventory candidate repeated-list screens and implement RecyclerView incrementally, preserving their supplied designs.
+
+### 2026-11-29 – Session 11: Fix mortgage installment mapper compile error
+
+**Reported local build error**
+- User pulled the Session 10 merge and ran `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+- Both tasks failed at Java compilation in `AccountRepository.java:195`: the receipt-code fallback referenced an undefined variable `number`.
+
+**Change made**
+- Corrected the fallback from `"MTG-" + number` to `"MTG-" + installmentNumber`, using the installment number already validated and read from the Firestore document.
+- No query, schema, UI or financial behavior was changed.
+
+**Validation**
+- Committed the minimal source correction to `feature/tv1-phase-1`.
+- Local Gradle build/tests have not yet been rerun after this correction; user confirmation is required.
+
+**Next exact action**
+1. Pull `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. If build succeeds, run `./gradlew :app:testDebugUnitTest` and share the output.
+
+**TV1 workstream status**
+- Account/loan data integration – mortgage schedule Firestore mapper compile fix applied; awaiting local build and unit-test verification.
