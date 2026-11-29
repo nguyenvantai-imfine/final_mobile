@@ -2437,3 +2437,54 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **Stop condition**
 - Stop after T07. Wait for the Project Owner to mark T07 and authorize the next task. Do not start T08 automatically.
+
+
+### 2026-11-30 — Session 33: T08 design accepted; source audit for T09 and T10
+
+**Project Owner instruction**
+- T08: Owner confirms the Customer and Officer screen flows and Figma designs have already been created. Treat design/wireframe work as complete input; this audit does not re-open design.
+- Scope for this session: inspect only T09 and T10. Do not start T11 or any later task.
+- Continue to focus on code/logic. Report-writing tasks remain out of scope.
+
+**Plan source (original workbook, sheet “Lộ trình”)**
+- T09: “Màn hình Login/Logout (Activity + XML) + Firebase Auth, lưu và đọc role từ Firestore”; deliverable: login/logout for two user types.
+- T10: “Phân quyền theo role: điều hướng giao diện Customer/Officer, Firestore security rules theo role”; acceptance: Customer cannot enter Officer screen and Rules are tested.
+
+**T09 source audit — Firebase Authentication / Login / Logout**
+- LoginActivity accepts email, normalized phone number or normalized account number.
+- Phone/account aliases resolve through login_lookup/{lookupId}; the canonical email is passed to FirebaseAuth.signInWithEmailAndPassword.
+- After Auth sign-in, the app reads users/{uid}, checks profile existence/role and routes CUSTOMER to CustomerMainActivity or OFFICER to OfficerMainActivity.
+- LogoutConfirmDialogFragment provides the confirmation UI; Customer Profile and Officer Dashboard/Profile connect to the shared logout path.
+- SessionManager.logoutAndRedirectToLogin clears local session preferences, stops SessionWatchService, calls FirebaseAuth.signOut and clears the task stack back to Login. The current session policy also implements a 10-minute inactivity timeout and a removed-from-recents logout path.
+- LoginActivity includes a local five-failed-attempt / 30-second lockout UX persisted with app-private SharedPreferences. It is not server-side account-wide throttling.
+- The login screen's forgot-password, biometric and several auxiliary controls still show development placeholders. They are not part of the narrow T09 deliverable as written in the workbook.
+- **T09 code conclusion:** core Login/Logout + Firebase Auth + Firestore role read is present in source. However, the progress history does not contain a distinct, current-source manual test record explicitly covering both CUSTOMER and OFFICER login followed by confirmation/cancel/logout. Keep T09 as REVIEW REQUIRED for owner runtime confirmation rather than claiming an independently evidenced COMPLETE result from source inspection alone.
+
+**T10 source audit — role routing, protected Activities and Firestore Rules**
+- AuthSessionHelper.navigateByRole routes only CUSTOMER and OFFICER to their respective main Activities and clears the previous task stack.
+- Customer and Officer main screens extend BaseSecureActivity; their protected feature Activities also extend it and return the required role. Source headers were checked for Customer account/detail/history/mortgage/eKYC/utilities/map/profile and Officer customer/rates/profile/eKYC screens.
+- BaseSecureActivity.onStart checks Firebase Auth session, reloads users/{uid}, checks the account lock status and compares the Firestore role against the Activity's required role using RoleAccessPolicy.
+- The Manifest marks internal Login, Customer and Officer Activities exported=false; MainActivity is the launcher.
+- firestore.rules derives activeUser() from profile status ACTIVE and officer() from active status + role OFFICER. User/profile writes, account/ledger/order/KYC/rate/audit writes and OTP access are denied to Android clients; operational reads are role/ownership scoped.
+- RoleAccessPolicyTest contains four unit-test methods for role normalization, matching Customer/Officer, cross-role denial and null/blank denial.
+- The Firestore Rules Emulator suite contains 12 cases covering unauthenticated access, Customer ownership, Officer reads, privileged write denial and demo lookup. The recorded owner attempt did not start the Emulator because Firebase CLI 15.37.0 required JDK 21+; **the 12 tests have not executed and have no pass/fail result**.
+- Owner had previously reported :app:assembleDebug and :app:testDebugUnitTest successful after the Session 25 changes, and five lockout Emulator scenarios passed. These are owner-reported results for that source state; no new build or Emulator command was run during Session 33.
+- On 2026-11-29, Owner explicitly accepted T10 (role navigation, role guard, session/logout and local lockout UX) as **COMPLETE FOR CURRENT TV1 ACCEPTANCE SCOPE**. First-login mandatory password change and server-side login abuse throttling were explicitly deferred. Preserve that owner decision; do not silently reopen T10.
+
+**Current code findings to track**
+1. LoginActivity.fetchUserProfileAndRoute, MainActivity.routeStartupSession and BaseSecureActivity.verifyUserAccess reject LOCKED but do not explicitly reject a missing/unknown status value; the Firestore Rules require status == ACTIVE for protected data. Recommend normalizing all three client gates to allow only ACTIVE and fail closed otherwise.
+2. A Firestore profile-read failure after Auth sign-in calls auth.signOut() in LoginActivity; startup and BaseSecureActivity also redirect/sign out on Firestore read failures. This is fail-closed, but can turn a transient network failure into a forced logout. Track graceful retry/session preservation as a follow-up (aligned with the existing T49 loading/offline work), not as proof that offline recovery is implemented.
+3. The login_lookup pre-auth read is an intentional demo-only exception in the Rules. Its records must contain fabricated demo identifiers only and must never expose real customer phone/account data.
+4. The 12 Rules Emulator tests remain unexecuted. Do not state that T10 Rules tests passed; retain the recorded T48 JDK 21+ execution prerequisite.
+
+**Task status after source audit**
+- T08: **DESIGN COMPLETE — OWNER CONFIRMED** (flows/Figma created; implementation is verified by later code tasks).
+- T09: **CORE IMPLEMENTATION PRESENT — REVIEW REQUIRED** (need explicit runtime confirmation of Customer login/logout and Officer login/logout on the current integrated source).
+- T10: **ACCEPTED / COMPLETE FOR CURRENT TV1 SCOPE — OWNER DECISION**. Deferred hardening and Rules Emulator execution limitations remain explicitly recorded above; no claim that the Rules Emulator suite passed.
+
+**Files changed**
+- This progress entry only; no Java/XML/Rules source was modified.
+- No build, JUnit, Firestore Emulator, live Firebase or device test was run in Session 33.
+
+**Stop condition**
+- Stop after T09/T10 inspection. Wait for Owner to confirm T09 runtime checks and update the planning table. Do not begin T11 automatically.
