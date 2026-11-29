@@ -192,7 +192,7 @@ public class AccountRepository {
         item.setRemainingBalance(Math.max(0, initialPrincipal - principalScheduledBefore - principal));
         item.setStatus(document.getString("status"));
         item.setReceiptCode(document.getString("transactionId") != null
-                ? document.getString("transactionId") : "MTG-" + number);
+                ? document.getString("transactionId") : "MTG-" + installmentNumber);
         return item;
     }
 
