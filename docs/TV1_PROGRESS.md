@@ -1267,6 +1267,49 @@ Do not silently resolve these blockers. Record any agreed decision in the Work L
 3. Add focused mapping/query tests where the current Android test setup permits.
 4. Confirm the live Firebase project schema and deployed backend contract with the project owner/team before enabling any write action.
 
+
+### 2026-11-29 – Session 10: TV1 mortgage schedule reads persisted loan_installments
+
+**TV1 task in progress**
+- Workstream: Customer account and mortgage data integration.
+- Specific task: Replace locally generated mortgage repayment schedule with read-only data from root Firestore collection `loan_installments`.
+- User confirmed after Session 9 that both `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` passed on their Windows environment. These checks apply to the AccountRepository root-collection migration before this session's changes.
+
+**Schema and security review**
+- Rechecked `firestore.rules`: `loan_installments` permits get/list only for officers or a customer who owns the referenced account via `ownsAccount(resource.data.accountId)`; client create/update/delete are denied.
+- Rechecked `firestore.indexes.json`: composite index exists for `loan_installments(accountId ASC, installmentNumber ASC)`.
+- Rechecked `firebase-seed/seed.js`: installment documents contain `installmentId`, `accountId`, `ownerUid`, `installmentNumber`, `dueDate`, `principalAmount`, `interestAmount`, `totalDue`, `amountPaid`, `status`, `transactionId`, and `paidAt`.
+
+**Changes made**
+- Added `AccountRepository.getMortgageInstallments(...)` to read root `loan_installments`, constrained by accountId and ordered by installmentNumber. Firestore Rules enforce account ownership for the query; the method also requires a non-empty signed-in UID argument.
+- Added explicit Firestore snapshot mapping to `MortgageInstallment`: period number, due date/year, principal, interest, total due, projected remaining principal, persisted status and transaction/receipt reference.
+- Updated `MortgageScheduleActivity` to load persisted installments asynchronously instead of calling `FinancialCalculator.generateAmortizationSchedule(...)` and inventing default loan values. Summary counts/progress/next due and RecyclerView filters now derive from the rows returned by Firestore.
+- Updated `MortgageInstallmentAdapter` to show OVERDUE distinctly rather than displaying it as upcoming.
+- Existing layout, RecyclerView, filter chips, year picker and summary composition were preserved.
+- Payment remains disabled by backend policy: `payMortgageInstallment` still returns a safe backend-required error and does not mutate local balances or installment status.
+
+**Commits**
+- Repository installment query and mapper: `54b26377c8ea018cbc2437095362914fba26603e`.
+- Activity reads and renders Firestore rows: `4045349da32d0debf3f65d49dc2277d70da549a5`.
+- Adapter overdue status label: `9f59a8010425c79f2a763586afde2af45f1c14bb`.
+- Mapper variable-shadowing compile correction: `555489ba162b17cc77f8ba339510d2e741390d35`.
+
+**Verification**
+- Source edits have been committed to `feature/tv1-phase-1`.
+- No Android Gradle build or emulator test has been run after Session 10 changes. Do not treat this session as build-verified yet.
+- The user's prior successful build/test result was recorded separately and does not cover these new commits.
+
+**Known data limitation**
+- Seed currently creates 12 installment rows for each mortgage account even though the account term can be 240 months. The UI summary therefore uses the account's full term where available, while the RecyclerView displays only the installment rows actually present in Firestore. This intentionally avoids synthesizing missing schedule rows.
+- Projected remaining principal is derived from the account's initial principal minus scheduled principal through each row because the seed installment schema has no persisted remaining-balance field. Confirm this convention with the project owner before using it as a contractual figure.
+- The year picker still offers its existing fixed years (2026–2028); it has not yet been made data-driven.
+
+**Next exact actions**
+1. Pull the latest branch and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+2. If build passes, run the mortgage schedule on an authenticated customer account that has matching `loan_installments` documents; verify empty/error state, counts, status filters, year filter and next due.
+3. Resolve data-model gaps with the team: seed's 12-row sample schedule vs 240-month term, and whether a trusted backend payment endpoint exists.
+4. Continue TV1's next account/history integration slice only after this data path is verified.
+
 ## 11. Change protocol for future agents
 
 Before modifying code:
