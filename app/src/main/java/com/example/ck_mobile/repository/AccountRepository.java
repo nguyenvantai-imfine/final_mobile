@@ -173,14 +173,14 @@ public class AccountRepository {
     private MortgageInstallment mapInstallment(DocumentSnapshot document, double initialPrincipal,
                                                double principalScheduledBefore) {
         if (document == null || !document.exists()) return null;
-        Integer number = integer(document, "installmentNumber");
+        Integer installmentNumber = integer(document, "installmentNumber");
         Double principal = number(document, "principalAmount");
         Double interest = number(document, "interestAmount");
-        if (number == null || principal == null || interest == null) return null;
+        if (installmentNumber == null || principal == null || interest == null) return null;
 
         Date dueDate = toDate(document.get("dueDate"));
         MortgageInstallment item = new MortgageInstallment();
-        item.setPeriodNumber(number);
+        item.setPeriodNumber(installmentNumber);
         item.setTotalPeriods(0);
         item.setYear(dueDate != null ? Integer.parseInt(
                 new SimpleDateFormat("yyyy", Locale.US).format(dueDate)) : 0);
