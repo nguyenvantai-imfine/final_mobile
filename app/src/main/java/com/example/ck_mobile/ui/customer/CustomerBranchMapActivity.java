@@ -47,6 +47,7 @@ public class CustomerBranchMapActivity extends BaseSecureActivity {
         tvBranchHours = findViewById(R.id.tv_branch_detail_hours);
         tvBranchPhone = findViewById(R.id.tv_branch_detail_phone);
         etSearch = findViewById(R.id.et_search);
+        hideMockMapMarkers();
 
         CustomerNavigation.bind(this);
         View back = findViewById(R.id.btn_back);
@@ -70,6 +71,20 @@ public class CustomerBranchMapActivity extends BaseSecureActivity {
     protected void onResume() {
         super.onResume();
         if (repository != null) loadBranches();
+    }
+
+    private void hideMockMapMarkers() {
+        int[] markerIds = {
+                R.id.map_marker_current_location,
+                R.id.map_marker_atm_1,
+                R.id.map_marker_atm_2,
+                R.id.map_marker_secondary_branch,
+                R.id.map_marker_selected_branch
+        };
+        for (int id : markerIds) {
+            View marker = findViewById(id);
+            if (marker != null) marker.setVisibility(View.GONE);
+        }
     }
 
     private void loadBranches() {
@@ -104,6 +119,9 @@ public class CustomerBranchMapActivity extends BaseSecureActivity {
         setText(tvBranchAddress, branch.address);
         setText(tvBranchHours, branch.openHours);
         setText(tvBranchPhone, branch.phone);
+        setText(findViewById(R.id.tv_branch_distance_short), "Khoảng cách chưa được xác định");
+        setText(findViewById(R.id.tv_branch_distance_long), "Chưa có dữ liệu vị trí hiện tại");
+        setText(findViewById(R.id.tv_branch_open_status), "Giờ hoạt động: " + branch.openHours);
     }
 
     private void updateBranchStatus(String rawQuery) {
