@@ -81,7 +81,10 @@ public class OfficerMainActivity extends BaseSecureActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (repository != null) loadDashboardData();
+        if (repository != null) {
+            loadOfficerProfile();
+            loadDashboardData();
+        }
     }
 
     private void loadOfficerProfile() {
