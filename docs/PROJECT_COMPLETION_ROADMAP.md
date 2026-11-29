@@ -618,3 +618,11 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - This is local Emulator validation of the checked-in Rules only. It does **not** mean the Rules have been deployed to `ebank-final`, and it does not validate live project state or Admin SDK backend operations.
 - T12 remains **IN PROGRESS — ANDROID / OWNER ACCEPTANCE PENDING**. The remaining gates are current-branch Android build/unit test confirmation, profile/password device tests, and Owner decision on deferred phone editing.
 - No live Firestore Rules deployment is authorized by this test result. Do not begin T13 until T12 is accepted by the Owner.
+
+
+### 10.13 T12 Android validation evidence clarification (2026-11-30)
+
+- The Owner had already reported `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` as **BUILD SUCCESSFUL** after the T12 Spark-compatible Android source migration.
+- The later Emulator config/documentation correction did not change Android application source. These earlier successful Gradle results therefore remain the latest reported Android build/unit-test evidence for the T12 source.
+- Together with Section 10.12, current owner-reported validation is: Firestore Rules Emulator **19/19 PASS**, Android assembleDebug **PASS**, Android testDebugUnitTest **PASS**.
+- Remaining T12 gates: Customer device acceptance for profile editing and password change, plus explicit Owner decision on the deferred phone-edit scope. No live Firestore Rules deployment has been performed or authorized by these test results.
