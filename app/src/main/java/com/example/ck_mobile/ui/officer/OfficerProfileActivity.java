@@ -62,6 +62,8 @@ public class OfficerProfileActivity extends BaseSecureActivity {
         setText(tvRole, "Nhân viên ngân hàng");
         setText(tvDepartment, "Chưa cập nhật bộ phận");
         setText(tvShift, "Chưa có dữ liệu ca làm");
+        View shiftBadge = findViewById(R.id.layout_officer_on_shift_badge);
+        if (shiftBadge != null) shiftBadge.setVisibility(View.GONE);
         setText(tvKpi1, "—");
         setText(tvKpi2, "—");
         setText(tvKpi3, "—");
@@ -134,6 +136,8 @@ public class OfficerProfileActivity extends BaseSecureActivity {
                         ? "Bộ phận: Chưa cập nhật"
                         : "Địa điểm hồ sơ: " + profile.getString("address"));
                 setText(tvShift, "Ca làm: Chưa có dữ liệu trong Firestore");
+                View shiftBadge = findViewById(R.id.layout_officer_on_shift_badge);
+                if (shiftBadge != null) shiftBadge.setVisibility(View.GONE);
             }
 
             @Override
