@@ -1806,3 +1806,66 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - No Android source was changed in this scope-reconciliation session.
 - T17 mortgage schedule/fortnightly follow-up is DEFERRED BY OWNER.
 - Next execution target is T10 role-aware navigation; it has not yet been started in this new slice.
+
+
+### 2026-11-29 – Session 18: Implement T10 Customer/Officer role-based navigation and logout integration
+
+**Owner scope**
+- Continue TV1 T10 (Customer/Officer role navigation and access guard), while T17 mortgage repayment schedule / fortnightly work stays deferred by owner.
+- Preserve the current designed tab count and existing layout composition. Do not redesign screen visuals or activate privileged finance/eKYC mutations without backend support.
+
+**Customer five-tab navigation implemented**
+- Added shared `CustomerNavigation` to route the five existing destinations: Home, Accounts, Utilities, Map and Profile.
+- Wired the existing `CustomerMainActivity` and `CustomerAccountsActivity` tab controls to the shared navigator. The Home account shortcuts continue to open the existing account/detail screens.
+- Corrected the account-screen fifth tab resource ID from `nav_cust_chatbot` to `nav_cust_map`; its icon/label already represented the Map tab.
+- Added role-protected Activities that reuse the already-existing XML designs: `CustomerUtilitiesActivity` (`activity_utilities_hub.xml`), `CustomerBranchMapActivity` (`activity_branch_map.xml`) and `CustomerProfileActivity` (`activity_customer_profile.xml`).
+- Connected Customer profile logout to the existing `LogoutConfirmDialogFragment` through `BaseSecureActivity.showLogoutConfirmDialog`. Customer Home avatar and Account avatar now open the Profile tab rather than a development toast/logout shortcut.
+- Customer navigation supports existing manual tab IDs and the `BottomNavigationView` used by Map/Profile layouts.
+
+**Officer four-tab navigation implemented**
+- Followed the four labels actually present in the current Officer XML layouts: Overview, Customers, Interest Rates and Profile/Shift. No eKYC tab was invented in place of the existing Interest Rates tab.
+- Added shared `OfficerNavigation` and stable IDs (`nav_off_overview`, `nav_off_customers`, `nav_off_rates`, `nav_off_profile_shift`) to the bottom navigation rows in dashboard, customer management, interest rate management, eKYC review and audit/profile layouts.
+- Added role-protected Activities reusing the existing layouts: `OfficerCustomerManagementActivity`, `OfficerInterestRateActivity`, `OfficerProfileActivity` and `OfficerEkycReviewActivity`.
+- Connected the dashboard's eKYC review and interest-rate shortcuts to their existing layout screens.
+- Connected Officer Profile's handover flow to the shared logout confirmation dialog. Officer Dashboard's existing logout control remains connected to the same dialog.
+- eKYC approve/reject and interest-rate submit controls remain explicitly backend-dependent and do not fake successful privileged mutations.
+
+**Role guard and session cleanup**
+- Every new Customer Activity returns `ROLE_CUSTOMER`; every new Officer Activity returns `ROLE_OFFICER`. Each extends `BaseSecureActivity`, so navigation destinations re-check the signed-in user's Firestore role/status before allowing the protected screen to remain active.
+- Updated `BaseSecureActivity` access-denied/missing-profile redirect to show the reason and use `SessionManager.logoutAndRedirectToLogin(null)`, which clears local session state and stops the session-watch service before returning to Login.
+- Updated `AuthSessionHelper.signOutAndGoLogin` to use that same SessionManager cleanup path, preventing stale local session state when startup routing rejects a missing/invalid/locked profile.
+
+**Manifest and resources**
+- Registered all seven new role-protected Activities in `AndroidManifest.xml`.
+- No new visual screen was created; reused the existing customer/officer XML layouts and preserved their current component hierarchy/spacing/colors.
+
+**Files changed / added**
+- Updated: `CustomerMainActivity.java`, `CustomerAccountsActivity.java`, `OfficerMainActivity.java`, `BaseSecureActivity.java`, `AuthSessionHelper.java`, `AndroidManifest.xml`, `fragment_customer_accounts.xml`, `activity_officer_dashboard.xml`, `activity_customer_management.xml`, `activity_interest_rate_management.xml`, `activity_customer_transactions_ekyc.xml`, `activity_audit_log_profile.xml`.
+- Added: `CustomerNavigation.java`, `CustomerUtilitiesActivity.java`, `CustomerBranchMapActivity.java`, `CustomerProfileActivity.java`, `OfficerNavigation.java`, `OfficerCustomerManagementActivity.java`, `OfficerInterestRateActivity.java`, `OfficerProfileActivity.java`, `OfficerEkycReviewActivity.java`.
+
+**Source-level verification**
+- Re-fetched all nine new Java files from `feature/tv1-phase-1`; brace-balance check returned zero for each file.
+- Verified all seven new Activities appear in the Manifest.
+- Verified every existing Officer tab layout has all four Officer navigation IDs.
+- Verified Customer Home, Account, Utilities, Map and Profile layout/menu resources expose the IDs consumed by `CustomerNavigation`.
+- Verified CustomerMainActivity and CustomerAccountsActivity call `CustomerNavigation.bind`; OfficerMainActivity calls `OfficerNavigation.bind`.
+- Verified new Activity classes enforce the appropriate Customer/Officer role through `BaseSecureActivity`.
+- These are static GitHub-source checks only; they do not replace compilation, Firebase authorization tests or actual emulator navigation tests.
+
+**Validation status / not yet complete**
+- Android Gradle build: **NOT RUN after Session 18 changes**.
+- Unit tests: **NOT RUN after Session 18 changes**.
+- Emulator navigation/logout tests: **NOT RUN**.
+- Customer/Officer role guard: source-wired; cross-role runtime rejection still needs manual/device or Firebase Emulator evidence.
+- First-login mandatory password-change gate remains open pending confirmation of the canonical user-profile field and the approved secure password-change flow.
+- Five-failure/30-second lockout still uses Activity-memory state; durable UX and server-side abuse protection remain open.
+- T10 must remain **IN PROGRESS** until the latest code builds and the Customer 5-tab / Officer 4-tab / logout / cross-role checks pass.
+
+**Next exact action for project owner**
+1. Pull `feature/tv1-phase-1` and run `./gradlew :app:assembleDebug` followed by `./gradlew :app:testDebugUnitTest` from Git Bash (use `./gradlew`, not `\\.\\gradlew.bat`).
+2. Emulator test Customer: Home → Accounts → Utilities → Map → Profile → Logout (cancel, then confirm).
+3. Emulator test Officer: Overview → Customers → Interest Rates → Profile/Shift → Dashboard; test logout from dashboard and handover/profile.
+4. Attempt direct access to a Customer-only screen while signed in as Officer, and an Officer-only screen while signed in as Customer; both must redirect to Login and clear the session. Share exact build/test output or any `FATAL EXCEPTION` for a follow-up fix.
+
+**Latest source commit at the end of this session**
+- `913d7dc5f23959356b2eecc7b099858754512527` – centralized sign-out/session cleanup for invalid-role redirects.
