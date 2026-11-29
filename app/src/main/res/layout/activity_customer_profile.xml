@@ -265,6 +265,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                android:id="@+id/tv_profile_tier_label"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/tier_sovereign_elite"
@@ -282,6 +283,7 @@
                         </LinearLayout>
 
                         <TextView
+                                android:id="@+id/tv_profile_tier_badge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_gold_tier_badge"
@@ -674,6 +676,7 @@
                                     android:textSize="14sp" />
 
                                 <TextView
+                                android:id="@+id/tv_profile_smart_otp"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/smart_otp_activated"
@@ -769,6 +772,7 @@
                                     android:textSize="14sp" />
 
                                 <TextView
+                                android:id="@+id/tv_profile_biometric_status"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/fingerprint_face_id"
