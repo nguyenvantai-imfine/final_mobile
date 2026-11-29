@@ -2633,3 +2633,62 @@ Findings:
 
 **Stop condition**
 - Stop after T12 implementation and report. Wait for Project Owner to run/confirm the required local build, Emulator and device checks or authorize the next validation action. Do not start T13.
+
+
+---
+
+## Session 37 — T12 re-audit against TV2/TV3 branches (2026-11-30)
+
+**Project Owner clarification**
+- T12 belongs to **TV2**, represented by branch `duc`.
+- TV3 is represented by branch `huy`.
+- All UI, screen, layout and navigation references must continue to come from `feature/tv1-phase-1`.
+- Re-audit both TV2/TV3 branches before reworking T12. Do not merge either branch wholesale; only selectively port reviewed and compatible implementation.
+
+**Branch comparison**
+- Repository: `nguyenvantai-imfine/final_mobile`.
+- `duc` vs `feature/tv1-phase-1`: divergent histories; `duc` has one unique commit in the comparison and is 280 commits behind the integration branch.
+- `huy` vs `feature/tv1-phase-1`: divergent histories; `huy` has four unique commits in the comparison and is 276 commits behind the integration branch.
+- No merge, cherry-pick, force-push, source-branch deletion or main-branch update was performed.
+
+**TV2 / `duc` code reviewed**
+- `app/src/main/java/com/example/ck_mobile/ui/ActivityProfile.java`
+- `app/src/main/java/com/example/ck_mobile/model/UserProfile.java`
+- `app/src/main/java/com/example/ck_mobile/repository/CustomerRepository.java`
+- Related profile layout and resources were identified in the branch comparison.
+- The profile Activity loads a singleton in-memory sample profile from CustomerRepository. Its Save handler mutates that local object and shows a success Toast; it does not persist to Firestore or Firebase Authentication.
+- The branch model carries the same profile field concepts (fullName, phone, email, address), but its sample UID/data and repository are not the integrated Firestore implementation.
+- **Decision:** do not port the TV2 Activity/repository/model as implementation. They would replace current Firestore-backed profile state with mock in-memory data and would not satisfy T12's persistence requirement. Retain only the field-level mapping as a reference.
+
+**TV3 / `huy` code reviewed**
+- `app/src/main/java/com/example/ck_mobile/model/UserProfile.java`
+- `app/src/main/java/com/example/ck_mobile/repository/CustomerRepository.java`, including `updateCustomer(...)`
+- `app/src/main/java/com/example/ck_mobile/repository/AuditRepository.java`
+- `app/src/main/java/com/example/ck_mobile/utils/Constants.java`
+- TV3's UserProfile is a Firestore-oriented model and confirms the canonical profile names `uid`, `fullName`, `email`, `phone`, `address`, `role`, `status`, and `kycStatus`.
+- TV3's `updateCustomer` is an **Officer editing another Customer** flow, not an authenticated Customer editing their own profile. It uses a client WriteBatch to update users and login_lookup; the current integration's Firestore Rules explicitly deny client writes to users and login_lookup. Its lookup writer omits the ERD's `identifierType` and `normalizedValue` fields, does not enforce phone uniqueness transactionally, and its audit detail includes the edited name/phone/address.
+- **Decision:** do not port TV3's updateCustomer/AuditRepository implementation. Reuse the canonical field names as a data-contract reference only. Keep profile writes in the already-approved trusted callable and keep audit logs free of old/new PII.
+
+**T12 implementation retained on the integration branch**
+- Keep the TV1 profile display, edit-profile and change-password screen layouts/navigation from `feature/tv1-phase-1`; no TV2/TV3 screen or visual asset was copied.
+- Keep `updateCustomerProfile` as a Firebase callable using Auth UID, strict editable-field allow-list, ACTIVE CUSTOMER authorization, phone normalization/uniqueness, atomic profile + login_lookup changes and audit logging.
+- Keep password change in Firebase Authentication only, using current-password reauthentication before `updatePassword`. No password is written to Firestore or Cloud Functions.
+- Keep `firestore.rules` unchanged; direct client writes to users remain denied.
+
+**T12 correction made during this re-audit**
+- Found a UI label defect: ChangePasswordActivity restored the generic `submit_button` label ("Hoàn tất & Vào ứng dụng") after a failed attempt, and the Change Password layout also used that generic label.
+- Added `change_password_submit_button` ("Đổi mật khẩu") and applied it to the layout and Activity retry state.
+- Commits:
+  - `fbc467c5bea4eb369f2c42320c167e9c64e89cb4` — dedicated string resource.
+  - `1ae0e3544a8e32ef2f7088d53727654a5bc33023` — Change Password layout label.
+  - `6a42a849661668c51871635739615f6d8b0d79f4` — Activity retry label.
+
+**Validation boundary**
+- Remote source and branch comparison only. No local checkout was available in this run; no Gradle build, JUnit, Functions npm build/test, Firestore Emulator transaction test, device test or live Firebase deployment was executed.
+- Existing Functions validator evidence remains limited to the previously recorded isolated 5/5 helper checks; do not upgrade that to full backend validation.
+- T12 remains **IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING**.
+- Required validation remains: full Functions install/build/test; Emulator tests for unauthenticated access, role/status rejection, payload privilege injection, duplicate phone, same-phone idempotency, old/new alias atomicity and audit behavior; Android assembleDebug/JUnit; device checks for profile read/edit/refresh, duplicate phone, password success/failure/confirmation and reauthentication.
+- No deployment to `ebank-final` is authorized by this re-audit.
+
+**Stop condition**
+- T12 only. Do not start T13 until the Project Owner accepts T12 and updates the task plan.
