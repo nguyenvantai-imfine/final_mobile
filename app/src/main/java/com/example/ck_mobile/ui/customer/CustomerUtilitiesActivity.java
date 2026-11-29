@@ -6,6 +6,7 @@ import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
+import com.google.firebase.auth.FirebaseUser;
 
 import androidx.annotation.Nullable;
 
@@ -21,6 +22,8 @@ import java.util.Map;
 public class CustomerUtilitiesActivity extends BaseSecureActivity {
     private BankDataRepository repository;
     private TextView tvCatalogStatus;
+    private TextView tvPendingBills;
+    private View promoBanner;
 
     @Override
     protected String getRequiredRole() {
@@ -33,6 +36,10 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         setContentView(R.layout.activity_utilities_hub);
         repository = new BankDataRepository();
         tvCatalogStatus = findViewById(R.id.tv_service_catalog_status);
+        tvPendingBills = findViewById(R.id.tv_pending_bills_value);
+        promoBanner = findViewById(R.id.card_promo_banner);
+        if (promoBanner != null) promoBanner.setVisibility(View.GONE);
+        if (tvPendingBills != null) tvPendingBills.setText("Đang tải hóa đơn...");
         CustomerNavigation.bind(this);
 
         View clearSearch = findViewById(R.id.btn_clear_search);
@@ -45,7 +52,10 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (repository != null) loadServiceCatalog();
+        if (repository != null) {
+            loadServiceCatalog();
+            loadPendingOrders();
+        }
     }
 
     private void loadServiceCatalog() {
@@ -78,6 +88,26 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
             @Override
             public void onError(String message) {
                 if (tvCatalogStatus != null) tvCatalogStatus.setText("Không tải được danh mục dịch vụ.");
+                Toast.makeText(CustomerUtilitiesActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private void loadPendingOrders() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) return;
+        repository.getPendingOrderCount(user.getUid(), new BankDataRepository.CountCallback() {
+            @Override
+            public void onSuccess(int count) {
+                if (isFinishing() || isDestroyed() || tvPendingBills == null) return;
+                tvPendingBills.setText(count == 0
+                        ? "Không có hóa đơn chờ thanh toán"
+                        : count + " hóa đơn đang chờ thanh toán");
+            }
+
+            @Override
+            public void onError(String message) {
+                if (tvPendingBills != null) tvPendingBills.setText("Không tải được hóa đơn");
                 Toast.makeText(CustomerUtilitiesActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
