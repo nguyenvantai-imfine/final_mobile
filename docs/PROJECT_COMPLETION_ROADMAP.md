@@ -626,3 +626,12 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - The later Emulator config/documentation correction did not change Android application source. These earlier successful Gradle results therefore remain the latest reported Android build/unit-test evidence for the T12 source.
 - Together with Section 10.12, current owner-reported validation is: Firestore Rules Emulator **19/19 PASS**, Android assembleDebug **PASS**, Android testDebugUnitTest **PASS**.
 - Remaining T12 gates: Customer device acceptance for profile editing and password change, plus explicit Owner decision on the deferred phone-edit scope. No live Firestore Rules deployment has been performed or authorized by these test results.
+
+
+### 10.14 T12 Firestore Rules deployed to Firebase project (2026-11-30)
+
+- Owner verified the active Firebase CLI project is `ebank-final` (project number `572197436193`) and ran `firebase deploy --only firestore:rules --project ebank-final`.
+- Firebase CLI reported successful Rules compilation, release to Cloud Firestore and `Deploy complete!`.
+- Scope was Firestore Rules only. This deployment did not deploy indexes, Cloud Functions, Storage Rules or Hosting.
+- This supersedes the earlier roadmap statements that no production Rules deployment had occurred.
+- T12 still awaits Android device verification that profile name/address writes persist, password-change device checks, and the Owner's explicit decision on the deferred phone-edit requirement. Do not start T13 until accepted.
