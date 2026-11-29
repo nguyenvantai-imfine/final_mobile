@@ -62,6 +62,7 @@ public class OfficerMainActivity extends BaseSecureActivity {
         tvTicketTimer = findViewById(R.id.tv_ticket_timer);
         tvTicketNumber = findViewById(R.id.tv_ticket_number);
 
+        OfficerNavigation.bind(this);
         bindOfficerActions();
     }
 
@@ -79,25 +80,35 @@ public class OfficerMainActivity extends BaseSecureActivity {
     }
 
     private void bindOfficerActions() {
-        // Nút bàn giao ca / đăng xuất -> signOut + FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK + finish()
         View btnLogout = findViewById(R.id.btn_officer_logout_switch);
         if (btnLogout != null) {
             btnLogout.setOnClickListener(v -> {
-                String email = (auth != null && auth.getCurrentUser() != null)
-                        ? auth.getCurrentUser().getEmail()
-                        : null;
+                String email = auth != null && auth.getCurrentUser() != null
+                        ? auth.getCurrentUser().getEmail() : null;
                 showLogoutConfirmDialog(email);
             });
         }
 
-        // Tương tác trực tiếp trên thẻ hàng đợi
+        View btnReviewEkyc = findViewById(R.id.btn_officer_review_ekyc);
+        View btnViewAllEkyc = findViewById(R.id.btn_view_all_ekyc);
+        View btnKpiEkyc = findViewById(R.id.card_kpi_ekyc);
+        View.OnClickListener openEkyc = v ->
+                startActivity(new android.content.Intent(this, OfficerEkycReviewActivity.class));
+        if (btnReviewEkyc != null) btnReviewEkyc.setOnClickListener(openEkyc);
+        if (btnViewAllEkyc != null) btnViewAllEkyc.setOnClickListener(openEkyc);
+        if (btnKpiEkyc != null) btnKpiEkyc.setOnClickListener(openEkyc);
+
+        View btnRates = findViewById(R.id.btn_officer_interest_rates);
+        if (btnRates != null) {
+            btnRates.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, OfficerInterestRateActivity.class)));
+        }
+
         View btnCompleteTicket = findViewById(R.id.btn_complete_ticket);
         if (btnCompleteTicket != null) {
             btnCompleteTicket.setOnClickListener(v -> {
                 ticketSeconds = 0;
-                if (tvTicketTimer != null) {
-                    tvTicketTimer.setText("00:00s");
-                }
+                if (tvTicketTimer != null) tvTicketTimer.setText("00:00s");
                 AuthSessionHelper.showDevelopingToast(this);
             });
         }
@@ -114,34 +125,22 @@ public class OfficerMainActivity extends BaseSecureActivity {
             });
         }
 
-        // Các nút nghiệp vụ còn lại tạm hiển thị "Đang phát triển"
         int[] developingIds = {
                 R.id.btn_officer_notifications,
                 R.id.card_kpi_customers,
-                R.id.card_kpi_ekyc,
                 R.id.card_kpi_deposit,
                 R.id.card_kpi_new_accounts,
                 R.id.btn_officer_open_account,
-                R.id.btn_officer_review_ekyc,
                 R.id.btn_officer_biometric_reg,
-                R.id.btn_officer_interest_rates,
-                R.id.btn_view_all_ekyc,
                 R.id.btn_approve_ekyc_1,
                 R.id.btn_check_ekyc_2,
                 R.id.btn_verify_ekyc_3,
-                R.id.layout_shift_support,
-                R.id.nav_off_overview,
-                R.id.nav_off_customers,
-                R.id.nav_off_ekyc,
-                R.id.nav_off_profile_shift
+                R.id.layout_shift_support
         };
-
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         for (int id : developingIds) {
             View target = findViewById(id);
-            if (target != null) {
-                target.setOnClickListener(devListener);
-            }
+            if (target != null) target.setOnClickListener(devListener);
         }
     }
 }
