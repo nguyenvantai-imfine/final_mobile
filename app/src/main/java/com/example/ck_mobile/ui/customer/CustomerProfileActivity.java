@@ -57,7 +57,6 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         setText(tvMemberSince, "Đang tải...");
         setText(tvCccd, "Chưa có dữ liệu CCCD trên Firestore");
         setText(tvBirthDate, "Chưa có dữ liệu ngày sinh trên Firestore");
-        loadProfile();
         CustomerNavigation.bind(this);
 
         View logout = findViewById(R.id.btn_logout);
