@@ -1918,4 +1918,5 @@
     <string name="face_challenge_not_complete">Chưa hoàn thành</string>
     <string name="face_identity_not_verified">Chưa đối chiếu CCCD hoặc dữ liệu sinh trắc học gốc</string>
     <string name="face_capture_saved">Ảnh đã được chụp và lưu tạm trong vùng cache riêng của ứng dụng.</string>
+    <string name="phone_change_unavailable_hint">Số điện thoại dùng để đăng nhập nên hiện chưa thể thay đổi tại màn hình này.</string>
 </resources>
