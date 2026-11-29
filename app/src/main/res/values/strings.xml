@@ -1900,4 +1900,11 @@
     <string name="cdlg_ready">Hệ thống CoreBanking TDT sẵn sàng ghi sổ tức thì.</string>
     <string name="cdlg_recheck">Kiểm tra lại</string>
     <string name="cdlg_confirm">Đồng ý nạp</string>
+    <!-- Shared accessibility labels and navigation actions -->
+    <string name="profile">Cá nhân</string>
+    <string name="action_help">Trợ giúp</string>
+    <string name="notification_content_desc">Thông báo</string>
+    <string name="profile_content_desc">Ảnh đại diện tài khoản</string>
+    <string name="toggle_balance_desc">Ẩn hoặc hiện số dư</string>
+    <string name="ai_assistant_content_desc">Mở trợ lý AI</string>
 </resources>
