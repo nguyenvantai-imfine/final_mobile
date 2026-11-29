@@ -1869,3 +1869,44 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **Latest source commit at the end of this session**
 - `913d7dc5f23959356b2eecc7b099858754512527` – centralized sign-out/session cleanup for invalid-role redirects.
+
+
+### 2026-11-29 – Session 19: Extract and unit-test role access policy for T10
+
+**Scope**
+- Continue T10 after the Session 18 Customer/Officer navigation and logout integration.
+- No mortgage schedule/fortnightly work was resumed; that scope remains deferred by owner.
+
+**Source changes**
+- Added `app/src/main/java/com/example/ck_mobile/utils/RoleAccessPolicy.java`.
+  - Centralizes role normalization using trim + `Locale.ROOT` uppercase.
+  - Grants access only when both actual and required roles are non-empty and exactly equal after normalization.
+  - Missing/blank roles are denied by default.
+- Updated `BaseSecureActivity.java` to use `RoleAccessPolicy.allows(role, getRequiredRole())` for the final role comparison. Existing Firestore profile/status check and fail-closed redirect/session cleanup remain in place.
+- Added `app/src/test/java/com/example/ck_mobile/utils/RoleAccessPolicyTest.java` with four JUnit test methods covering:
+  - Customer role case/whitespace normalization.
+  - Officer role case normalization.
+  - Cross-role denial in both directions.
+  - Null/blank actual or required roles denied.
+
+**Verification**
+- Re-fetched the new policy, updated BaseSecureActivity and test file from `feature/tv1-phase-1`; all three are present with the expected contents.
+- Static source verification only. Gradle build and JUnit tests have **NOT YET BEEN RUN** in a local Android/Gradle environment.
+- This is a pure local role-comparison policy test; it does not substitute for Firebase Rules/Firestore Emulator authorization tests or device navigation tests.
+
+**T10 items still open**
+- Run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` after these changes.
+- Device-test Customer 5-tab and Officer 4-tab navigation, cancel/confirm logout, timeout/logout behavior, and direct cross-role Activity access.
+- Confirm the canonical Firestore profile field/value for mandatory first-login password change and the approved password-change flow before implementing that gate.
+- Current login failed-attempt counter/30-second lockout is Activity-memory state. Do not represent it as durable brute-force protection; persistent/server-side rate limiting requires an approved trusted backend contract.
+- T10 remains **IN PROGRESS**, not accepted, until build, tests and device checks pass.
+
+**Exact code changes in this session**
+- Added: `app/src/main/java/com/example/ck_mobile/utils/RoleAccessPolicy.java`
+- Added: `app/src/test/java/com/example/ck_mobile/utils/RoleAccessPolicyTest.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/ui/base/BaseSecureActivity.java`
+- Updated: `docs/TV1_PROGRESS.md`
+
+**Latest code commit**
+- `e1bc7fd74bc9cf8baebf0eec272c6f3b025a599a` – adds focused JUnit tests for Customer/Officer role policy.
+- Earlier commits in this sequence: `6c895c5dbba17ac0ad78d595b7ed589267c2eda0` (policy extraction) and `febdd93fe942be2a43aee09b30aad8bd09c53812` (BaseSecureActivity integration).
