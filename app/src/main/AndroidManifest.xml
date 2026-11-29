@@ -27,6 +27,11 @@
             </intent-filter>
         </activity>
 
+        <!-- Onboarding chỉ hiển thị cho phiên chưa đăng nhập -->
+        <activity
+            android:name=".ui.auth.OnboardingActivity"
+            android:exported="false" />
+
         <!-- Màn hình Đăng nhập -->
         <activity
             android:name=".ui.auth.LoginActivity"
