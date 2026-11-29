@@ -2900,3 +2900,41 @@ Record the exact command output and fix any failure before device acceptance. Af
 **Current T12 status**
 - **SOURCE IMPLEMENTED — FIRESTORE EMULATOR 19/19 PASS — ANDROID BUILD + UNIT TEST PASS (OWNER-REPORTED) — DEVICE / SCOPE ACCEPTANCE PENDING.**
 - Do not start T13 or deploy Rules before the remaining Owner acceptance and explicit deployment authorization.
+
+
+### 2026-11-30 — Session 43: Owner deploys T12 Firestore Rules to ebank-final
+
+**Owner-provided Git / Firebase CLI evidence**
+- Local branch: `feature/tv1-phase-1`.
+- `git pull --ff-only origin feature/tv1-phase-1`: `Already up to date.`
+- `firebase use`: active project `ebank-final`; `firebase projects:list` confirmed project number `572197436193`.
+- Owner ran exactly:
+  `firebase deploy --only firestore:rules --project ebank-final`.
+- Firebase CLI output confirmed:
+  - Firestore Rules compiled successfully.
+  - Rules uploaded.
+  - `released rules firestore.rules to cloud.firestore`.
+  - `Deploy complete!`
+
+**Deployment result**
+- **PRODUCTION FIRESTORE RULES DEPLOY: SUCCESS**, target `ebank-final`, date 2026-11-30 (Owner-reported CLI output).
+- Only Firestore Security Rules were deployed. The command did not deploy Firestore indexes, Cloud Functions, Storage Rules or Hosting.
+- This is the first deployment confirmation recorded for the current T12 Spark-compatible Rules source.
+- Deployment does not itself confirm that the Android profile update now succeeds; the Owner must retest the app and verify persisted values.
+
+**Local working tree note**
+- Before deployment, `git status --short` showed:
+  - Modified `firestore-tests/package.json`.
+  - Untracked `firebase-debug.log`.
+  - Untracked `firestore-tests/firestore-debug.log`.
+  - Untracked `firestore-tests/package-lock.json`.
+- These local files were not part of the Rules deployment command. Preserve them for review; do not stage or commit generated debug logs. Review the package.json diff and lockfile before deciding whether they should be committed or discarded. No cleanup/destructive Git command was run as part of this session.
+
+**Next validation**
+1. Reopen the Android app and test changing `fullName`, then `address`; reopen Profile to confirm Firestore persistence.
+2. If still denied, capture the Android Firestore exception code/message and verify the authenticated UID matches `users/{uid}`, and the target document's stored `role == CUSTOMER` and `status == ACTIVE`. Do not weaken Rules to bypass these conditions.
+3. Complete the password-change success/failure/reauthentication device checks and obtain the Owner's decision on deferred phone editing.
+
+**Current T12 status**
+- **SOURCE IMPLEMENTED — EMULATOR 19/19 PASS — ANDROID BUILD/UNIT TEST PASS (OWNER-REPORTED) — FIRESTORE RULES DEPLOYED TO ebank-final — ANDROID DEVICE / SCOPE ACCEPTANCE PENDING.**
+- Do not start T13 until the Owner completes device acceptance and resolves the deferred phone-edit acceptance condition.
