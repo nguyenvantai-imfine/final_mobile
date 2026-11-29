@@ -608,3 +608,13 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Phone editing remains deferred because phone is a login alias and requires a safe unique/atomic `login_lookup` migration. Direct client profile update does not create trusted audit logs or update `updatedAt`.
 - **Current T12 status: SPARK-COMPATIBLE SOURCE MIGRATION IMPLEMENTED — EMULATOR / ANDROID VALIDATION PENDING.** Original phone-edit acceptance remains unresolved; do not mark T12 complete or start T13.
 - Required next action: Owner/IDE runs `cd firestore-tests && npm test`, `./gradlew :app:assembleDebug`, and `./gradlew :app:testDebugUnitTest`; fix failures, then perform Android device checks and obtain Owner decision on the deferred phone-edit scope. Do not deploy Rules without explicit approval.
+
+
+### 10.12 T12 Firestore Rules Emulator validation passed (2026-11-30)
+
+- Owner ran `npm test` from `firestore-tests` after the nested Firebase config was corrected in Session 40.
+- Result: **19 tests passed, 0 failed**, process exit code **0**. The isolated Firestore Emulator used project ID `demo-tdt-bank`.
+- The `PERMISSION_DENIED` log lines correspond to expected negative authorization attempts; they did not cause test failures. The test runner completed successfully.
+- This is local Emulator validation of the checked-in Rules only. It does **not** mean the Rules have been deployed to `ebank-final`, and it does not validate live project state or Admin SDK backend operations.
+- T12 remains **IN PROGRESS — ANDROID / OWNER ACCEPTANCE PENDING**. The remaining gates are current-branch Android build/unit test confirmation, profile/password device tests, and Owner decision on deferred phone editing.
+- No live Firestore Rules deployment is authorized by this test result. Do not begin T13 until T12 is accepted by the Owner.
