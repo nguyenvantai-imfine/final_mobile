@@ -345,7 +345,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
                 R.id.btn_quick_deposit_withdraw, R.id.btn_quick_transfer,
                 R.id.btn_quick_pay_bill, R.id.btn_quick_scan_qr,
-                R.id.btn_all_transactions, R.id.util_electricity, R.id.util_water,
+                R.id.util_electricity, R.id.util_water,
                 R.id.util_topup_phone, R.id.util_movie_ticket, R.id.util_flight,
                 R.id.util_hotel, R.id.util_shopping, R.id.util_branches,
                 R.id.btn_chatbot_fab
