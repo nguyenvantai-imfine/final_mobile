@@ -176,56 +176,61 @@ public class BankDataRepository {
 
     /** Aggregates dashboard KPIs from users, accounts, KYC and rates; never uses UI sample constants. */
     public void getOfficerDashboard(DashboardCallback callback) {
-        getCustomers(customers ->
+        getCustomers(new CustomersCallback() {
+            @Override
+            public void onSuccess(List<CustomerRecord> customers) {
                 db.collection("accounts").get().addOnSuccessListener(accounts ->
-                        db.collection("kyc").get().addOnSuccessListener(kycs ->
-                                getActiveRates(new RatesCallback() {
-                                    @Override
-                                    public void onSuccess(List<RateRecord> rates) {
-                                        OfficerDashboardData data = new OfficerDashboardData();
-                                        data.customerCount = customers.size();
-                                        Date monthStart = monthStart();
-                                        for (CustomerRecord customer : customers) {
-                                            if ("ACTIVE".equalsIgnoreCase(customer.status)) data.activeCustomerCount++;
-                                            if ("LOCKED".equalsIgnoreCase(customer.status)) data.lockedCustomerCount++;
-                                            if ("PENDING".equalsIgnoreCase(customer.kycStatus)) {
-                                                data.pendingKycCount++;
-                                                if (data.pendingCustomers.size() < 3) data.pendingCustomers.add(customer);
-                                            }
-                                        }
-                                        data.accountCount = accounts.size();
-                                        for (DocumentSnapshot account : accounts.getDocuments()) {
-                                            if ("CHECKING".equalsIgnoreCase(account.getString("type"))
-                                                    || "SAVING".equalsIgnoreCase(account.getString("type"))) {
-                                                Object balance = account.get("availableBalance");
-                                                if (!(balance instanceof Number)) balance = account.get("balance");
-                                                if (balance instanceof Number) {
-                                                    data.totalDepositBalance += ((Number) balance).longValue();
-                                                }
-                                            }
-                                            if (millis(account.get("createdAt")) >= monthStart.getTime()) {
-                                                data.newAccountsThisMonth++;
-                                            }
-                                        }
-                                        for (RateRecord rate : rates) {
-                                            if (rate.termMonths >= data.highestTermMonths) {
-                                                data.highestTermMonths = rate.termMonths;
-                                                data.highestTermRate = rate.annualRatePercent;
-                                            }
-                                        }
-                                        callback.onSuccess(data);
+                        getActiveRates(new RatesCallback() {
+                            @Override
+                            public void onSuccess(List<RateRecord> rates) {
+                                OfficerDashboardData data = new OfficerDashboardData();
+                                data.customerCount = customers.size();
+                                Date monthStart = monthStart();
+                                for (CustomerRecord customer : customers) {
+                                    if ("ACTIVE".equalsIgnoreCase(customer.status)) data.activeCustomerCount++;
+                                    if ("LOCKED".equalsIgnoreCase(customer.status)) data.lockedCustomerCount++;
+                                    if ("PENDING".equalsIgnoreCase(customer.kycStatus)) {
+                                        data.pendingKycCount++;
+                                        if (data.pendingCustomers.size() < 3) data.pendingCustomers.add(customer);
                                     }
+                                }
+                                data.accountCount = accounts.size();
+                                for (DocumentSnapshot account : accounts.getDocuments()) {
+                                    if ("CHECKING".equalsIgnoreCase(account.getString("type"))
+                                            || "SAVING".equalsIgnoreCase(account.getString("type"))) {
+                                        Object balance = account.get("availableBalance");
+                                        if (!(balance instanceof Number)) balance = account.get("balance");
+                                        if (balance instanceof Number) {
+                                            data.totalDepositBalance += ((Number) balance).longValue();
+                                        }
+                                    }
+                                    if (millis(account.get("createdAt")) >= monthStart.getTime()) {
+                                        data.newAccountsThisMonth++;
+                                    }
+                                }
+                                for (RateRecord rate : rates) {
+                                    if (rate.termMonths >= data.highestTermMonths) {
+                                        data.highestTermMonths = rate.termMonths;
+                                        data.highestTermRate = rate.annualRatePercent;
+                                    }
+                                }
+                                callback.onSuccess(data);
+                            }
 
-                                    @Override
-                                    public void onError(String message) {
-                                        callback.onError(message);
-                                    }
-                                })
-                        ).addOnFailureListener(error ->
-                                callback.onError("Không thể thống kê trạng thái eKYC: " + message(error)))
+                            @Override
+                            public void onError(String message) {
+                                callback.onError(message);
+                            }
+                        })
                 ).addOnFailureListener(error ->
-                        callback.onError("Không thể thống kê tài khoản: " + message(error))),
-                callback::onError);
+                        callback.onError("Không thể thống kê tài khoản: " + message(error)));
+            }
+
+            @Override
+            public void onError(String message) {
+                callback.onError(message);
+            }
+        });
     }
 
     private static int value(Integer value) { return value == null ? 0 : value; }
