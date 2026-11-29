@@ -5,6 +5,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
+import android.view.View;
 import android.os.Bundle;
 import android.widget.ImageButton;
 import android.widget.TextView;
@@ -192,7 +193,9 @@ public class MortgageDetailActivity extends BaseSecureActivity {
         if (tvFrequencyMonthly != null) {
             tvFrequencyMonthly.setOnClickListener(v -> {
                 tvFrequencyMonthly.setBackgroundResource(R.color.tdt_primary_container);
-                tvFrequencyFortnightly.setBackgroundResource(android.R.color.transparent);
+                if (tvFrequencyFortnightly != null) {
+                    tvFrequencyFortnightly.setBackgroundResource(android.R.color.transparent);
+                }
                 Toast.makeText(this, "Đang hiển thị lịch thanh toán theo tháng.", Toast.LENGTH_SHORT).show();
             });
         }
