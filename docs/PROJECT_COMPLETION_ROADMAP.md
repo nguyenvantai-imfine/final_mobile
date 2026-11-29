@@ -592,3 +592,19 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - No Rules deployment, live Firestore mutation, Cloud Functions deployment, billing change, merge or main update is authorized.
 - **T12 status: OWNER-APPROVED SPARK MIGRATION — IMPLEMENTATION NOT STARTED / NOT VALIDATED.** Original phone-edit acceptance remains deferred. Do not start T13 until T12 scope and acceptance are resolved.
 - Detailed source paths, constraints, validation boundary and next actions are recorded in `docs/TV1_PROGRESS.md`, Session 38.
+
+
+### 10.11 T12 Spark-compatible source migration (2026-11-30)
+
+**This section records the implemented source changes after the Owner decision in Section 10.10. It does not mark T12 complete.**
+
+- `firestore.rules` now permits an authenticated Customer to update their own `users/{uid}` document only when the stored target profile is ACTIVE/CUSTOMER and the non-empty affected-key set is limited to `fullName` and/or `address`. Changed values are type/length checked. Create/delete remain denied.
+- The Emulator suite now covers successful allowed edits, invalid values, protected-field injection, cross-user access, locked Customer, Officer and unauthenticated attempts, and denied create/delete.
+- `EditProfileActivity` uses Firestore SDK `update()` for changed name/address only. The phone input is read-only with an explanatory helper. Password change remains Firebase Authentication reauthentication + `updatePassword`.
+- `firestore-tests/README.md` reflects the added cases. The former Cloud Functions callable source remains but is not used by this Activity and must not be deployed as the current Spark solution.
+- Source changes are committed on `feature/tv1-phase-1`; commit SHAs and file paths are recorded in Session 39 of `docs/TV1_PROGRESS.md`.
+- Validation has **NOT RUN**: Rules Emulator tests, Android assembleDebug, JUnit and device acceptance remain pending. The isolated execution environment could not clone GitHub because DNS resolution for `github.com` failed; this is not a test result.
+- No live Rules deployment, live Firestore mutation, Cloud Functions deployment, billing change, merge or main update was performed.
+- Phone editing remains deferred because phone is a login alias and requires a safe unique/atomic `login_lookup` migration. Direct client profile update does not create trusted audit logs or update `updatedAt`.
+- **Current T12 status: SPARK-COMPATIBLE SOURCE MIGRATION IMPLEMENTED — EMULATOR / ANDROID VALIDATION PENDING.** Original phone-edit acceptance remains unresolved; do not mark T12 complete or start T13.
+- Required next action: Owner/IDE runs `cd firestore-tests && npm test`, `./gradlew :app:assembleDebug`, and `./gradlew :app:testDebugUnitTest`; fix failures, then perform Android device checks and obtain Owner decision on the deferred phone-edit scope. Do not deploy Rules without explicit approval.
