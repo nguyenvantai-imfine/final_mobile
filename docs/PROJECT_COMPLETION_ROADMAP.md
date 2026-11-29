@@ -507,3 +507,14 @@ Owner acceptance and test boundary:
 ### 10.5 Stop condition
 
 T08 design is accepted; T09/T10 source inspection is documented. The Coordinator must report the T09/T10 findings and wait for the Owner to update the task tracker. Do not begin T11 or another task without explicit Owner authorization.
+
+
+### 10.6 Owner confirmation and T11/T12 continuation (2026-11-30)
+
+- Owner confirmed T09 and T10 have both been manually tested. Record T09 as **OWNER TESTED / COMPLETE** and preserve T10 as **OWNER ACCEPTED / COMPLETE FOR CURRENT TV1 SCOPE**. This is owner-reported runtime evidence; do not imply the Coordinator reran the tests.
+- T11 workbook definition: Customer Home (Fragment + XML + BottomNavigationView), account overview and menu; acceptance is Customer can see Home + menu.
+- T11 source audit on `feature/tv1-phase-1` found the Customer Home feature is functionally implemented in `CustomerMainActivity.java` + `activity_home_customer.xml`: it loads profile/KYC, accounts and recent transactions, provides balance visibility, account/mortgage/history/profile navigation and customer tabs.
+- Architecture mismatch: the Home is an Activity rather than a Fragment, and its bottom bar in `activity_home_customer.xml` is a custom LinearLayout with clickable tab children, not a Material BottomNavigationView. `CustomerNavigation` supports both styles, but the Home screen itself currently uses the custom LinearLayout.
+- T11 status: **FUNCTIONAL IMPLEMENTATION PRESENT — ARCHITECTURE ACCEPTANCE REQUIRED**. No Java/XML changes, build or tests were run during this audit. Do not mark complete until Owner accepts the current custom navigation/Activity architecture or authorizes a refactor to Fragment + BottomNavigationView.
+- T12 definition: Customer profile view/edit for full name, phone, address and password change; edits must persist to Firestore. T12 is not started and must wait until T11 is resolved.
+- Continue to update `docs/TV1_PROGRESS.md` and this roadmap after each task. Keep all integration on `feature/tv1-phase-1`; do not merge to `main`.
