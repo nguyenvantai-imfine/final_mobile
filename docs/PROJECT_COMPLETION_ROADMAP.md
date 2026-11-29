@@ -22,9 +22,12 @@
 
 ### 1.1. Git và tích hợp source
 
-1. Chỉ thực hiện thay đổi trên `feature/tv1-phase-1`, hoặc branch task được Project Owner chỉ định và tạo từ branch này.
-2. Không commit/push trực tiếp lên `main`; không force-push; không xóa hoặc ghi đè branch thành viên.
-3. **Không merge nguyên branch `huy` hoặc `duc` vào branch tích hợp.** Hai nhánh khác package, model, repository, manifest, Gradle và có thể khác schema/Firestore Rules. Port theo nhóm file/tính năng sau khi kiểm tra dependency và hành vi.
+**Quy tắc tích hợp đã được Project Owner chốt: `feature/tv1-phase-1` là branch tích hợp duy nhất cho toàn bộ quá trình hoàn thiện dự án.**
+
+1. Mọi thay đổi hoàn thành phải được tích hợp trở lại `feature/tv1-phase-1`. Có thể tạo task branch/worktree khi cần cô lập công việc, nhưng task branch phải được tạo từ `feature/tv1-phase-1` và chỉ merge ngược về branch tích hợp này.
+2. Không commit, push hoặc merge tính năng lên `main` trong giai đoạn phát triển. Giữ `main` nguyên trạng cho tới khi toàn bộ phạm vi dự án, kiểm thử hồi quy, rà soát bảo mật và tài liệu phát hành hoàn tất; chỉ thực hiện lần promotion/merge cuối từ `feature/tv1-phase-1` sang `main` khi Project Owner phê duyệt rõ ràng.
+3. Không force-push; không xóa hoặc ghi đè branch thành viên.
+4. **Không merge nguyên branch `huy` hoặc `duc` vào branch tích hợp.** Hai nhánh là nguồn tham chiếu; port theo nhóm file/tính năng sau khi kiểm tra dependency, kiến trúc, schema và hành vi.
 4. Trước mỗi đợt port: ghi nhận SHA nguồn và SHA đích; so sánh diff; xác định file trùng tên, model trùng trách nhiệm, dependency, resource ID, Manifest, Firestore path và Rules.
 5. Không lấy file cấu hình Firebase, `google-services.json`, API key, token, service-account hoặc secrets từ nhánh khác một cách mù quáng. Xác minh project ID và môi trường trước khi sử dụng.
 6. Không xóa code cũ chỉ vì có implementation mới. Giữ implementation hiện tại cho tới khi thay thế đã build/test và được nghiệm thu.
