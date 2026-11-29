@@ -2577,3 +2577,59 @@ Findings:
 
 **Stop condition**
 - Ask Owner to choose/approve the trusted profile update mechanism (Cloud Functions vs existing external backend/API). Do not implement insecure Firestore client writes or mark T12 complete before this contract is established.
+
+
+---
+
+## Session 36 — T12 trusted profile update implementation (2026-11-30)
+
+**Owner decision**
+- Owner selected Firebase Cloud Functions as the trusted backend for T12.
+- Implementation remains on `feature/tv1-phase-1`; no changes to `main`.
+
+**Backend implementation added**
+- Added `functions/` TypeScript Cloud Functions codebase using Firebase Admin SDK + Cloud Functions v2 callable API.
+- Added callable `updateCustomerProfile` in region `asia-southeast1`, Node.js 22 runtime.
+- The callable derives UID only from `request.auth.uid`; no UID is accepted from Android payload.
+- Only the exact `fullName`, `phone`, `address` keys are accepted. Attempts to pass `role`, `status`, `kycStatus`, email, account links or any other field are rejected.
+- Requires an existing ACTIVE CUSTOMER profile and verifies the Firestore canonical email matches Firebase Authentication.
+- Normalizes Vietnamese phone numbers using the same convention as `AuthSessionHelper.normalizePhone`.
+- Uses one Firestore transaction to check the new phone alias, update `users/{uid}`, create/update `login_lookup/phone_<normalized>`, delete the previous alias only when it belongs to the caller, and append an `audit_logs` record.
+- Audit record stores changed field names rather than old/new PII values.
+- Passwords are excluded from the callable and all Firestore writes.
+
+**Android integration added**
+- Added Firebase Functions Android SDK under existing Firebase BoM.
+- Added `EditProfileActivity`: loads current profile from Firestore, validates inputs, calls the regional callable and reports duplicate phone/validation errors.
+- Added `ChangePasswordActivity`: validates password policy and confirmation, reauthenticates the Firebase email/password user, then calls Firebase Auth `updatePassword`. No password is sent to Firestore or Cloud Functions.
+- Connected Edit Profile and Change Password entry points from Customer Profile.
+- Registered both Activities as non-exported and configured keyboard resize.
+
+**Configuration / documentation**
+- Added `functions/package.json`, `functions/tsconfig.json`, `functions/src/profile.ts`, `functions/src/index.ts`, `functions/test/profile.test.js`, and `functions/README.md`.
+- Updated `firebase.json` for Functions source, Node.js 22 runtime and Functions Emulator port.
+- Added Functions build artifacts / node_modules to `.gitignore`.
+- Kept `firestore.rules` unchanged: direct client writes to `users/{uid}` remain denied.
+- Node.js 22 was selected because it is supported by Firebase Cloud Functions and avoids the decommissioned Node.js 20 runtime.
+
+**Validation evidence and limitations**
+- A temporary isolated TypeScript compilation + Node test run of the pure profile validation helper passed **5/5** checks (phone normalization, invalid phone, allowed keys, privileged-field rejection, name/address validation). This was an isolated helper check, not the full repository Functions build.
+- Full `npm install`, `npm test`, full Cloud Functions TypeScript build, Firebase Emulator transaction tests, Android Gradle build, JUnit and device tests have **NOT RUN** in this session.
+- No Firebase deployment was performed. The active project alias in `.firebaserc` is `ebank-final`; confirm project and billing before any live deploy.
+- Firebase Cloud Functions deployment requires the project billing/runtime prerequisites to be confirmed. Do not run deploy automatically.
+- Existing `login_lookup` Firestore Rules intentionally allow unauthenticated pre-auth lookup only for fabricated `@tdtbank.demo` records with `isDemo: true`. This implementation preserves that condition and does not expose real phone identifiers. A production phone-login resolver remains a separate security design item.
+- App Check enforcement and per-user callable rate limiting are not enabled in this T12 implementation; evaluate before production use.
+
+**Current T12 status**
+- **IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING.**
+- Do not mark T12 COMPLETE yet. Required next checks: install/build/test Functions, run Emulator tests for duplicate phone and atomic alias changes, build Android, verify profile refresh and password reauthentication on device, then deploy only after explicit project/billing confirmation.
+
+**Key commits on `feature/tv1-phase-1`**
+- Backend source: `c7daff61cb959822a37cd1852a1f2abdf2c6f7a7`
+- Android profile actions: `40aed5757e93995d69bf38d9cbdc2ccd8b96bb61`
+- Android Activities: `8ed7ba9ef41c4db50d03ae78095c39db4a852722`
+- Functions/runtime configuration: `6b9ff2b1676d9b0b01c295efcc4d8f88ec0abf9c`
+- Functions setup documentation: `348227bf6b5bcb29dcc9fea1ef225c651f88d3c4`
+
+**Stop condition**
+- Stop after T12 implementation and report. Wait for Project Owner to run/confirm the required local build, Emulator and device checks or authorize the next validation action. Do not start T13.
