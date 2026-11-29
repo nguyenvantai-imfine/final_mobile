@@ -35,3 +35,8 @@ The test command starts the Firestore Emulator, loads the repository's `../fires
 The tests seed synthetic data into the local Emulator using the test library's rules-disabled setup. No live Firestore records are read, changed or deleted.
 
 A passing suite validates the checked-in Rules against these test cases. It does not prove that the same Rules are deployed to Firebase production, nor does it test a separate backend using Admin SDK credentials (Admin SDK bypasses Firestore client Rules).
+
+
+## Configuration note
+
+The isolated `firestore-tests/firebase.json` config sets only the local Emulator host/port. The test runner reads the repository-root `../firestore.rules` in `firestore.rules.test.js` and passes its contents to `initializeTestEnvironment`. Do not add `../firestore.rules` or `../firestore.indexes.json` to the nested Firebase CLI config: Firebase CLI rejects project files outside the nested `firestore-tests` project directory.
