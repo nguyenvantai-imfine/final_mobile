@@ -61,6 +61,8 @@ public class MortgageDetailActivity extends BaseSecureActivity {
     private TextView tvCollateralValuation;
     private TextView tvCollateralLtv;
     private TextView tvInstallmentCount;
+    private TextView tvFrequencyMonthly;
+    private TextView tvFrequencyFortnightly;
 
     private TextView tvOfficerName;
     private TextView tvOfficerBranch;
@@ -139,6 +141,8 @@ public class MortgageDetailActivity extends BaseSecureActivity {
         tvCollateralValuation = findViewById(R.id.tv_collateral_valuation);
         tvCollateralLtv = findViewById(R.id.tv_collateral_ltv);
         tvInstallmentCount = findViewById(R.id.tv_mortgage_installment_count);
+        tvFrequencyMonthly = findViewById(R.id.tv_mortgage_frequency_monthly);
+        tvFrequencyFortnightly = findViewById(R.id.tv_mortgage_frequency_fortnightly);
 
         tvOfficerName = findViewById(R.id.tv_loan_officer_name);
         tvOfficerBranch = findViewById(R.id.tv_loan_officer_branch);
@@ -169,15 +173,36 @@ public class MortgageDetailActivity extends BaseSecureActivity {
             });
         }
 
-        findViewById(R.id.btn_view_amortization_schedule).setOnClickListener(v -> {
-            if (mortgageAccount == null) return;
-            Intent intent = new Intent(this, MortgageScheduleActivity.class);
-            intent.putExtra(EXTRA_MORTGAGE_ACCOUNT, mortgageAccount);
-            if (checkingAccount != null) {
-                intent.putExtra(CustomerAccountsActivity.EXTRA_CHECKING_ACCOUNT, checkingAccount);
-            }
-            startActivity(intent);
-        });
+        View btnViewSchedule = findViewById(R.id.btn_view_amortization_schedule);
+        if (btnViewSchedule != null) {
+            btnViewSchedule.setOnClickListener(v -> {
+                if (mortgageAccount == null) {
+                    Toast.makeText(this, "Đang tải thông tin khoản vay, vui lòng thử lại.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Intent intent = new Intent(this, MortgageScheduleActivity.class);
+                intent.putExtra(EXTRA_MORTGAGE_ACCOUNT, mortgageAccount);
+                if (checkingAccount != null) {
+                    intent.putExtra(CustomerAccountsActivity.EXTRA_CHECKING_ACCOUNT, checkingAccount);
+                }
+                startActivity(intent);
+            });
+        }
+
+        if (tvFrequencyMonthly != null) {
+            tvFrequencyMonthly.setOnClickListener(v -> {
+                tvFrequencyMonthly.setBackgroundResource(R.color.tdt_primary_container);
+                tvFrequencyFortnightly.setBackgroundResource(android.R.color.transparent);
+                Toast.makeText(this, "Đang hiển thị lịch thanh toán theo tháng.", Toast.LENGTH_SHORT).show();
+            });
+        }
+        if (tvFrequencyFortnightly != null) {
+            tvFrequencyFortnightly.setOnClickListener(v -> new AlertDialog.Builder(this)
+                    .setTitle("Lịch thanh toán mỗi 2 tuần")
+                    .setMessage("Hợp đồng và dữ liệu Firestore hiện tại chưa có lịch trả nợ theo chu kỳ 2 tuần. Để tránh hiển thị số tiền hoặc ngày đến hạn không chính xác, ứng dụng chỉ hiển thị lịch theo tháng đã được lưu.")
+                    .setPositiveButton("Đã hiểu", null)
+                    .show());
+        }
 
         MaterialButton btnPayNow = findViewById(R.id.btn_pay_mortgage_now);
         if (btnPayNow != null) {
