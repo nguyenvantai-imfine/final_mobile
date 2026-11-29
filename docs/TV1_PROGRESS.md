@@ -2379,3 +2379,16 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **T48 status**
 - Emulator test suite is implemented but remains **AWAITING EXECUTION**. This attempt is an environment prerequisite failure, not a Firestore Rules test failure.
+
+
+### 2026-11-30 – Session 31: Owner accepts T48 for current TV1 scope
+
+**Owner decision**
+- Owner considers T48 sufficiently complete for the current TV1 acceptance scope and authorizes moving to the next task.
+- Mark T48 as **ACCEPTED / COMPLETE FOR CURRENT SCOPE** for project tracking.
+
+**Acceptance boundary (must remain explicit)**
+- The dedicated Firestore Rules test workspace and 12 test cases are implemented; npm dependencies installed successfully.
+- The owner's first `npm test` attempt did not start the Firestore Emulator because Firebase CLI 15.37.0 requires JDK 21+, while the active Java runtime was older.
+- Therefore, the 12 test cases have **not been executed and have no pass/fail result**. T48 acceptance is the owner's scope decision, not evidence of a passing Emulator test run.
+- Keep the JDK 21+ execution and npm dependency vulnerability review as deferred validation/hardening items. Do not claim 12/12 tests passed.
