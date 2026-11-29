@@ -93,6 +93,7 @@
                                 app:tint="@color/tdt_on_primary" />
 
                             <TextView
+                                android:id="@+id/tv_home_kyc_status"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
