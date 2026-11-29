@@ -198,9 +198,11 @@ describe("Customer self-service profile updates", () => {
     const db = customerDb("alice");
 
     await assertFails(updateDoc(doc(db, "users/alice"), { fullName: "A" }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { fullName: "   " }));
     await assertFails(updateDoc(doc(db, "users/alice"), { fullName: "N".repeat(81) }));
     await assertFails(updateDoc(doc(db, "users/alice"), { fullName: 123 }));
     await assertFails(updateDoc(doc(db, "users/alice"), { address: "1234" }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { address: "     " }));
     await assertFails(updateDoc(doc(db, "users/alice"), { address: "A".repeat(201) }));
     await assertFails(updateDoc(doc(db, "users/alice"), { address: 123 }));
   });
@@ -247,7 +249,8 @@ describe("Customer self-service profile updates", () => {
   it("continues to deny customer profile creation and deletion", async () => {
     const db = customerDb("alice");
 
-    await assertFails(setDoc(doc(db, "users/new-customer"), {
+    const newCustomerDb = customerDb("new-customer");
+    await assertFails(setDoc(doc(newCustomerDb, "users/new-customer"), {
       role: "CUSTOMER", status: "ACTIVE", fullName: "New Customer"
     }));
     await assertFails(deleteDoc(doc(db, "users/alice")));
