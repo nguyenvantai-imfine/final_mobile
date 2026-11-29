@@ -1734,3 +1734,29 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - Source-level checks: completed for the two controls, associated XML IDs, schedule Activity registration, and the schedule screen's queried data source.
 - Local Gradle build / unit tests: **NOT VERIFIED**; the pasted commands failed in Git Bash before Gradle launched.
 - Emulator issue: **USER-REPORTED, ROOT CAUSE NOT YET CONFIRMED**; Logcat is required to determine the runtime failure.
+
+
+### 2026-11-29 – Session 15: Review first emulator Logcat excerpt
+
+**Evidence received**
+- User supplied Logcat around 15:47:30–15:47:35 while opening Customer Home and Mortgage Detail.
+- `VRI[MortgageDetailActivity]` and its surface creation appear at 15:47:34.785, confirming that Mortgage Detail became visible.
+- The provided excerpt ends with `VRI[Custom...nActivity] visibilityChanged oldVisibility=true newVisibility=false` at 15:47:35.530.
+- No `MortgageScheduleActivity` lifecycle/window entry is present in the provided excerpt.
+- No complete `FATAL EXCEPTION`, exception class/message, or `Caused by` section is present. The first supplied lines are only the tail of a stack trace ending in `ScheduledThreadPoolExecutor`, so the originating exception cannot be identified.
+
+**Assessment**
+- Mortgage Detail launch itself is confirmed by Logcat.
+- The excerpt does not yet record the actual tap events or whether either control callback fired.
+- Cannot conclude whether the fault is a view hit-target/overlay issue, an exception during callback, an Activity launch/runtime exception, or unrelated background work.
+- No code changed and no runtime root cause confirmed in this session.
+
+**Next exact evidence required**
+1. Clear Logcat immediately before testing.
+2. Reproduce only one control action at a time (first tap fortnightly; then clear logs and tap schedule).
+3. Collect complete lines beginning at `FATAL EXCEPTION` / `AndroidRuntime` through the final `Caused by` and first application stack frame, if present. If there is no crash, collect lifecycle/error lines for `MortgageDetailActivity`, `MortgageScheduleActivity` and `FirebaseFirestore` after the tap.
+4. Confirm whether the fortnightly dialog appears, and whether schedule navigation briefly opens then returns or remains on Mortgage Detail.
+
+**Validation**
+- Logcat excerpt manually reviewed.
+- Emulator root cause remains **NOT CONFIRMED** because exception header and tap-time logs are missing.
