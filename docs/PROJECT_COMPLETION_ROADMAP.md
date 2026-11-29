@@ -573,3 +573,22 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - T12: **IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING**.
 - This re-audit did not run Gradle, JUnit, Functions npm build/test, Firestore Emulator, device tests or deployment. The prior isolated 5/5 validator check is not full backend validation.
 - Do not deploy to `ebank-final` without explicit Project Owner authorization. Do not start T13 before T12 acceptance.
+
+
+### 10.10 T12 Owner decision — migrate profile edits to Firebase Spark-compatible direct Firestore (2026-11-30)
+
+**This section is the latest T12 direction and supersedes the Cloud Functions profile-update implementation direction in Sections 10.8–10.9.** Sections 10.8–10.9 remain historical records of what was previously implemented and reviewed; do not treat their callable/deployment instructions as current.
+
+- Owner confirmed `ebank-final` is on Firebase Spark and selected **Option A: Android Firestore SDK direct update guarded by restrictive Firestore Security Rules**. Do not upgrade billing or retry Cloud Functions deployment as the T12 solution.
+- Current approved editable profile fields: **`fullName` and `address` only**, on the authenticated user's own `users/{uid}` document, and only while the profile is an ACTIVE CUSTOMER.
+- Phone remains displayed but read-only. Defer phone editing until a safe atomic uniqueness and `login_lookup` update mechanism is designed and tested. Phone is a login alias; changing only `users/{uid}.phone` is not acceptable.
+- Password change remains Firebase Authentication reauthentication + `updatePassword`; never persist passwords in Firestore.
+- Preserve immutable/security-sensitive fields: email, phone, accountNumber, role, status, KYC data, account links and financial fields. Keep user create/delete and all client writes to `login_lookup`, `audit_logs`, accounts, transactions, orders, KYC and OTP denied.
+- Do not let Android manufacture trusted audit records. The former callable's server-side audit capability is not automatically preserved by direct client writes; retain this as a documented limitation. Do not loosen audit-log Rules.
+- Do not add `updatedAt` to the client-write allow-list without reviewing the canonical ERD, current document contract and timestamp validation first.
+- Source review found the current Rules deny all root user updates; the Rules tests have no allowed self-profile update cases; `EditProfileActivity` still invokes the callable; and the phone input remains editable. No source changes have yet been made for the Spark migration.
+- Previously reported tests/builds belong to the old callable implementation and are not evidence that the new direct-Firestore path works. The Owner reported actual profile edits did not persist. The Spark migration remains **NOT IMPLEMENTED / NOT VALIDATED**.
+- Required sequence: add narrowly scoped Rules + Emulator allow/deny tests; migrate EditProfileActivity to Firestore SDK update for fullName/address only; make phone read-only; run Emulator tests, Gradle build/JUnit and Owner device acceptance.
+- No Rules deployment, live Firestore mutation, Cloud Functions deployment, billing change, merge or main update is authorized.
+- **T12 status: OWNER-APPROVED SPARK MIGRATION — IMPLEMENTATION NOT STARTED / NOT VALIDATED.** Original phone-edit acceptance remains deferred. Do not start T13 until T12 scope and acceptance are resolved.
+- Detailed source paths, constraints, validation boundary and next actions are recorded in `docs/TV1_PROGRESS.md`, Session 38.
