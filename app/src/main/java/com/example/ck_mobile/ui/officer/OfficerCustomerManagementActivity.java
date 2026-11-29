@@ -26,6 +26,10 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
     private BankDataRepository repository;
     private LinearLayout resultsContainer;
     private TextView tvTotalCount;
+    private TextView tvFilterAllCount;
+    private TextView tvFilterActiveCount;
+    private TextView tvFilterLockedCount;
+    private TextView tvFilterPendingCount;
     private EditText searchInput;
     private final List<BankDataRepository.CustomerRecord> allCustomers = new ArrayList<>();
 
@@ -42,6 +46,10 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         repository = new BankDataRepository();
         resultsContainer = findViewById(R.id.customer_results_container);
         tvTotalCount = findViewById(R.id.tv_customer_count_total);
+        tvFilterAllCount = findViewById(R.id.tv_customer_filter_all_count);
+        tvFilterActiveCount = findViewById(R.id.tv_customer_filter_active_count);
+        tvFilterLockedCount = findViewById(R.id.tv_customer_filter_locked_count);
+        tvFilterPendingCount = findViewById(R.id.tv_customer_filter_pending_count);
         searchInput = findViewById(R.id.search_input);
         if (resultsContainer != null) resultsContainer.removeAllViews();
         if (tvTotalCount != null) tvTotalCount.setText("Đang tải...");
@@ -79,6 +87,18 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                 allCustomers.clear();
                 if (customers != null) allCustomers.addAll(customers);
                 if (tvTotalCount != null) tvTotalCount.setText(String.valueOf(allCustomers.size()));
+                int active = 0;
+                int locked = 0;
+                int pending = 0;
+                for (BankDataRepository.CustomerRecord customer : allCustomers) {
+                    if ("ACTIVE".equalsIgnoreCase(customer.status)) active++;
+                    if ("LOCKED".equalsIgnoreCase(customer.status)) locked++;
+                    if ("PENDING".equalsIgnoreCase(customer.kycStatus)) pending++;
+                }
+                setCount(tvFilterAllCount, allCustomers.size());
+                setCount(tvFilterActiveCount, active);
+                setCount(tvFilterLockedCount, locked);
+                setCount(tvFilterPendingCount, pending);
                 String query = searchInput == null ? "" : searchInput.getText().toString();
                 renderCustomers(query);
             }
@@ -164,6 +184,10 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         message.setTextSize(13);
         message.setPadding(dp(12), dp(18), dp(12), dp(18));
         resultsContainer.addView(message);
+    }
+
+    private void setCount(TextView view, int count) {
+        if (view != null) view.setText(String.valueOf(count));
     }
 
     private String statusLabel(String status) {
