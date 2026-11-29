@@ -598,7 +598,7 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 
 **This section records the implemented source changes after the Owner decision in Section 10.10. It does not mark T12 complete.**
 
-- `firestore.rules` now permits an authenticated Customer to update their own `users/{uid}` document only when the stored target profile is ACTIVE/CUSTOMER and the non-empty affected-key set is limited to `fullName` and/or `address`. Changed values are type/length checked. Create/delete remain denied.
+- `firestore.rules` now permits an authenticated Customer to update their own `users/{uid}` document only when the stored target profile is ACTIVE/CUSTOMER and the non-empty affected-key set is limited to `fullName` and/or `address`. Changed values are type-checked and validated by trimmed character length; whitespace-only values are rejected. Create/delete remain denied.
 - The Emulator suite now covers successful allowed edits, invalid values, protected-field injection, cross-user access, locked Customer, Officer and unauthenticated attempts, and denied create/delete.
 - `EditProfileActivity` uses Firestore SDK `update()` for changed name/address only. The phone input is read-only with an explanatory helper. Password change remains Firebase Authentication reauthentication + `updatePassword`.
 - `firestore-tests/README.md` reflects the added cases. The former Cloud Functions callable source remains but is not used by this Activity and must not be deployed as the current Spark solution.
