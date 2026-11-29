@@ -1283,3 +1283,23 @@ After modifying code:
 3. Persist the lockout countdown across Activity recreation for UX, while documenting that true abuse prevention must be enforced server-side.
 4. Add role-routing tests for CUSTOMER/OFFICER/locked/missing-profile/invalid-role/network-failure cases and verify protected Activities cannot be opened cross-role.
 5. Wire and test the required Customer 5-tab and Officer 4-tab navigation shells; then complete T09/T10 acceptance criteria.
+
+
+### 2026-11-29 – Session 4: Fix SavingDetailActivity View type conflict
+
+**Reported compiler error**
+- `SavingDetailActivity.java:154`: `findViewById(R.id.btn_more_saving)` inferred incompatible bounds between `com.google.firebase.firestore.core.View` and `android.view.View`.
+
+**Change made**
+- Added explicit `import android.view.View;`.
+- Removed any accidental `com.google.firebase.firestore.core.View` import if present.
+- Kept the listener behavior unchanged.
+
+**Validation**
+- Re-fetched the updated source from `feature/tv1-phase-1`.
+- Verified Android View import exists and Firestore internal View import is absent.
+- Commit: `6a1b099fb2d1ffc9e6c997667927d6711ac9f18e`.
+- Android Gradle build was not run here; user should rerun `:app:compileDebugJavaWithJavac` or `:app:assembleDebug` locally.
+
+**Next action**
+- Rebuild locally. If the same error persists, inspect the local file's imports for an explicit `com.google.firebase.firestore.core.View` or wildcard import that exposes it, and replace it with `android.view.View`.
