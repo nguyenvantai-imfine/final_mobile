@@ -702,6 +702,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                android:id="@+id/tv_kpi_interest_term"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
@@ -831,6 +832,7 @@
 
                         <!-- Badge Count -->
                         <TextView
+                                android:id="@+id/tv_officer_quick_ekyc_count"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_gravity="top|end"
