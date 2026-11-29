@@ -289,14 +289,28 @@ public class CheckingDetailActivity extends BaseSecureActivity {
                 : "•••••••• đ");
         tvHoldBalance.setText(FinancialCalculator.formatVnd(acc.getHoldBalance()));
 
-        if (auth.getCurrentUser() != null && auth.getCurrentUser().getDisplayName() != null
-                && !auth.getCurrentUser().getDisplayName().isEmpty()) {
-            tvOwnerName.setText(auth.getCurrentUser().getDisplayName().toUpperCase(Locale.ROOT));
+        FirebaseUser signedInUser = auth.getCurrentUser();
+        if (signedInUser != null) {
+            tvOwnerName.setText(signedInUser.getEmail() == null
+                    ? "Chưa cập nhật tên chủ tài khoản" : signedInUser.getEmail());
+            db.collection("users").document(signedInUser.getUid()).get()
+                    .addOnSuccessListener(profile -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        String fullName = profile.getString("fullName");
+                        if (fullName != null && !fullName.trim().isEmpty()) {
+                            tvOwnerName.setText(fullName.trim().toUpperCase(Locale.ROOT));
+                        }
+                    });
         }
-        tvBranch.setText(acc.getBranchName() != null ? acc.getBranchName() : "TDTU - CN Tân Phong, Q.7");
-        tvOpenedDate.setText(acc.getOpenedDate() != null ? acc.getOpenedDate() : "15/09/2021");
-        tvDailyLimit.setText(FinancialCalculator.formatVnd(acc.getDailyTransferLimit()));
-        tvLinkedCard.setText(acc.getLinkedCardMasked() != null ? acc.getLinkedCardMasked() : "Visa Platinum •••• 4289");
+        tvBranch.setText(acc.getBranchName() != null && !acc.getBranchName().trim().isEmpty()
+                ? acc.getBranchName() : "Chưa có dữ liệu chi nhánh trong Firestore");
+        tvOpenedDate.setText(acc.getOpenedDate() != null && !acc.getOpenedDate().trim().isEmpty()
+                ? acc.getOpenedDate() : "Ngày mở tài khoản chưa cập nhật");
+        tvDailyLimit.setText(acc.getDailyTransferLimit() > 0
+                ? FinancialCalculator.formatVnd(acc.getDailyTransferLimit())
+                : "Hạn mức chưa được cấu hình");
+        tvLinkedCard.setText(acc.getLinkedCardMasked() != null && !acc.getLinkedCardMasked().trim().isEmpty()
+                ? acc.getLinkedCardMasked() : "Chưa có dữ liệu thẻ liên kết trong Firestore");
         switchOnlinePayment.setChecked(acc.isOnlinePaymentEnabled());
     }
 }
