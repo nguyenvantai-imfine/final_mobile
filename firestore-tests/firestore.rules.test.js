@@ -54,10 +54,26 @@ beforeEach(async () => {
     const db = context.firestore();
 
     const seedDocuments = [
-      ["users/alice", { role: "CUSTOMER", status: "ACTIVE", fullName: "Alice Customer" }],
-      ["users/bob", { role: "CUSTOMER", status: "ACTIVE", fullName: "Bob Customer" }],
-      ["users/officer", { role: "OFFICER", status: "ACTIVE", fullName: "Officer Demo" }],
-      ["users/locked", { role: "CUSTOMER", status: "LOCKED", fullName: "Locked Customer" }],
+      ["users/alice", {
+        role: "CUSTOMER", status: "ACTIVE", fullName: "Alice Customer",
+        email: "alice@tdtbank.demo", phone: "0900000001", address: "1 Alice Street",
+        accountNumber: "100000000001", kycStatus: "APPROVED", defaultAccountId: "alice-checking"
+      }],
+      ["users/bob", {
+        role: "CUSTOMER", status: "ACTIVE", fullName: "Bob Customer",
+        email: "bob@tdtbank.demo", phone: "0900000002", address: "2 Bob Street",
+        accountNumber: "100000000002", kycStatus: "PENDING", defaultAccountId: "bob-checking"
+      }],
+      ["users/officer", {
+        role: "OFFICER", status: "ACTIVE", fullName: "Officer Demo",
+        email: "officer@tdtbank.demo", phone: "0900000003", address: "3 Officer Street",
+        accountNumber: "100000000003", kycStatus: "APPROVED"
+      }],
+      ["users/locked", {
+        role: "CUSTOMER", status: "LOCKED", fullName: "Locked Customer",
+        email: "locked@tdtbank.demo", phone: "0900000004", address: "4 Locked Street",
+        accountNumber: "100000000004", kycStatus: "PENDING"
+      }],
 
       ["accounts/alice-checking", {
         accountId: "alice-checking", ownerUid: "alice", type: "CHECKING", balance: 1000000
@@ -136,6 +152,105 @@ describe("TDT Bank Firestore Rules – unauthenticated access", () => {
     await assertSucceeds(getDoc(doc(db, "login_lookup/locked-demo")));
     await assertFails(getDoc(doc(db, "login_lookup/invalid-domain")));
     await assertFails(getDocs(collection(db, "login_lookup")));
+  });
+});
+
+
+describe("Customer self-service profile updates", () => {
+  it("allows an active customer to update only their own full name", async () => {
+    const db = customerDb("alice");
+
+    await assertSucceeds(updateDoc(doc(db, "users/alice"), {
+      fullName: "Alice Updated"
+    }));
+
+    const snapshot = await assertSucceeds(getDoc(doc(db, "users/alice")));
+    assert.equal(snapshot.get("fullName"), "Alice Updated");
+    assert.equal(snapshot.get("address"), "1 Alice Street");
+  });
+
+  it("allows an active customer to update only their own address", async () => {
+    const db = customerDb("alice");
+
+    await assertSucceeds(updateDoc(doc(db, "users/alice"), {
+      address: "25 New Alice Street"
+    }));
+
+    const snapshot = await assertSucceeds(getDoc(doc(db, "users/alice")));
+    assert.equal(snapshot.get("address"), "25 New Alice Street");
+    assert.equal(snapshot.get("fullName"), "Alice Customer");
+  });
+
+  it("allows an active customer to update fullName and address together", async () => {
+    const db = customerDb("alice");
+
+    await assertSucceeds(updateDoc(doc(db, "users/alice"), {
+      fullName: "Alice New Name",
+      address: "88 Updated Alice Avenue"
+    }));
+
+    const snapshot = await assertSucceeds(getDoc(doc(db, "users/alice")));
+    assert.equal(snapshot.get("fullName"), "Alice New Name");
+    assert.equal(snapshot.get("address"), "88 Updated Alice Avenue");
+  });
+
+  it("rejects invalid fullName and address values", async () => {
+    const db = customerDb("alice");
+
+    await assertFails(updateDoc(doc(db, "users/alice"), { fullName: "A" }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { fullName: "N".repeat(81) }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { fullName: 123 }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { address: "1234" }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { address: "A".repeat(201) }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { address: 123 }));
+  });
+
+  it("denies changes to phone, email, account identifiers, role, status, KYC and financial fields", async () => {
+    const db = customerDb("alice");
+    const protectedUpdates = [
+      { phone: "0900000099" },
+      { email: "attacker@example.com" },
+      { accountNumber: "999999999999" },
+      { role: "OFFICER" },
+      { status: "LOCKED" },
+      { kycStatus: "APPROVED" },
+      { defaultAccountId: "bob-checking" },
+      { balance: 999999999 },
+      { fullName: "Malicious Name", role: "OFFICER" }
+    ];
+
+    for (const patch of protectedUpdates) {
+      await assertFails(updateDoc(doc(db, "users/alice"), patch));
+    }
+  });
+
+  it("denies updates to another user's profile and updates by locked, officer or unauthenticated users", async () => {
+    const activeCustomer = customerDb("alice");
+    const lockedCustomer = customerDb("locked");
+    const officer = officerDb();
+    const unauthenticated = testEnv.unauthenticatedContext().firestore();
+
+    await assertFails(updateDoc(doc(activeCustomer, "users/bob"), {
+      fullName: "Changed by Alice"
+    }));
+    await assertFails(updateDoc(doc(lockedCustomer, "users/locked"), {
+      fullName: "Locked Profile Changed"
+    }));
+    await assertFails(updateDoc(doc(officer, "users/officer"), {
+      fullName: "Officer Self Edit"
+    }));
+    await assertFails(updateDoc(doc(unauthenticated, "users/alice"), {
+      fullName: "Anonymous Edit"
+    }));
+  });
+
+  it("continues to deny customer profile creation and deletion", async () => {
+    const db = customerDb("alice");
+
+    await assertFails(setDoc(doc(db, "users/new-customer"), {
+      role: "CUSTOMER", status: "ACTIVE", fullName: "New Customer"
+    }));
+    await assertFails(deleteDoc(doc(db, "users/alice")));
   });
 });
 
