@@ -884,6 +884,7 @@
                                     android:background="@drawable/bg_dot_primary_fixed" />
 
                                 <TextView
+                                android:id="@+id/tv_ekyc_status"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/ekyc_review_pending_badge"
@@ -929,6 +930,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                android:id="@+id/tv_ekyc_application_id"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/ekyc_review_application_id"
@@ -937,6 +939,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                android:id="@+id/tv_ekyc_applicant"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -959,6 +962,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                android:id="@+id/tv_ekyc_type"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/ekyc_review_type_value"
@@ -995,6 +999,7 @@
                         app:tint="@color/tdt_success" />
 
                     <TextView
+                                android:id="@+id/tv_ekyc_ocr_status"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/ekyc_review_ocr_valid"
@@ -1047,6 +1052,7 @@
                         </FrameLayout>
 
                         <TextView
+                                android:id="@+id/tv_ekyc_front_image_status"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
@@ -1057,6 +1063,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                                android:id="@+id/tv_ekyc_cccd_number"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center"
@@ -1104,6 +1111,7 @@
                         </FrameLayout>
 
                         <TextView
+                                android:id="@+id/tv_ekyc_back_image_status"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="6dp"
@@ -1114,6 +1122,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                                android:id="@+id/tv_ekyc_fingerprint"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center"
@@ -1184,6 +1193,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                                android:id="@+id/tv_ekyc_liveness"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center"
@@ -1238,6 +1248,7 @@
                                 android:orientation="horizontal">
 
                                 <TextView
+                                android:id="@+id/tv_ekyc_ai_match"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/ekyc_review_ai_match"
@@ -1254,6 +1265,7 @@
                             </LinearLayout>
 
                             <TextView
+                                android:id="@+id/tv_ekyc_ai_note"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
