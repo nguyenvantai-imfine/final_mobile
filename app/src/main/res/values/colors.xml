@@ -129,4 +129,5 @@
     <color name="tdt_atm_cyan">@color/tdt_tertiary_fixed</color>
     <color name="bottom_nav_color">@color/tdt_text_secondary</color>
     <color name="tdt_on_secondary_fixed_variant">@color/tdt_on_secondary_container</color>
+    <color name="tdt_scrim">@color/tdt_inverse_surface</color>
 </resources>
