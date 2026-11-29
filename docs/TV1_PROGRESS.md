@@ -2625,7 +2625,7 @@ Findings:
 - Do not mark T12 COMPLETE yet. Required next checks: install/build/test Functions, run Emulator tests for duplicate phone and atomic alias changes, build Android, verify profile refresh and password reauthentication on device, then deploy only after explicit project/billing confirmation.
 
 **Key commits on `feature/tv1-phase-1`**
-- Backend source: `c7daff61cb959822a37cd1852a1f2abdf2c6f7a7`
+- Backend source: `98be4612e711f8aae2b71e888b6c48662eacaf6c`
 - Android profile actions: `40aed5757e93995d69bf38d9cbdc2ccd8b96bb61`
 - Android Activities: `8ed7ba9ef41c4db50d03ae78095c39db4a852722`
 - Functions/runtime configuration: `6b9ff2b1676d9b0b01c295efcc4d8f88ec0abf9c`
