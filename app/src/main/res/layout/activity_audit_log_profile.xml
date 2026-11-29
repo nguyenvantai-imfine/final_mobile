@@ -915,6 +915,7 @@
                                         android:orientation="horizontal">
 
                                         <TextView
+                                android:id="@+id/tv_officer_profile_employee"
                                             android:layout_width="wrap_content"
                                             android:layout_height="wrap_content"
                                             android:background="@drawable/bg_chip_primary_fixed"
@@ -951,6 +952,7 @@
                                     </LinearLayout>
 
                                     <TextView
+                                android:id="@+id/tv_officer_profile_name"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="6dp"
@@ -962,6 +964,7 @@
                                         android:textStyle="bold" />
 
                                     <TextView
+                                android:id="@+id/tv_officer_profile_role"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginTop="2dp"
@@ -995,6 +998,7 @@
                                         app:tint="@color/tdt_primary" />
 
                                     <TextView
+                                android:id="@+id/tv_officer_profile_department"
                                         android:layout_width="0dp"
                                         android:layout_height="wrap_content"
                                         android:layout_weight="1"
@@ -1027,6 +1031,7 @@
                                         android:textSize="12sp" />
 
                                     <TextView
+                                android:id="@+id/tv_officer_profile_shift"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/profile_shift_time"
@@ -1119,6 +1124,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                android:id="@+id/tv_officer_profile_kpi_1"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
@@ -1194,6 +1200,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                android:id="@+id/tv_officer_profile_kpi_2"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
@@ -1273,6 +1280,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                android:id="@+id/tv_officer_profile_kpi_3"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="6dp"
