@@ -217,3 +217,42 @@ Task IDs below are from the user's work plan. Statuses here must be updated base
 2. Inspect full seed document construction to derive exact root-level fields for `users`, `accounts`, `transactions`, and `loan_installments`.
 3. Inspect all current TV1 model/calculator/repository classes and create a field mapping contract before modifying Java code.
 4. Verify whether any backend exists outside this repository (deployed Functions, Cloud Run, or teammate-managed API). Until verified, do not implement balance mutation in Android.
+
+
+### 2026-11-29 – Session 1 (continued): model and feature-branch compatibility audit
+
+**Root-level seed field evidence**
+- Seeded account documents include `accountId`, `ownerUid`, `type`, `number`, and account-type-specific properties (plus balances and metadata).
+- Seeded transaction documents include `ownerUid`, `accountId`, `accountNumber`, `counterpartyAccountId`, `balanceBefore`, `balanceAfter`, transaction type/amount/credit/description and timestamps.
+- Loan installment documents are stored in root collection `loan_installments` and include `accountId`, `ownerUid`, and `installmentNumber` (plus schedule values).
+- These field names are grounded in `firebase-seed/seed.js`; inspect the complete object builders before finalizing the field mapping.
+
+**Additional confirmed model mismatch**
+- TV1 `BankAccount.java` currently uses fields such as `userId`, `accountType`, and `accountNumber`.
+- Seed documents use `ownerUid`, `type`, and `number`.
+- Without explicit Firestore mapping/DTO conversion or matching property names, direct `DocumentSnapshot.toObject(BankAccount.class)` will not populate those differently named fields. This is a second concrete cause of incomplete account display, even after changing the collection path.
+- TV1 `AccountTransaction.java` uses presentation-oriented fields such as `title`, `dateTimeLabel`, `groupHeader`, `amount`, `status`, `category`, and millisecond `timestamp`; the seed ledger uses a different transaction shape. Introduce a persistence DTO or explicit mapper instead of assuming the existing UI model matches the ledger schema.
+
+**Mortgage calculation**
+- TV1 `FinancialCalculator.generateAmortizationSchedule()` currently calculates equal principal per period and interest on opening balance (declining-balance/equal-principal method).
+- The work plan wording mentions an annuity formula. These are different repayment methods. Do not silently replace the current formula; confirm the intended method from the assignment/marking and mortgage seed fields, then test against expected examples.
+- Existing saving interest functions use simple annual-rate prorating. Their assumptions (simple interest, day-count, rounding, early withdrawal) should be documented and tested.
+
+**Huy branch compatibility**
+- Huy contains reusable feature candidates (CustomerRepository, TransactionRepository, KycRepository, RateRepository, ServiceOrderRepository, ViewModels, and related screens).
+- The Huy `TransactionRepository` reads root `transactions` filtered by `ownerUid`, which aligns with the root collection direction for read-only history.
+- Huy `ServiceOrderRepository` performs a client-side Firestore transaction that updates account balance and writes transaction/order documents. Its own comment says the implementation avoids Cloud Functions due to Blaze plan concerns. This is **not compatible** with current TV1 Firestore rules, which deny client writes to root `accounts`, `transactions`, and `orders`. Do not port this payment implementation as-is.
+- Huy `CustomerRepository` creates Auth users through a secondary Firebase app and then writes user/account/lookup/audit documents from the client. This also conflicts with current rules that deny client creation of users/accounts/audit logs. Do not port the creation flow as-is.
+- Huy `KycRepository` directly creates/reviews KYC records and updates user KYC status from Android; current rules deny those writes. Its Storage upload path and file-size checks may be useful design references, but KYC state transitions must be performed by a trusted service under the chosen security model.
+- Huy `RateRepository` writes rates and audit logs from the client; current rules deny those writes. Its read mapping may be a candidate after field verification.
+
+**No code implementation yet**
+- No Java/XML source file was changed in this session.
+- No Firebase documents/rules were deployed or mutated.
+- No branch was merged.
+
+**Next session – implementation readiness**
+1. Finish reading seed object builders and compare every persisted field with Android models.
+2. Inspect the remaining `BankAccount` UI consumers and `AccountRepository` methods to identify the smallest compatible read-only migration.
+3. Decide whether to add Firestore DTOs/mappers or rename model persistence fields without breaking Activity/Adapter APIs. Prefer a DTO/mapper boundary to preserve UI model compatibility.
+4. Verify backend availability with the project owner/team. If none exists, agree on a trusted backend approach before financial mutations.
