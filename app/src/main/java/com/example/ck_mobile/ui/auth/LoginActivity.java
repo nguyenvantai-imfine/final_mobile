@@ -387,16 +387,21 @@ public class LoginActivity extends AppCompatActivity {
             );
         }
 
+        long safeRemainingMs = Math.max(1L, remainingMs);
+        int initialSecondsLeft = (int) Math.ceil(safeRemainingMs / 1000.0);
         if (progressLockCountdown != null) {
             progressLockCountdown.setMax(30);
-            progressLockCountdown.setProgress(30);
+            progressLockCountdown.setProgress(initialSecondsLeft);
+        }
+        if (btnCountdownLock != null) {
+            btnCountdownLock.setText(String.format(Locale.US,
+                    "Vui lòng thử lại sau 00:%02d", initialSecondsLeft));
         }
 
         if (lockCountDownTimer != null) {
             lockCountDownTimer.cancel();
         }
 
-        long safeRemainingMs = Math.max(1L, remainingMs);
         lockCountDownTimer = new CountDownTimer(safeRemainingMs, 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
