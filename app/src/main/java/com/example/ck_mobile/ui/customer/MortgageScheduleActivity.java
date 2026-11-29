@@ -133,62 +133,94 @@ public class MortgageScheduleActivity extends BaseSecureActivity {
     }
 
     private void buildAndRenderSchedule() {
-        double initial = (mortgageAccount != null && mortgageAccount.getInitialPrincipal() > 0)
-                ? mortgageAccount.getInitialPrincipal() : 600_000_000;
-        double rate = (mortgageAccount != null && mortgageAccount.getInterestRate() > 0)
-                ? mortgageAccount.getInterestRate() : 9.8;
-        int totalPeriods = (mortgageAccount != null && mortgageAccount.getTotalInstallments() > 0)
-                ? mortgageAccount.getTotalInstallments() : 120;
-        int paidPeriods = mortgageAccount != null
-                ? Math.max(0, Math.min(totalPeriods, mortgageAccount.getPaidInstallments())) : 36;
-        String code = mortgageAccount != null ? mortgageAccount.getAccountNumber() : "MTG-2026-089";
+        if (mortgageAccount == null || mortgageAccount.getAccountId() == null) {
+            Toast.makeText(this, "Không tìm thấy thông tin khoản vay.", Toast.LENGTH_LONG).show();
+            renderScheduleSummary();
+            return;
+        }
 
-        int remainingPeriods = Math.max(0, totalPeriods - paidPeriods);
-        int progress = FinancialCalculator.calculateRepaymentProgressPercent(
-                initial, mortgageAccount != null ? mortgageAccount.getBalance() : initial * 0.7);
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_LONG).show();
+            return;
+        }
 
-        tvContractCode.setText("🛡 Mã HĐ: " + code);
-        tvTermBadge.setText(totalPeriods + " kỳ (" + (totalPeriods / 12) + " năm)");
-        tvCompletionPercent.setText("Tiến độ hoàn thành: " + progress + "%");
-        tvInstallmentRatio.setText(paidPeriods + "/" + totalPeriods + " kỳ");
-        progressCompletion.setProgress(progress);
+        tvContractCode.setText("🛡 Mã HĐ: " + mortgageAccount.getAccountNumber());
+        tvInterestRate.setText(mortgageAccount.getInterestRate() + "%/năm");
 
-        tvPaidCount.setText(paidPeriods + " kỳ");
-        tvRemainingCount.setText(remainingPeriods + " kỳ");
-        tvInterestRate.setText(rate + "%/năm");
+        accountRepository.getMortgageInstallments(
+                user.getUid(),
+                mortgageAccount.getAccountId(),
+                mortgageAccount.getInitialPrincipal(),
+                new AccountRepository.InstallmentsCallback() {
+                    @Override
+                    public void onSuccess(List<MortgageInstallment> installments) {
+                        fullSchedule.clear();
+                        if (installments != null) fullSchedule.addAll(installments);
 
-        fullSchedule.clear();
-        fullSchedule.addAll(FinancialCalculator.generateAmortizationSchedule(
-                initial, rate, totalPeriods, paidPeriods, 2023, 12
-        ));
+                        int totalPeriods = mortgageAccount.getTotalInstallments() > 0
+                                ? mortgageAccount.getTotalInstallments() : fullSchedule.size();
+                        for (MortgageInstallment item : fullSchedule) {
+                            item.setTotalPeriods(totalPeriods);
+                        }
+                        renderScheduleSummary();
+                    }
 
+                    @Override
+                    public void onError(String message) {
+                        fullSchedule.clear();
+                        renderScheduleSummary();
+                        Toast.makeText(MortgageScheduleActivity.this, message, Toast.LENGTH_LONG).show();
+                    }
+                }
+        );
+    }
+
+    private void renderScheduleSummary() {
+        int totalPeriods = mortgageAccount != null && mortgageAccount.getTotalInstallments() > 0
+                ? mortgageAccount.getTotalInstallments() : fullSchedule.size();
+        int paidCount = 0;
         int dueUpcomingCount = 0;
         int overdueCount = 0;
         MortgageInstallment nextDue = null;
 
         for (MortgageInstallment item : fullSchedule) {
-            if (MortgageInstallment.STATUS_DUE.equals(item.getStatus())
-                    || MortgageInstallment.STATUS_UPCOMING.equals(item.getStatus())) {
-                dueUpcomingCount++;
-                if (nextDue == null) {
-                    nextDue = item;
-                }
+            if (MortgageInstallment.STATUS_PAID.equals(item.getStatus())) {
+                paidCount++;
             } else if (MortgageInstallment.STATUS_OVERDUE.equals(item.getStatus())) {
                 overdueCount++;
+                if (nextDue == null) nextDue = item;
+            } else if (MortgageInstallment.STATUS_DUE.equals(item.getStatus())
+                    || MortgageInstallment.STATUS_UPCOMING.equals(item.getStatus())) {
+                dueUpcomingCount++;
+                if (nextDue == null) nextDue = item;
             }
         }
+
+        int remainingPeriods = Math.max(0, totalPeriods - paidCount);
+        int progress = totalPeriods > 0
+                ? Math.min(100, Math.round(paidCount * 100f / totalPeriods)) : 0;
+
+        tvTermBadge.setText(totalPeriods + " kỳ (" + (totalPeriods / 12) + " năm)");
+        tvCompletionPercent.setText("Tiến độ hoàn thành: " + progress + "%");
+        tvInstallmentRatio.setText(paidCount + "/" + totalPeriods + " kỳ");
+        progressCompletion.setProgress(progress);
+        tvPaidCount.setText(paidCount + " kỳ");
+        tvRemainingCount.setText(remainingPeriods + " kỳ");
 
         if (nextDue != null) {
             tvNextDueMeta.setText("Kỳ kế tiếp: Kỳ " + nextDue.getPeriodNumber() + "/" + totalPeriods
                     + " • Hạn " + nextDue.getDueDate());
             tvNextDueAmount.setText("Số tiền: " + FinancialCalculator.formatVnd(nextDue.getTotalAmount()));
+        } else {
+            tvNextDueMeta.setText("Chưa có kỳ thanh toán tiếp theo");
+            tvNextDueAmount.setText("—");
         }
 
-        chipAll.setText("Tất cả (" + totalPeriods + ")");
+        chipAll.setText("Tất cả (" + fullSchedule.size() + ")");
         chipDue.setText("Đến hạn / Sắp tới (" + dueUpcomingCount + ")");
-        chipPaid.setText("Đã thanh toán (" + paidPeriods + ")");
+        chipPaid.setText("Đã thanh toán (" + paidCount + ")");
         chipOverdue.setText("• Quá hạn (" + overdueCount + ")");
-
         applyFilters();
     }
 
