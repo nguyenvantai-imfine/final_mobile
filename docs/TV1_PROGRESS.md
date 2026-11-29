@@ -1415,3 +1415,35 @@ After modifying code:
 3. If resource processing succeeds, run ./gradlew :app:assembleDebug.
 4. After build success, inspect the five affected screens on an emulator for spacing, clipping, button sizing and bottom-navigation selection.
 5. Continue with the next compile/runtime issue without broad layout redesign.
+### 2026-11-29 – Session 8: Fix transaction-result paintFlags resource errors
+
+**Reported AAPT2 errors**
+- activity_transaction_result_failure.xml:134 used android:paintFlags="strikeThrough".
+- activity_transaction_result_success.xml:681 used android:paintFlags="underline".
+
+**Changes made**
+- Replaced the failure amount TextView paintFlags declaration with the existing bg_text_strikethrough drawable, preserving the crossed-out amount treatment.
+- Replaced the success new-transfer TextView paintFlags declaration with a new bg_text_underline drawable, preserving the underlined link treatment.
+- Added app/src/main/res/drawable/bg_text_underline.xml with a 1dp bottom-aligned line using the TDT primary color.
+- No controls were removed and no screen hierarchy or dimensions were changed.
+
+**Commits**
+- Failure result layout: b0f9abcb0f7ec524b2300ad6918c726c31a11b10.
+- Success result layout: 6839b82a267485c39c79175170f9280383fd0183.
+- Underline drawable: 03c73be16daf09adf531757ea2acaefc682a09f5.
+
+**Validation**
+- Source changes were committed to feature/tv1-phase-1.
+- AAPT2/Gradle was not run from this GitHub editing session. User must rerun ./gradlew :app:processDebugResources and then ./gradlew :app:assembleDebug if resource processing succeeds.
+
+**RecyclerView implementation direction (new owner permission)**
+- The user permits rebuilding list-based screens with RecyclerView when appropriate, using the existing screen design as the visual reference.
+- This is permission to implement data-driven lists, not permission for a broad visual redesign. Preserve existing screen structure, typography, spacing, colors, item hierarchy and interaction affordances.
+- Before replacing any repeated static rows, inspect the complete source layout, Activity/Fragment navigation and available model/repository data. Create a dedicated item layout and adapter only when the screen actually contains a repeated collection.
+- Prioritize data-backed/history/catalog screens where rows repeat; keep fixed headers, filters, totals, empty states and bottom navigation outside the RecyclerView. Add loading/empty/error states and stable item click behavior.
+- No RecyclerView screen was changed in this session; identify candidate screens and confirm available data contracts after the resource build is green.
+
+**Next exact action**
+1. Pull latest feature/tv1-phase-1 and rerun ./gradlew :app:processDebugResources.
+2. If it passes, run ./gradlew :app:assembleDebug and share the complete next error log, if any.
+3. Once the resource/build pipeline is green, inventory candidate repeated-list screens and implement RecyclerView incrementally, preserving their supplied designs.
