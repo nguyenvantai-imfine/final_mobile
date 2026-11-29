@@ -1303,3 +1303,29 @@ After modifying code:
 
 **Next action**
 - Rebuild locally. If the same error persists, inspect the local file's imports for an explicit `com.google.firebase.firestore.core.View` or wildcard import that exposes it, and replace it with `android.view.View`.
+
+
+### 2026-11-29 – Session 5: Fix Android resource linking errors
+
+**Reported errors**
+- Missing color resources referenced by map/status/promo/utility drawables: `tdt_map_nav_bg`, `tdt_open_bg`, `tdt_success_container`, `tdt_promo_end`, `tdt_warning_bg` and 12 utility background tokens.
+- Unsupported VectorDrawable attributes in `ic_onboarding_hero.xml`: `android:strokeDashArray` and `android:rx`.
+
+**Changes made**
+- Added all 17 missing color names to `app/src/main/res/values/colors.xml`.
+- Mapped semantic status/map/promo colors to existing TDT palette tokens; added soft pastel backgrounds for each utility category.
+- Removed unsupported `strokeDashArray` and `rx` attributes from the onboarding vector. Existing paths, fills, strokes and geometry were otherwise retained.
+
+**Commits**
+- Colors: `431f82094dd9c21607cf174b599ebfa16ca851ae`.
+- Onboarding vector: `58ab60f719ae1fbcebb763ecfb05167e90ef36db`.
+
+**Validation**
+- Changes were committed through GitHub and source was fetched before editing.
+- Android resource linking / Gradle build was not run in this environment. The local build must confirm AAPT2 accepts the resources and reveal any further errors.
+- Removing `rx` means those vector rectangles render square-cornered; rounded geometry would need to be represented with `path` elements if required visually.
+
+**Next action**
+1. Sync/pull `feature/tv1-phase-1`.
+2. Run `gradlew :app:processDebugResources` or `gradlew :app:assembleDebug`.
+3. If another AAPT2 error appears, provide the complete error output and fix the next source of truth rather than masking it with unrelated resources.
