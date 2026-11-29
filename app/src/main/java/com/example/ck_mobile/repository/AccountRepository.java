@@ -140,6 +140,35 @@ public class AccountRepository {
                         callback.onError("Lỗi tải biến động số dư: " + readableError(e)));
     }
 
+    /** Load the latest transactions for the signed-in customer across their own accounts. */
+    public void getRecentTransactions(String uid, int limit, TransactionsCallback callback) {
+        if (uid == null || uid.trim().isEmpty()) {
+            callback.onError("Không xác định được người dùng.");
+            return;
+        }
+        db.collection("transactions")
+                .whereEqualTo("ownerUid", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<AccountTransaction> transactions = new ArrayList<>();
+                    if (snapshot != null) {
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            AccountTransaction item = mapTransaction(document);
+                            if (item != null) transactions.add(item);
+                        }
+                    }
+                    Collections.sort(transactions,
+                            (left, right) -> Long.compare(right.getTimestamp(), left.getTimestamp()));
+                    int safeLimit = Math.max(0, limit);
+                    if (transactions.size() > safeLimit) {
+                        transactions = new ArrayList<>(transactions.subList(0, safeLimit));
+                    }
+                    callback.onSuccess(transactions);
+                })
+                .addOnFailureListener(error ->
+                        callback.onError("Lỗi tải giao dịch gần đây: " + readableError(error)));
+    }
+
     /** Read persisted mortgage schedule rows from the root /loan_installments collection. */
     public void getMortgageInstallments(String uid, String accountId, double initialPrincipal,
                                         InstallmentsCallback callback) {
