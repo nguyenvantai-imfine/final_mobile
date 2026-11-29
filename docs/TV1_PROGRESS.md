@@ -1561,3 +1561,54 @@ After modifying code:
 
 **TV1 workstream status**
 - Account/loan data integration – mortgage schedule Firestore mapper compile fix applied; awaiting local build and unit-test verification.
+
+
+### 2026-11-29 – Session 12: Fix mortgage detail navigation and payment-frequency affordance
+
+**User-reported behavior**
+- Tapping the mortgage tag/card on Customer Home opened the mortgage detail screen, but “Xem tất cả 120 kỳ” did not navigate.
+- The “Mỗi 2 tuần” option on the mortgage detail screen was not interactive.
+
+**Root causes verified in source**
+- `CustomerMainActivity.java` launched `MortgageDetailActivity` with an empty Intent and did not pass a mortgage account. Consequently `MortgageDetailActivity.mortgageAccount` remained null, and the schedule button's click handler returned without navigation.
+- The monthly/fortnightly selector in `activity_mortgage_detail.xml` consisted of two static TextViews without IDs or click listeners.
+- The checked-in Firestore installment schema contains dated installment rows but no verified contract repayment-frequency field. The current sample seed only provides 12 installment rows per mortgage, even when the account term says 120 or 240 periods.
+
+**Changes made**
+- `CustomerMainActivity.java`:
+  - Initializes `AccountRepository`.
+  - On mortgage-card tap, reads the signed-in customer's accounts from the root `accounts` collection.
+  - Finds the customer's MORTGAGE and CHECKING accounts and passes them to `MortgageDetailActivity` using the existing intent-extra keys.
+  - Shows a user-facing message if the session, account or Firestore read is unavailable.
+- `MortgageDetailActivity.java`:
+  - Keeps the schedule button wired to `MortgageScheduleActivity`, passing the loaded mortgage account and optional checking account.
+  - Adds a loading-state message instead of silently returning if the account is unexpectedly absent.
+  - Makes the monthly option respond to taps.
+  - Makes the fortnightly option respond with an explanation that a fortnightly contractual schedule is not present in the current verified data; no synthetic dates or payment amounts are generated.
+- `activity_mortgage_detail.xml`:
+  - Adds stable IDs and click/focus support to both frequency options.
+  - Preserves the existing visual arrangement and dimensions.
+
+**Commits**
+- Home mortgage account lookup and navigation: `22f4fdb74bf5646497dfd96801f3d96c99674637`.
+- Home click-listener syntax correction: `4ceab70615edc568be12ebfd8199fe6f04c5559d`.
+- Mortgage schedule/frequency listeners: `abc3c710a960e85764541322a8f9d2a3bf9e1020`.
+- Frequency selector XML IDs/clickability: `c134a7965e354ed863e147bd33d7b137656933ba`.
+- View import and null guard: `f845d2330ed6335f367705377f87b21b8958ebac`.
+
+**Validation**
+- Re-fetched the changed Java/XML files from `feature/tv1-phase-1`.
+- Verified the Home mortgage card now queries and passes the account object, the detail screen launches the schedule Activity with the expected extra key, and both frequency controls have listeners.
+- Android Gradle build, unit tests and emulator interaction tests have **not** been run for Session 12. The user must pull the branch and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`, then test the Home → mortgage detail → all installments path on-device.
+- The schedule screen intentionally displays only rows actually persisted in `loan_installments`. The demo seed currently contains 12 rows, not 120. Displaying all 120 contractual periods requires the authoritative remaining 108 installment records (or a confirmed contract schedule-generation specification); the client must not fabricate them.
+- A real fortnightly schedule requires a confirmed contract frequency and backend/Firestore schedule data. The current fortnightly tap explains this limitation rather than inventing amounts or due dates.
+
+**Next exact actions**
+1. Pull `feature/tv1-phase-1`, run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+2. On emulator, tap the mortgage card on Home, then tap “Xem tất cả 120 kỳ”; verify navigation and note the actual number of persisted rows shown.
+3. Confirm with the project owner/team whether this mortgage contract is monthly or fortnightly, and supply the authoritative full 120-period schedule or approved schedule-generation rules before implementing fortnightly calculations.
+
+**TV1 workstream status**
+- Mortgage account navigation: source fix committed; awaiting local build and emulator confirmation.
+- Mortgage installment schedule: screen navigation is now correctly wired when the Home account lookup succeeds; actual row count remains limited by persisted Firestore data.
+- Fortnightly schedule: UI control is interactive, but contractual fortnightly calculations remain blocked pending authoritative business/data specification.
