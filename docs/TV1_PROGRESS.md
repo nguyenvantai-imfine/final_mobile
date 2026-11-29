@@ -2488,3 +2488,49 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **Stop condition**
 - Stop after T09/T10 inspection. Wait for Owner to confirm T09 runtime checks and update the planning table. Do not begin T11 automatically.
+
+
+---
+
+## Session 34 — T09/T10 owner confirmation and T11 source audit (2026-11-30)
+
+**Owner confirmation**
+- Owner explicitly confirmed T09 and T10 have both been manually tested.
+- Update task status: T09 **OWNER TESTED / COMPLETE**; T10 remains **OWNER ACCEPTED / COMPLETE FOR CURRENT TV1 SCOPE**.
+- This confirmation is owner-reported runtime evidence. No new device session or Gradle command was executed by the Coordinator in this session.
+
+**T11 — Customer Home: source audit**
+Workbook definition: Customer Home (Fragment + XML, BottomNavigationView): account overview and menu. Acceptance: Customer can see Home and menu.
+
+Inspected on `feature/tv1-phase-1`:
+- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerMainActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerNavigation.java`
+- `app/src/main/res/layout/activity_home_customer.xml`
+- `app/src/main/AndroidManifest.xml`
+- Related account/profile navigation entry points.
+
+Verified implementation:
+- CustomerMainActivity is protected by BaseSecureActivity with required role CUSTOMER.
+- Home screen binds greeting, KYC status, total balance, checking/saving/mortgage cards and recent transactions.
+- Account data and recent transactions are loaded through AccountRepository; profile/KYC data through BankDataRepository.
+- Balance visibility toggle, account details, mortgage detail, transaction history and profile navigation are wired.
+- CustomerNavigation binds the five customer destinations and is reused from Customer Profile.
+- Manifest registers CustomerMainActivity as non-exported.
+
+Acceptance gap:
+- The task explicitly calls for a Fragment and BottomNavigationView. Current Home is implemented as a standalone CustomerMainActivity using `activity_home_customer.xml`, not a Home Fragment.
+- The Home layout's bottom bar is a custom LinearLayout (`bottom_nav_customer`) with individual clickable tab views, not a Material BottomNavigationView. CustomerNavigation supports both custom tab IDs and BottomNavigationView, but that does not change the actual Home layout widget.
+- Therefore functional Home content/navigation exists, but the implementation does not match the specified Fragment + BottomNavigationView architecture.
+- Do not mark T11 fully complete until the Owner decides whether the existing custom navigation is accepted or the requested Fragment/BottomNavigationView structure must be implemented.
+- No Java/XML source was modified; no Gradle build, unit test, emulator or device test was run in this audit.
+
+**T12 — not started**
+- Only task definition was reviewed: view/edit full name, phone, address and change password; profile edits must persist to Firestore.
+- Do not start T12 until T11 is resolved and accepted.
+
+**Files changed**
+- `docs/TV1_PROGRESS.md` and `docs/PROJECT_COMPLETION_ROADMAP.md` only.
+- All work remains on `feature/tv1-phase-1`; do not merge to main.
+
+**Stop condition**
+- Report T11 audit and wait for Owner decision/acceptance before changing implementation or starting T12.
