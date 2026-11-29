@@ -130,4 +130,24 @@
     <color name="bottom_nav_color">@color/tdt_text_secondary</color>
     <color name="tdt_on_secondary_fixed_variant">@color/tdt_on_secondary_container</color>
     <color name="tdt_scrim">@color/tdt_inverse_surface</color>
+
+    <!-- Semantic tokens referenced by map, status, promo and utility drawables -->
+    <color name="tdt_map_nav_bg">@color/tdt_map_bg</color>
+    <color name="tdt_open_bg">@color/tdt_emerald_light</color>
+    <color name="tdt_success_container">@color/tdt_income_bg</color>
+    <color name="tdt_promo_end">@color/tdt_accent_active</color>
+    <color name="tdt_warning_bg">@color/tdt_amber_light</color>
+    <color name="tdt_utility_electric_bg">#FFF3E0</color>
+    <color name="tdt_utility_flight_bg">#E3F2FD</color>
+    <color name="tdt_utility_gift_bg">#FCE4EC</color>
+    <color name="tdt_utility_hotel_bg">#EDE7F6</color>
+    <color name="tdt_utility_insurance_bg">#E0F2F1</color>
+    <color name="tdt_utility_internet_bg">#E1F5FE</color>
+    <color name="tdt_utility_movie_bg">#F3E5F5</color>
+    <color name="tdt_utility_phone_bg">#E8EAF6</color>
+    <color name="tdt_utility_shopping_bg">#FBE9E7</color>
+    <color name="tdt_utility_tuition_bg">#E8F5E9</color>
+    <color name="tdt_utility_tv_bg">#ECEFF1</color>
+    <color name="tdt_utility_water_bg">#E0F7FA</color>
+
 </resources>
