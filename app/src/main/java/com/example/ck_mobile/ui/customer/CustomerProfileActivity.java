@@ -49,6 +49,12 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         tvCccd = findViewById(R.id.tv_profile_cccd);
         tvBirthDate = findViewById(R.id.tv_profile_birth_date);
 
+        setText(tvName, "Đang tải hồ sơ...");
+        setText(tvEmail, "Đang tải...");
+        setText(tvPhone, "Đang tải...");
+        setText(tvAddress, "Đang tải...");
+        setText(tvKyc, "Đang tải trạng thái eKYC...");
+        setText(tvMemberSince, "Đang tải...");
         setText(tvCccd, "Chưa có dữ liệu CCCD trên Firestore");
         setText(tvBirthDate, "Chưa có dữ liệu ngày sinh trên Firestore");
         loadProfile();
