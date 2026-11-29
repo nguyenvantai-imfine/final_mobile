@@ -1937,3 +1937,45 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **Latest fix commit**
 - `ea8b1c911c8fcf79a430be1b233d5a31b342a38a` – imports AuthSessionHelper in BaseSecureActivity.
+
+
+### 2026-11-29 – Session 21: Fix Customer Accounts tab crash and bind real account list
+
+**Owner-reported issue**
+- Customer Home and the other bottom tabs launch, but tapping Accounts closes the app.
+- Expected behavior: Accounts must show the signed-in customer's existing bank accounts.
+
+**Root cause found by source inspection**
+- fragment_customer_accounts.xml declares @id/btn_open_saving_account as a com.google.android.material.card.MaterialCardView.
+- CustomerAccountsActivity.bindActions() retrieved that same view as MaterialButton. Android's generated findViewById cast therefore throws ClassCastException while the Activity is being created, before the Accounts screen can finish opening.
+
+**Fix implemented**
+- Retrieve the promotional account-opening card as its actual common parent type View; retain its existing click listener.
+- Add an explicit loading/empty/error message view to the Accounts layout.
+- Hide design-time sample account cards until Firestore data for the current Firebase Auth UID has loaded, preventing placeholder balances/account numbers from being mistaken for customer data.
+- Render the empty state when the customer has no account documents or when the selected filter has no matching account; show a visible error and Toast if the Firestore read fails.
+- Keep the existing read-only root collection query accounts where ownerUid == currentUser.uid; do not add client-side financial writes.
+- Remove the duplicate initial load from onCreate; onResume remains the single initial/re-entry load point.
+
+**Files changed**
+- app/src/main/java/com/example/ck_mobile/ui/customer/CustomerAccountsActivity.java
+- app/src/main/res/layout/fragment_customer_accounts.xml
+- docs/TV1_PROGRESS.md
+
+**Verification**
+- Static inspection confirmed the XML type mismatch and the corrected View lookup.
+- Static inspection confirmed the screen reads root-level accounts documents filtered by the signed-in user's UID, matching the repository schema and Firestore ownership rule.
+- Gradle build, unit tests, and emulator runtime are NOT YET VERIFIED. Owner must pull the branch and run the validation commands below.
+- The account cards support the current schema's CHECKING, SAVING, and MORTGAGE records (one card per type); no financial mutation was added.
+
+**Next owner action**
+1. git pull origin feature/tv1-phase-1
+2. ./gradlew :app:assembleDebug
+3. ./gradlew :app:testDebugUnitTest
+4. Run the app, sign in as a Customer with seeded/account documents, tap Accounts, and verify the displayed account numbers and balances match that UID's Firestore accounts documents.
+5. If the tab still crashes, send the complete Logcat FATAL EXCEPTION block; if the screen opens but is empty, send the Firestore account document field names and the Toast/error text.
+
+**Status**
+- Accounts tab crash: source-level root cause fixed; runtime confirmation pending.
+- Real account list: existing Firestore owner-UID query retained and now shown without falling back to mock layout values; runtime data verification pending.
+- T10 remains IN PROGRESS.
