@@ -172,6 +172,7 @@
 
                     <!-- Customer Identity -->
                     <TextView
+                                android:id="@+id/tv_profile_customer_name"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -181,6 +182,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                                android:id="@+id/tv_profile_customer_email"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
@@ -206,6 +208,7 @@
                             app:tint="@color/tdt_open_green" />
 
                         <TextView
+                                android:id="@+id/tv_profile_ekyc_status"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
@@ -270,6 +273,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tv_profile_member_since"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/member_since_2021"
@@ -384,6 +388,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                android:id="@+id/tv_profile_phone"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/phone_masked"
@@ -442,6 +447,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                android:id="@+id/tv_profile_cccd"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/cccd_masked"
@@ -497,6 +503,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                android:id="@+id/tv_profile_birth_date"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/birth_date_value"
@@ -545,6 +552,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                android:id="@+id/tv_profile_address"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/address_value"
