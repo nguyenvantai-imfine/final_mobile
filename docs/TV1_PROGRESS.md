@@ -1760,3 +1760,22 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Validation**
 - Logcat excerpt manually reviewed.
 - Emulator root cause remains **NOT CONFIRMED** because exception header and tap-time logs are missing.
+
+
+### 2026-11-29 – Session 16: ADB command unavailable in Git Bash
+
+**User-reported terminal result**
+- User tried `adb logcat -c` and `adb logcat -v time ...` in Git Bash.
+- Both commands returned `bash: adb: command not found`.
+- This indicates the shell cannot resolve `adb` from its current PATH; it does not indicate an Android application failure and provides no new runtime diagnostic evidence.
+
+**Next action given**
+- Check the common Windows Android SDK location `C:\\Users\\ACER\\AppData\\Local\\Android\\Sdk\\platform-tools\\adb.exe` from Git Bash using:
+  `ls "/c/Users/ACER/AppData/Local/Android/Sdk/platform-tools/adb.exe"`.
+- If present, invoke it through an `ADB` shell variable and first run `"$ADB" devices`.
+- If absent, retrieve the actual SDK root from Android Studio > File > Settings > Languages & Frameworks > Android SDK, then substitute its `platform-tools/adb.exe` path.
+- An alternative is Android Studio's built-in View > Tool Windows > Logcat, selecting the connected emulator and filtering the package.
+
+**Validation**
+- ADB availability is **NOT VERIFIED** until `adb.exe devices` lists the running emulator.
+- Mortgage Detail control runtime root cause remains **NOT CONFIRMED**; no application source change was made in this session.
