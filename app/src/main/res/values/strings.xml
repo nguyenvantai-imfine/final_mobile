@@ -97,6 +97,7 @@
 
     <!-- Change Password Screen -->
     <string name="change_password_title">Change Password</string>
+    <string name="change_password_submit_button">Đổi mật khẩu</string>
     <string name="security_notice_title">Yêu cầu bảo mật tài khoản mới</string>
     <string name="required_badge">Bắt buộc</string>
     <string name="security_notice_desc">Vì lý do an toàn, bạn bắt buộc phải đổi mật khẩu mặc định do giao dịch viên cấp trong lần đăng nhập đầu tiên trước khi sử dụng dịch vụ.</string>
