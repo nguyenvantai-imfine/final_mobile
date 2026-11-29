@@ -2692,3 +2692,53 @@ Findings:
 
 **Stop condition**
 - T12 only. Do not start T13 until the Project Owner accepts T12 and updates the task plan.
+
+
+---
+
+## Session 38 — T12 Owner decision: Firebase Spark-compatible profile update (2026-11-30)
+
+**Owner decision and environment finding**
+- The Owner confirmed that the active Firebase project `ebank-final` uses the **Spark** plan. The Cloud Functions API is disabled in the project; the Firebase CLI received `SERVICE_DISABLED` when listing Functions. This is not proof that the callable was deployed or is available.
+- The current T12 callable implementation requires Cloud Functions deployment and is not a viable production path under the project's current Spark-plan constraint. Do not ask an IDE agent to keep retrying deployment or to silently upgrade billing.
+- The Owner explicitly selected **Option A: Android Firebase SDK direct Firestore update protected by narrowly scoped Firestore Security Rules**. This is the current approved implementation direction and supersedes the Cloud Functions profile-update direction recorded in Sessions 36–37.
+- Keep the current plan on Spark. Do not deploy Cloud Functions, enable paid services, or change billing.
+
+**Approved T12 scope adjustment**
+- Customer may update only `fullName` and `address` directly on their own `users/{uid}` document.
+- `phone` remains visible but read-only in the edit screen. Phone editing is deferred because phone is a login alias and a safe change requires a tested atomic uniqueness + `login_lookup` synchronization contract.
+- Password change remains Firebase Authentication only: reauthenticate with the current credential, then call `updatePassword`. Never write passwords to Firestore.
+- Keep `email`, `phone`, `accountNumber`, `role`, `status`, KYC fields, account links and financial fields immutable to this client update.
+- Keep user document create/delete denied. Keep client writes to `login_lookup`, `audit_logs`, accounts, transactions, orders, KYC, OTP and other trusted collections denied.
+- Do not fabricate a client-side trusted audit log. The previous callable wrote server-side audit records; the direct-client Spark path does not automatically preserve that capability. Record this as a limitation and do not loosen audit-log Rules to hide it.
+- Do not add `updatedAt` to the client update allow-list unless the canonical schema, existing document contract and timestamp rule are explicitly reviewed first.
+
+**Current source state verified on `feature/tv1-phase-1`**
+- `firestore.rules`: `users/{uid}` currently denies all client create/update/delete operations.
+- `firestore-tests/firestore.rules.test.js`: existing suite checks that Customer/Officer cannot mutate protected user documents; it has no approved self-profile update cases yet.
+- `EditProfileActivity.java`: still calls callable `updateCustomerProfile`.
+- `activity_edit_profile.xml`: `et_phone` is currently editable.
+- `UserProfile.java`: fields include `fullName`, `email`, `phone`, `address`, `accountNumber`, `role`, `status`; no `updatedAt` property is present in this Java model.
+- `functions/src/index.ts` and `functions/src/profile.ts` contain the previous callable implementation. Do not delete or broadly refactor these files as part of the first Spark migration; assess references and scope separately.
+
+**Implementation and validation status**
+- This session records the Owner's architecture decision and source inspection only. No Java/XML/Rules source was modified in this session.
+- The earlier Functions build/test and initial Android build/test results apply to the callable-based implementation, not to the new direct-Firestore path. The Owner reported that the profile edit still did not persist in the actual Firebase project.
+- The Spark-compatible migration has **NOT YET BEEN IMPLEMENTED OR VALIDATED**. Do not describe the new path as working or T12 as complete.
+- No Emulator test, Gradle build, device test, Firestore Rules deployment or live-data mutation was performed in this session.
+
+**Next authorized implementation sequence — T12 only**
+1. Review the existing Rules/test conventions and add a least-privilege customer self-update rule for exactly `fullName` and `address`, requiring the authenticated UID to match the document UID, an ACTIVE CUSTOMER profile, valid string types and the agreed length limits. Keep create/delete denied.
+2. Extend the Rules Emulator suite for permitted name/address updates and denied attempts to change phone, email, accountNumber, role, status, KYC/financial fields, another user's profile, and updates by unauthenticated, locked or Officer users.
+3. Change `EditProfileActivity` to use Firestore SDK `update()` for only `fullName` and `address`; remove the callable invocation from this Activity.
+4. Make `et_phone` read-only and clearly communicate that phone changes are not currently available.
+5. Run the Firestore Rules Emulator tests and Android build/unit tests; record exact commands and actual outcomes. Owner then performs device acceptance.
+6. Do not deploy updated Rules to `ebank-final` until the Project Owner explicitly authorizes deployment after Emulator review.
+
+**T12 status**
+- **OWNER-APPROVED SPARK MIGRATION — IMPLEMENTATION NOT STARTED / NOT VALIDATED.**
+- Full original T12 phone-edit acceptance remains deferred. Do not mark T12 complete until the Owner accepts the adjusted scope or the phone-update path is safely implemented.
+- Do not start T13. Continue on `feature/tv1-phase-1`; keep `main` untouched.
+
+**Stop condition**
+- Work only on the T12 Spark-compatible migration described above. After the scoped implementation and tests, update this log and the roadmap, report evidence and remaining limitations, then stop for Owner review.
