@@ -19,76 +19,37 @@
         android:theme="@style/Theme.TDTBankSovereign"
         tools:targetApi="31">
 
-        <!-- Màn hình khởi động chính của dự án (Splash + Router kiểm tra phiên) -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Onboarding chỉ hiển thị cho phiên chưa đăng nhập -->
-        <activity
-            android:name=".ui.auth.OnboardingActivity"
-            android:exported="false" />
+        <activity android:name=".ui.auth.OnboardingActivity" android:exported="false" />
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.CustomerMainActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerMainActivity" android:exported="false" />
 
-        <!-- Màn hình Đăng nhập -->
-        <activity
-            android:name=".ui.auth.LoginActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+        <service android:name=".utils.SessionWatchService" android:exported="false" />
 
-        <!-- Màn hình chính Khách hàng (ROLE: CUSTOMER) -->
-        <activity
-            android:name=".ui.customer.CustomerMainActivity"
-            android:exported="false" />
-
-        <!-- Màn hình chính Nhân viên (ROLE: OFFICER) -->
-        <activity
-            android:name=".ui.officer.OfficerMainActivity"
-            android:exported="false" />
-
-        <service
-            android:name=".utils.SessionWatchService"
-            android:exported="false" />
-
-        <activity
-            android:name=".ui.customer.CustomerAccountsActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.customer.CheckingDetailActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.customer.TransactionHistoryActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.customer.SavingDetailActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.customer.MortgageDetailActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.customer.MortgageScheduleActivity"
-            android:exported="false" />
-
-
-
-        <!-- Customer eKYC camera screen: CUSTOMER-only, permission requested at runtime. -->
+        <activity android:name=".ui.customer.CustomerAccountsActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CheckingDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.TransactionHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.SavingDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.MortgageDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.MortgageScheduleActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerEkycFaceActivity" android:exported="false" />
 
-        <!-- Customer navigation tabs (all remain protected by CUSTOMER role guard). -->
         <activity android:name=".ui.customer.CustomerUtilitiesActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerBranchMapActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerProfileActivity" android:exported="false" />
+        <activity android:name=".ui.customer.EditProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.ChangePasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
-        <!-- Officer navigation tabs and the eKYC review entry point (OFFICER role guard). -->
         <activity android:name=".ui.officer.OfficerCustomerManagementActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />
     </application>
-
 </manifest>
