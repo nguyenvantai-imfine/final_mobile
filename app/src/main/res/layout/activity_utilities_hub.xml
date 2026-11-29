@@ -77,7 +77,8 @@
                 android:layout_marginTop="16dp"
                 android:background="@drawable/bg_promo_banner"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:id="@+id/card_promo_banner">
 
                 <!-- Ambient Elements -->
                 <View
@@ -224,6 +225,7 @@
                         android:textSize="11sp" />
 
                     <TextView
+                        android:id="@+id/tv_pending_bills_value"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/pending_bills_value"
