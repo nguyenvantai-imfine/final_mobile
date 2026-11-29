@@ -10,12 +10,12 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.ui.auth.LogoutConfirmDialogFragment;
 import com.example.ck_mobile.utils.SessionManager;
+import com.example.ck_mobile.utils.RoleAccessPolicy;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.util.Locale;
 
 public abstract class BaseSecureActivity extends AppCompatActivity {
 
@@ -102,10 +102,7 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
             return;
         }
 
-        String normalizedRole = role.trim().toUpperCase(Locale.ROOT);
-        String requiredRole = getRequiredRole() == null ? "" : getRequiredRole().trim().toUpperCase(Locale.ROOT);
-
-        if (!requiredRole.equals(normalizedRole)) {
+        if (!RoleAccessPolicy.allows(role, getRequiredRole())) {
             redirectToLogin("Bạn không có quyền truy cập màn hình này.");
         }
     }
