@@ -1238,3 +1238,48 @@ After modifying code:
 7. Provide the next agent a concrete first action, not a generic “continue development”.
 
 **Definition of Done for a feature:** source implementation + navigation wiring + Manifest/permissions if required + backend/Rules compatibility + loading/error/empty states + automated/manual test evidence + updated handoff.
+
+
+### 2026-11-29 – Session 3: Phase 1 implementation slice (T02/T03/T09/T10)
+
+**Starting point**
+- Branch: `feature/tv1-phase-1`.
+- Handoff at start: `docs/TV1_PROGRESS.md`, blob SHA `9dae13fa63436e5df7583bb5b86fd15225d5c025`.
+- Re-read Phase 1 acceptance criteria and inspected current Gradle config, MainActivity, LoginActivity, AndroidManifest, onboarding XML, BaseSecureActivity, AuthSessionHelper, SessionManager, customer/officer main Activities, theme and color resources.
+
+**Implemented and verified in GitHub source**
+- Added `app/src/main/java/com/example/ck_mobile/ui/auth/OnboardingActivity.java`.
+  - Uses existing `activity_onboarding.xml`.
+  - Both “Bỏ qua” and “Tiếp tục” navigate to the existing LoginActivity.
+  - Clears the onboarding Activity from the back stack when opening Login.
+- Updated `MainActivity.java`:
+  - Splash delay changed from 1,000 ms to 2,000 ms per owner flow.
+  - Signed-out startup now routes to Onboarding instead of directly to Login.
+  - Existing authenticated startup role/profile/status routing was preserved.
+- Updated `AndroidManifest.xml` to register OnboardingActivity as non-exported.
+- Re-fetched all three changed source files from `feature/tv1-phase-1` and verified the new Activity, startup route, splash delay and Manifest registration are present.
+
+**Commits returned by GitHub**
+- OnboardingActivity: `19883e226cd1f5c99a04c13d84f96b4a89c9a0e5`
+- MainActivity: `53c733ec3327d24d13366703b16eacc1df3592e9`
+- AndroidManifest: `5b41e715aa816f982c2134e3d7cae614f578442a`
+
+**Not completed in this slice / still open**
+- T02: ViewBinding is enabled, but no broader MVVM/navigation refactor was made. Existing app remains Activity-centric; avoid a risky wholesale migration.
+- T03: Existing Material 3 theme, TDT palette and reusable styles were inspected and retained. No theme redesign was needed for this navigation fix; audit legacy aliases and component adoption separately.
+- T09: Existing Firebase Auth login/logout remains; forgot-password, biometric and other login actions still have development placeholders. Five-attempt lockout is still Activity-memory-only and is not server-side protection.
+- T10: BaseSecureActivity currently checks authenticated user, profile status and required role on protected home screens. Full role isolation/navigation tests, customer 5-tab shell, officer 4-tab shell and logout wiring across all profile screens remain incomplete.
+- First-time customer password-change gate is not implemented. The authoritative Firestore field/value for first-login status must be confirmed before enforcing it; do not guess a field name.
+- Onboarding currently uses the existing single-page layout; its buttons both continue to Login. Multi-page onboarding behavior was not specified/implemented.
+
+**Validation**
+- GitHub source re-fetch succeeded for all changed files.
+- Android Gradle build, unit tests, emulator launch and manual navigation tests were **not run** in this session because this GitHub-only execution path does not provide a configured Android SDK/device or a local checkout.
+- Do not treat Phase 1 as complete based on this slice.
+
+**Next exact actions**
+1. Run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` in a configured Android environment; fix any compile/resource errors.
+2. Implement and test the first-login customer password-change gate only after confirming the canonical profile field and secure password-change flow.
+3. Persist the lockout countdown across Activity recreation for UX, while documenting that true abuse prevention must be enforced server-side.
+4. Add role-routing tests for CUSTOMER/OFFICER/locked/missing-profile/invalid-role/network-failure cases and verify protected Activities cannot be opened cross-role.
+5. Wire and test the required Customer 5-tab and Officer 4-tab navigation shells; then complete T09/T10 acceptance criteria.
