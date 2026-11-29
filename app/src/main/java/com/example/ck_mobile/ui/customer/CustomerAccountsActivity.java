@@ -212,36 +212,13 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
 
         View avatar = findViewById(R.id.card_top_avatar);
         if (avatar != null) {
-            avatar.setOnClickListener(v -> {
-                FirebaseUser user = auth.getCurrentUser();
-                showLogoutConfirmDialog(user != null ? user.getEmail() : null);
-            });
+            avatar.setOnClickListener(v ->
+                    startActivity(new Intent(this, CustomerProfileActivity.class)));
         }
     }
 
     private void bindBottomNav() {
-        View navHome = findViewById(R.id.nav_cust_home);
-        if (navHome != null) {
-            navHome.setOnClickListener(v -> {
-                if (isTaskRoot()) {
-                    startActivity(new Intent(this, CustomerMainActivity.class));
-                }
-                finish();
-            });
-        }
-
-        int[] devNavIds = {
-                R.id.nav_cust_utilities,
-                R.id.nav_cust_chatbot,
-                R.id.nav_cust_profile
-        };
-        View.OnClickListener devNavListener = v -> AuthSessionHelper.showDevelopingToast(this);
-        for (int id : devNavIds) {
-            View target = findViewById(id);
-            if (target != null) {
-                target.setOnClickListener(devNavListener);
-            }
-        }
+        CustomerNavigation.bind(this);
     }
 
     private void showFilterMenu(View anchor) {
