@@ -17,7 +17,7 @@
 - Backend/data: Firebase Authentication + Cloud Firestore; Firebase Storage Rules đã có trong repo.
 - Hướng Firestore đã được chủ dự án xác nhận: **root-level collections** (ví dụ `accounts/{accountId}`, `transactions/{txId}`), không dùng schema lồng `users/{uid}/accounts` cho account ledger.
 - Trạng thái theo chủ dự án: app đã tồn tại, UI và dữ liệu mẫu đã có; Firebase Rules và sample data đã có.
-- Backend runtime: **UNKNOWN**. Chưa xác nhận Cloud Functions, Cloud Run, callable Functions hay API backend đang triển khai/chạy. Không được tự suy luận rằng seeder là backend.
+- Backend runtime: Cloud Functions v2 source exists under `functions/`, but production deployment is unconfirmed. For current T12, the Owner selected Android Firestore SDK direct updates with restrictive Security Rules because `ebank-final` is on Firebase Spark. Do not deploy Cloud Functions or change billing for T12.
 - Nhánh nguồn để sửa: `feature/tv1-phase-1`. Không commit lên `main`, không sửa nhánh thành viên khác, không merge nhánh khác nếu chưa review và được yêu cầu.
 
 ### Quy tắc an toàn không được vi phạm
@@ -78,7 +78,7 @@ File: `app/build.gradle.kts`
 - Java source/target compatibility: Java 17
 - ViewBinding: enabled
 - Firebase BoM: 35.2.0
-- Firebase dependencies: `firebase-auth`, `firebase-firestore`
+- Firebase dependencies: `firebase-auth`, `firebase-firestore`, `firebase-functions` (Functions SDK remains declared; current Edit Profile Activity no longer invokes a callable).
 - Lifecycle dependencies: ViewModel 2.8.7, LiveData 2.8.7
 - UI dependencies: AppCompat, Material, ConstraintLayout, Activity KTX
 - Tests declared: JUnit 4.13.2, AndroidX JUnit 1.3.0, Espresso 3.7.0
@@ -2742,3 +2742,76 @@ Findings:
 
 **Stop condition**
 - Work only on the T12 Spark-compatible migration described above. After the scoped implementation and tests, update this log and the roadmap, report evidence and remaining limitations, then stop for Owner review.
+
+
+---
+
+## Session 39 — T12 Spark-compatible profile update: source migration (2026-11-30)
+
+**Implementation completed on `feature/tv1-phase-1`**
+- Updated `firestore.rules`:
+  - Root `users/{uid}` create and delete remain denied.
+  - Update is permitted only when the caller UID matches the document UID, the target document has `status == ACTIVE` and `role == CUSTOMER`, and the non-empty affected-key set contains only `fullName` and/or `address`.
+  - A changed `fullName` must be a string of 2–80 characters; a changed `address` must be a string of 5–200 characters.
+  - The rule checks role/status against `resource.data` of the target profile. It does not grant access based on client-supplied values.
+  - All other collections and existing read rules were left unchanged.
+- Expanded `firestore-tests/firestore.rules.test.js`:
+  - Allow name-only, address-only and combined name/address edits for an active Customer.
+  - Reject wrong types and out-of-range lengths.
+  - Reject edits to phone, email, accountNumber, role, status, kycStatus, defaultAccountId and financial fields, including a mixed allowed + privileged patch.
+  - Reject cross-user, locked-customer, Officer and unauthenticated updates.
+  - Continue to reject customer profile creation and deletion.
+  - Test fixtures now include editable and protected profile fields.
+- Migrated `EditProfileActivity.java` from callable `updateCustomerProfile` to Firestore SDK `update()`. It sends only changed `fullName` and/or `address`; a no-change save makes no Firestore request. The UI still loads and displays the stored phone.
+- Updated `activity_edit_profile.xml` and `strings.xml`: phone input is disabled/read-only and the helper text explains why it cannot currently be changed.
+- Updated `firestore-tests/README.md` to describe the new Rules coverage.
+- The old `functions/src/index.ts` and `functions/src/profile.ts` implementation remains in the repository as historical/future trusted-backend code; the Android Edit Profile screen no longer calls it. Do not deploy it under the current Spark decision.
+
+**Changed files**
+- `firestore.rules`
+- `firestore-tests/firestore.rules.test.js`
+- `firestore-tests/README.md`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/EditProfileActivity.java`
+- `app/src/main/res/layout/activity_edit_profile.xml`
+- `app/src/main/res/values/strings.xml`
+- This progress document, `docs/PROJECT_COMPLETION_ROADMAP.md` and `docs/FIREBASE_PHASE_2_HANDOFF.md`.
+
+**Commits**
+- Rules profile-update scope: `3f0ce885e3387d6b6295139ee3665ce20ab061a4`
+- Rules role/status check hardening: `96d19f0a96a5bb2fa2f2d8cc1443daea78135fcf`
+- Rules Emulator tests: `69bdee56861df1a4d0eab26f89a033b2e07293ef`
+- Android Firestore update: `003e7f824467c02c8a06408e155c1b449660fcb4`
+- Phone read-only layout: `5fc8e2d0287951f4054a60e5f66e3cc832f3af70`
+- Phone restriction string: `b18adc38ebcbaf06350a45a5174112d2327d6df7`
+- Rules test README: `e4597f3ce1aa604720d48a73220f65300d240dc4`
+
+**Validation boundary**
+- Source files were re-fetched from GitHub after updates and checked for the intended implementation, imports, rule conditions, UI state and README coverage.
+- Firestore Rules Emulator tests were **NOT RUN**. An attempt to clone the branch into the isolated execution environment failed because that environment could not resolve `github.com`; no claim of passing tests is made.
+- Android `assembleDebug` and `testDebugUnitTest` were **NOT RUN** in this session.
+- No Firebase production Rules deployment, live Firestore write, Cloud Functions deployment, billing change, merge or `main` update was performed.
+- The Rules Emulator suite is still the mandatory security gate. Do not deploy the updated Rules before it passes and the Owner explicitly approves.
+
+**Current limitations**
+- Phone edit remains deferred. T12's original acceptance criterion includes phone editing; the current Spark-approved scope only implements fullName/address. T12 is therefore not complete until the Owner explicitly accepts this scoped adjustment or a safe phone-alias migration is implemented.
+- Direct client update does not create a trusted `audit_logs` entry or update `updatedAt`. Do not relax those server-only boundaries. An audit requirement needs a trusted backend or a separately approved design.
+- The Cloud Functions implementation remains un-deployed and is not used by the migrated Edit Profile Activity.
+
+**Next validation commands for the Owner / IDE**
+From the repository root:
+```bash
+cd firestore-tests
+npm test
+cd ..
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+Record the exact command output and fix any failure before device acceptance. After pulling the commits, test profile load, name-only edit, address-only edit, combined edit, no-change save, locked account denial, and password change success/failure on Android.
+
+**T12 status**
+- **SPARK-COMPATIBLE SOURCE MIGRATION IMPLEMENTED — EMULATOR / ANDROID VALIDATION PENDING.**
+- Not complete; do not start T13.
+- Continue only T12. After tests pass, obtain Owner device acceptance and explicit decision on the deferred phone-edit requirement.
+
+**Stop condition**
+- Stop after this source migration and documentation update. Wait for the Owner / IDE Agent to run the listed checks and report exact results. Do not deploy or begin T13.
