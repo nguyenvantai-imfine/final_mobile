@@ -36,6 +36,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
     private TextView tvInterestRate;
     private TextView tvWorkShift;
     private TextView tvPendingQueueCount;
+    private TextView tvQuickEkycCount;
+    private TextView tvInterestTerm;
     private LinearLayout kycQueueContainer;
 
     private BankDataRepository repository;
@@ -63,6 +65,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
         tvInterestRate = findViewById(R.id.tv_kpi_interest_rate);
         tvWorkShift = findViewById(R.id.tv_officer_work_shift);
         tvPendingQueueCount = findViewById(R.id.tv_officer_pending_queue_count);
+        tvQuickEkycCount = findViewById(R.id.tv_officer_quick_ekyc_count);
+        tvInterestTerm = findViewById(R.id.tv_kpi_interest_term);
         kycQueueContainer = findViewById(R.id.officer_kyc_queue_container);
 
         // These indicators are not stored in the current Firestore schema; do not show fabricated timers.
@@ -78,6 +82,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
         setText(tvTicketNumber, "—");
         setText(tvWorkShift, "Ca làm chưa được lưu trên Firestore");
         setText(tvPendingQueueCount, "0");
+        setText(tvQuickEkycCount, "0");
+        setText(tvInterestTerm, "Kỳ hạn chưa cập nhật");
         if (kycQueueContainer != null) kycQueueContainer.removeAllViews();
 
         OfficerNavigation.bind(this);
@@ -125,6 +131,9 @@ public class OfficerMainActivity extends BaseSecureActivity {
                 setText(tvCustomerCount, String.valueOf(data.customerCount));
                 setText(tvPendingKycCount, String.valueOf(data.pendingKycCount));
                 setText(tvPendingQueueCount, String.valueOf(data.pendingKycCount));
+                setText(tvQuickEkycCount, String.valueOf(data.pendingKycCount));
+                setText(tvInterestTerm, data.highestTermMonths == 0
+                        ? "Kỳ hạn chưa cập nhật" : "Kỳ hạn " + data.highestTermMonths + " tháng");
                 setText(tvAccountCount, String.valueOf(data.newAccountsThisMonth));
                 if (tvInterestRate != null) {
                     tvInterestRate.setText(data.highestTermMonths == 0 ? "—"
@@ -140,6 +149,9 @@ public class OfficerMainActivity extends BaseSecureActivity {
                 setText(tvPendingKycCount, "—");
                 setText(tvAccountCount, "—");
                 setText(tvInterestRate, "—");
+                setText(tvPendingQueueCount, "—");
+                setText(tvQuickEkycCount, "—");
+                setText(tvInterestTerm, "Không tải được dữ liệu");
                 if (kycQueueContainer != null) {
                     kycQueueContainer.removeAllViews();
                     addQueueMessage("Không thể tải hàng chờ eKYC: " + message);
