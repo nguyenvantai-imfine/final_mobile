@@ -48,6 +48,9 @@ public class CustomerBranchMapActivity extends BaseSecureActivity {
         tvBranchPhone = findViewById(R.id.tv_branch_detail_phone);
         etSearch = findViewById(R.id.et_search);
         hideMockMapMarkers();
+        setText(findViewById(R.id.tv_branch_distance_short), "Khoảng cách chưa được xác định");
+        setText(findViewById(R.id.tv_branch_distance_long), "Chưa có dữ liệu vị trí hiện tại");
+        setText(findViewById(R.id.tv_branch_open_status), "Chưa xác định trạng thái mở cửa");
 
         CustomerNavigation.bind(this);
         View back = findViewById(R.id.btn_back);
