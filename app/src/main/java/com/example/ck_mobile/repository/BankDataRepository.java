@@ -40,6 +40,11 @@ public class BankDataRepository {
         void onError(String message);
     }
 
+    public interface AuditCallback {
+        void onSuccess(List<AuditRecord> records);
+        void onError(String message);
+    }
+
     public interface DashboardCallback {
         void onSuccess(OfficerDashboardData data);
         void onError(String message);
@@ -83,6 +88,16 @@ public class BankDataRepository {
         public String openHours;
         public double latitude;
         public double longitude;
+    }
+
+    public static class AuditRecord {
+        public String id;
+        public String action;
+        public String targetType;
+        public String targetId;
+        public String detail;
+        public String actorUid;
+        public String createdAt;
     }
 
     public static class OfficerDashboardData {
@@ -196,6 +211,30 @@ public class BankDataRepository {
                 })
                 .addOnFailureListener(error ->
                         callback.onError("Không thể tải biểu lãi suất: " + message(error)));
+    }
+
+    public void getRecentAuditLogs(int limit, AuditCallback callback) {
+        db.collection("audit_logs")
+                .orderBy("createdAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                .limit(Math.max(1, limit))
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<AuditRecord> result = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        AuditRecord item = new AuditRecord();
+                        item.id = doc.getId();
+                        item.action = text(doc.getString("action"), "UNKNOWN");
+                        item.targetType = text(doc.getString("targetType"), "");
+                        item.targetId = text(doc.getString("targetId"), "");
+                        item.detail = text(doc.getString("detail"), "");
+                        item.actorUid = text(doc.getString("actorUid"), "");
+                        item.createdAt = formatDateTime(doc.get("createdAt"));
+                        result.add(item);
+                    }
+                    callback.onSuccess(result);
+                })
+                .addOnFailureListener(error ->
+                        callback.onError("Không thể tải nhật ký kiểm toán: " + message(error)));
     }
 
     public void getActiveServices(CatalogCallback<ServiceRecord> callback) {
@@ -316,6 +355,11 @@ public class BankDataRepository {
         long millis = millis(value);
         return millis == 0L ? "Chưa cập nhật"
                 : new SimpleDateFormat("dd/MM/yyyy", new Locale("vi", "VN")).format(new Date(millis));
+    }
+    private static String formatDateTime(Object value) {
+        long millis = millis(value);
+        return millis == 0L ? "Chưa cập nhật"
+                : new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("vi", "VN")).format(new Date(millis));
     }
     private static Date monthStart() {
         java.util.Calendar calendar = java.util.Calendar.getInstance();
