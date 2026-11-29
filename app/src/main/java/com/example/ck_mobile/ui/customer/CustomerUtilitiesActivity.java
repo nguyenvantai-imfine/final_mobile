@@ -2,15 +2,26 @@ package com.example.ck_mobile.ui.customer;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 public class CustomerUtilitiesActivity extends BaseSecureActivity {
+    private BankDataRepository repository;
+    private TextView tvCatalogStatus;
+
     @Override
     protected String getRequiredRole() {
         return AuthSessionHelper.ROLE_CUSTOMER;
@@ -20,6 +31,8 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_utilities_hub);
+        repository = new BankDataRepository();
+        tvCatalogStatus = findViewById(R.id.tv_service_catalog_status);
         CustomerNavigation.bind(this);
 
         View clearSearch = findViewById(R.id.btn_clear_search);
@@ -27,5 +40,85 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         if (clearSearch != null && search != null) {
             clearSearch.setOnClickListener(v -> search.setText(""));
         }
+        loadServiceCatalog();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (repository != null) loadServiceCatalog();
+    }
+
+    private void loadServiceCatalog() {
+        repository.getActiveServices(new BankDataRepository.CatalogCallback<BankDataRepository.ServiceRecord>() {
+            @Override
+            public void onSuccess(List<BankDataRepository.ServiceRecord> items) {
+                if (isFinishing() || isDestroyed()) return;
+                Map<String, BankDataRepository.ServiceRecord> byCode = new HashMap<>();
+                for (BankDataRepository.ServiceRecord item : items) {
+                    byCode.put(item.providerCode, item);
+                }
+                bindService(R.id.utility_electric, byCode.get("EVNHCMC"));
+                bindService(R.id.utility_water, byCode.get("SAWACO"));
+                bindService(R.id.utility_phone, firstCategory(items, "TOPUP"));
+                bindService(R.id.utility_internet, byCode.get("TDT_NET"));
+                bindService(R.id.utility_flight, firstCategory(items, "FLIGHT"));
+                bindService(R.id.utility_hotel, firstCategory(items, "HOTEL"));
+                bindService(R.id.utility_movie, firstCategory(items, "MOVIE"));
+                bindService(R.id.utility_shopping, firstCategory(items, "SHOP"));
+                hideUnavailable(R.id.utility_gift, true);
+                hideUnavailable(R.id.utility_insurance, true);
+                hideUnavailable(R.id.utility_tuition, true);
+                hideUnavailable(R.id.utility_tv, true);
+                if (tvCatalogStatus != null) {
+                    tvCatalogStatus.setText("Đang hiển thị " + items.size()
+                            + " dịch vụ đang hoạt động từ Firestore.");
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (tvCatalogStatus != null) tvCatalogStatus.setText("Không tải được danh mục dịch vụ.");
+                Toast.makeText(CustomerUtilitiesActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    private BankDataRepository.ServiceRecord firstCategory(
+            List<BankDataRepository.ServiceRecord> items, String category) {
+        for (BankDataRepository.ServiceRecord item : items) {
+            if (category.equalsIgnoreCase(item.category)) return item;
+        }
+        return null;
+    }
+
+    private void bindService(int viewId, BankDataRepository.ServiceRecord service) {
+        View item = findViewById(viewId);
+        if (item == null) return;
+        if (service == null) {
+            item.setVisibility(View.GONE);
+            return;
+        }
+        item.setVisibility(View.VISIBLE);
+        TextView label = findLabel((ViewGroup) item);
+        if (label != null) label.setText(service.title);
+        item.setContentDescription(service.title + " - " + service.providerName);
+    }
+
+    private void hideUnavailable(int viewId, boolean hidden) {
+        View item = findViewById(viewId);
+        if (item != null && hidden) item.setVisibility(View.GONE);
+    }
+
+    private TextView findLabel(ViewGroup group) {
+        for (int i = group.getChildCount() - 1; i >= 0; i--) {
+            View child = group.getChildAt(i);
+            if (child instanceof TextView) return (TextView) child;
+            if (child instanceof ViewGroup) {
+                TextView found = findLabel((ViewGroup) child);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 }
