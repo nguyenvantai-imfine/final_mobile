@@ -30,17 +30,38 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == uid;
     }
 
+    // Customers may update only their own basic profile fields.
+    // Phone is a login alias; email, role, status and all other fields stay server-managed.
+    function customerProfileUpdate(uid) {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && changedKeys.size() > 0
+        && changedKeys.hasOnly(['fullName', 'address'])
+        && (!changedKeys.hasAny(['fullName'])
+          || (request.resource.data.fullName is string
+            && request.resource.data.fullName.size() >= 2
+            && request.resource.data.fullName.size() <= 80))
+        && (!changedKeys.hasAny(['address'])
+          || (request.resource.data.address is string
+            && request.resource.data.address.size() >= 5
+            && request.resource.data.address.size() <= 200));
+    }
+
     function ownsAccount(accountId) {
       return activeUser()
         && exists(/databases/$(database)/documents/accounts/$(accountId))
         && get(/databases/$(database)/documents/accounts/$(accountId)).data.ownerUid == request.auth.uid;
     }
 
-    // USER PROFILE: clients cannot create accounts, promote roles, or change account status.
+    // USER PROFILE: only an active customer may update their own fullName/address.
+    // Account creation/deletion and all privileged profile fields remain server-only.
     match /users/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
-      allow create, update, delete: if false;
+      allow create, delete: if false;
+      allow update: if customerProfileUpdate(uid);
 
       // A customer may append only their own user-authored chat messages.
       match /chat_messages/{messageId} {
