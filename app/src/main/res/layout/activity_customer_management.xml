@@ -1101,6 +1101,9 @@
 
         <!-- Tổng quan -->
         <LinearLayout
+            android:id="@+id/nav_off_overview"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1124,6 +1127,9 @@
 
         <!-- Khách hàng (Active) -->
         <LinearLayout
+            android:id="@+id/nav_off_customers"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1147,6 +1153,9 @@
 
         <!-- Lãi suất -->
         <LinearLayout
+            android:id="@+id/nav_off_rates"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1170,6 +1179,9 @@
 
         <!-- Cá nhân -->
         <LinearLayout
+            android:id="@+id/nav_off_profile_shift"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
