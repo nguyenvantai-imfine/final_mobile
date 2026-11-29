@@ -11,8 +11,7 @@ import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.firebase.functions.FirebaseFunctions;
-import com.google.firebase.functions.FirebaseFunctionsException;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -22,7 +21,9 @@ public class EditProfileActivity extends BaseSecureActivity {
     private TextInputEditText etPhone;
     private TextInputEditText etAddress;
     private MaterialButton btnSave;
-    private FirebaseFunctions functions;
+
+    private String initialFullName = "";
+    private String initialAddress = "";
 
     @Override
     protected String getRequiredRole() {
@@ -38,10 +39,15 @@ public class EditProfileActivity extends BaseSecureActivity {
         etPhone = findViewById(R.id.et_phone);
         etAddress = findViewById(R.id.et_address);
         btnSave = findViewById(R.id.btn_save_changes);
-        functions = FirebaseFunctions.getInstance("asia-southeast1");
+
+        // Phone is a login alias. Keep it visible, but do not allow editing here.
+        etPhone.setEnabled(false);
+        etPhone.setFocusable(false);
+        etPhone.setClickable(false);
 
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> finish());
+
         btnSave.setEnabled(false);
         loadCurrentProfile();
         btnSave.setOnClickListener(v -> submitProfile());
@@ -52,7 +58,9 @@ public class EditProfileActivity extends BaseSecureActivity {
             finish();
             return;
         }
-        db.collection("users").document(auth.getCurrentUser().getUid()).get()
+
+        String uid = auth.getCurrentUser().getUid();
+        db.collection("users").document(uid).get()
                 .addOnSuccessListener(snapshot -> {
                     if (isFinishing() || isDestroyed()) return;
                     if (!snapshot.exists()) {
@@ -60,33 +68,37 @@ public class EditProfileActivity extends BaseSecureActivity {
                         finish();
                         return;
                     }
-                    etFullName.setText(snapshot.getString("fullName"));
-                    etPhone.setText(snapshot.getString("phone"));
-                    etAddress.setText(snapshot.getString("address"));
+
+                    initialFullName = stringOrEmpty(snapshot.getString("fullName"));
+                    initialAddress = stringOrEmpty(snapshot.getString("address"));
+
+                    etFullName.setText(initialFullName);
+                    etPhone.setText(stringOrEmpty(snapshot.getString("phone")));
+                    etAddress.setText(initialAddress);
                     btnSave.setEnabled(true);
                 })
                 .addOnFailureListener(error -> {
                     if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(this, "Không thể tải hồ sơ: " + error.getLocalizedMessage(),
+                        Toast.makeText(this, "Không thể tải hồ sơ. Vui lòng kiểm tra kết nối và thử lại.",
                                 Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
     private void submitProfile() {
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
         String fullName = value(etFullName);
-        String rawPhone = value(etPhone);
         String address = value(etAddress);
-        String phone = AuthSessionHelper.normalizePhone(rawPhone);
 
         if (fullName.length() < 2 || fullName.length() > 80) {
             etFullName.setError("Họ và tên phải từ 2 đến 80 ký tự.");
             etFullName.requestFocus();
-            return;
-        }
-        if (phone.isEmpty()) {
-            etPhone.setError("Số điện thoại Việt Nam không hợp lệ.");
-            etPhone.requestFocus();
             return;
         }
         if (address.length() < 5 || address.length() > 200) {
@@ -95,14 +107,23 @@ public class EditProfileActivity extends BaseSecureActivity {
             return;
         }
 
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("fullName", fullName);
-        payload.put("phone", phone);
-        payload.put("address", address);
+        Map<String, Object> updates = new HashMap<>();
+        if (!fullName.equals(initialFullName)) {
+            updates.put("fullName", fullName);
+        }
+        if (!address.equals(initialAddress)) {
+            updates.put("address", address);
+        }
 
+        if (updates.isEmpty()) {
+            Toast.makeText(this, "Thông tin hồ sơ chưa có thay đổi.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        String uid = auth.getCurrentUser().getUid();
         setSaving(true);
-        functions.getHttpsCallable("updateCustomerProfile").call(payload)
-                .addOnSuccessListener(result -> {
+        db.collection("users").document(uid).update(updates)
+                .addOnSuccessListener(unused -> {
                     if (isFinishing() || isDestroyed()) return;
                     Toast.makeText(this, "Cập nhật hồ sơ thành công.", Toast.LENGTH_SHORT).show();
                     setResult(RESULT_OK);
@@ -121,19 +142,19 @@ public class EditProfileActivity extends BaseSecureActivity {
     }
 
     private String friendlyError(Exception error) {
-        if (error instanceof FirebaseFunctionsException) {
-            FirebaseFunctionsException.Code code = ((FirebaseFunctionsException) error).getCode();
-            if (code == FirebaseFunctionsException.Code.ALREADY_EXISTS) {
-                return "Số điện thoại này đã được sử dụng bởi tài khoản khác.";
+        if (error instanceof FirebaseFirestoreException) {
+            FirebaseFirestoreException.Code code = ((FirebaseFirestoreException) error).getCode();
+            if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                return "Tài khoản không có quyền cập nhật hồ sơ. Vui lòng kiểm tra trạng thái tài khoản.";
             }
-            if (code == FirebaseFunctionsException.Code.INVALID_ARGUMENT) {
-                return "Thông tin hồ sơ không hợp lệ. Vui lòng kiểm tra lại.";
-            }
-            if (code == FirebaseFunctionsException.Code.UNAUTHENTICATED) {
+            if (code == FirebaseFirestoreException.Code.UNAUTHENTICATED) {
                 return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
             }
-            if (code == FirebaseFunctionsException.Code.PERMISSION_DENIED) {
-                return "Tài khoản hiện không được phép cập nhật hồ sơ.";
+            if (code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                return "Không tìm thấy hồ sơ khách hàng.";
+            }
+            if (code == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                return "Không có kết nối đến dịch vụ. Vui lòng thử lại.";
             }
         }
         return "Không thể cập nhật hồ sơ. Vui lòng kiểm tra kết nối và thử lại.";
@@ -141,5 +162,9 @@ public class EditProfileActivity extends BaseSecureActivity {
 
     private String value(TextInputEditText input) {
         return input.getText() == null ? "" : input.getText().toString().trim();
+    }
+
+    private String stringOrEmpty(String value) {
+        return value == null ? "" : value;
     }
 }
