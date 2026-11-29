@@ -21,6 +21,8 @@ firebase-seed/*adminsdk*.json
 firebase-seed/.env
 firebase-seed/node_modules/
 node_modules/
+functions/node_modules/
+functions/lib/
 **/serviceAccountKey*.json
 **/*-firebase-adminsdk-*.json
 **/.env
