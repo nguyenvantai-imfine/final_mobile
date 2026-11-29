@@ -1,0 +1,83 @@
+# TDT Bank — Trusted Customer Profile Update
+
+## Callable contract
+
+- Function: `updateCustomerProfile`
+- Generation: Cloud Functions for Firebase 2nd gen
+- Region: `asia-southeast1`
+- Android SDK: Firebase Functions, initialized with the same region.
+- Authentication: required Firebase Auth ID token (provided by the callable SDK).
+
+Request data must contain exactly these keys:
+
+```json
+{
+  "fullName": "Nguyen Van A",
+  "phone": "0901234567",
+  "address": "Ho Chi Minh City"
+}
+```
+
+No client-provided UID is accepted. The UID is taken from `request.auth.uid`.
+
+## Server-side guarantees
+
+1. Only an authenticated, ACTIVE CUSTOMER profile may call the function.
+2. Payload keys are allow-listed. Role, status, KYC state, email, account links and other privileged fields are rejected.
+3. Vietnamese phone numbers are normalized to the same `0xxxxxxxxx` convention as Android's `AuthSessionHelper.normalizePhone`.
+4. The deterministic `login_lookup/phone_<normalized>` alias is checked for ownership/uniqueness.
+5. The profile update, new alias write, owned old-alias deletion and audit log append are committed in one Firestore transaction.
+6. The old alias is deleted only when its stored UID matches the caller.
+7. Audit entries record changed field names, not the previous/new personal values.
+8. Passwords are never accepted by this function or written to Firestore.
+
+## Password change
+
+Password change is intentionally separate from the profile callable. Android reauthenticates the current Firebase email/password user and then calls Firebase Authentication `updatePassword`. A recent-login failure is surfaced to the user. Passwords are never logged or stored in Firestore.
+
+## Local validation
+
+From the repository root:
+
+```bash
+cd functions
+npm install
+npm test
+```
+
+The current unit suite covers phone normalization, invalid phone rejection, strict field allow-listing, and name/address validation. It does not replace Firestore Emulator transaction/rules integration tests.
+
+## Emulator
+
+From the repository root:
+
+```bash
+firebase emulators:start --only auth,firestore,functions
+```
+
+For Android emulator testing, configure the Firebase SDK emulator endpoints in a debug-only build before calling the function. Do not ship emulator endpoints in release builds.
+
+## Deploy
+
+Confirm the active Firebase project first:
+
+```bash
+firebase use
+firebase projects:list
+```
+
+The repository's `.firebaserc` currently selects `ebank-final`. After reviewing the selected project and installing dependencies:
+
+```bash
+cd functions
+npm install
+npm run build
+cd ..
+firebase deploy --only functions:updateCustomerProfile
+```
+
+Cloud Functions deployment may require the Firebase project to be on the Blaze plan and the required Google Cloud APIs/billing to be enabled. Deployment is a live cloud change; it must be run only after confirming the intended project and billing configuration.
+
+## Important existing login lookup limitation
+
+The current Firestore Rules intentionally permit unauthenticated direct reads from `login_lookup` only for fabricated `@tdtbank.demo` records marked `isDemo: true`. This callable preserves that demo marker only for those seeded demo accounts. It does not broaden pre-auth access to real phone aliases. A production phone-login resolver requires a separately designed authenticated/abuse-protected resolution endpoint; do not loosen the Rules to expose real customer phone identifiers.
