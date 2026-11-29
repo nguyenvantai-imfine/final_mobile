@@ -19,7 +19,7 @@ import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final long SPLASH_DELAY_MS = 1000L;
+    private static final long SPLASH_DELAY_MS = 2000L;
 
     private FirebaseAuth auth;
     private FirebaseFirestore db;
@@ -44,7 +44,7 @@ public class MainActivity extends AppCompatActivity {
 
         FirebaseUser currentUser = auth.getCurrentUser();
         if (currentUser == null) {
-            goToLogin();
+            goToOnboarding();
             return;
         }
 
@@ -99,6 +99,13 @@ public class MainActivity extends AppCompatActivity {
                         AuthSessionHelper.signOutAndGoLogin(this, "Không thể kiểm tra phiên đăng nhập.");
                     }
                 });
+    }
+
+    private void goToOnboarding() {
+        Intent intent = new Intent(this, com.example.ck_mobile.ui.auth.OnboardingActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 
     private void goToLogin() {
