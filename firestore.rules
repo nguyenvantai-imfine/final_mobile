@@ -41,12 +41,12 @@ service cloud.firestore {
         && changedKeys.hasOnly(['fullName', 'address'])
         && (!changedKeys.hasAny(['fullName'])
           || (request.resource.data.fullName is string
-            && request.resource.data.fullName.size() >= 2
-            && request.resource.data.fullName.size() <= 80))
+            && request.resource.data.fullName.trim().size() >= 2
+            && request.resource.data.fullName.trim().size() <= 80))
         && (!changedKeys.hasAny(['address'])
           || (request.resource.data.address is string
-            && request.resource.data.address.size() >= 5
-            && request.resource.data.address.size() <= 200));
+            && request.resource.data.address.trim().size() >= 5
+            && request.resource.data.address.trim().size() <= 200));
     }
 
     function ownsAccount(accountId) {
