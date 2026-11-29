@@ -5,6 +5,8 @@
     <!-- Quyền truy cập mạng cho Firebase Auth & Firestore -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -73,6 +75,9 @@
             android:exported="false" />
 
 
+
+        <!-- Customer eKYC camera screen: CUSTOMER-only, permission requested at runtime. -->
+        <activity android:name=".ui.customer.CustomerEkycFaceActivity" android:exported="false" />
 
         <!-- Customer navigation tabs (all remain protected by CUSTOMER role guard). -->
         <activity android:name=".ui.customer.CustomerUtilitiesActivity" android:exported="false" />
