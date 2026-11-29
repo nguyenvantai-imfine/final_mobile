@@ -2879,3 +2879,24 @@ Record the exact command output and fix any failure before device acceptance. Af
 **Current status**
 - T12: **SPARK-COMPATIBLE SOURCE IMPLEMENTED — FIRESTORE EMULATOR TESTS PASSED 19/19 — ANDROID / OWNER ACCEPTANCE PENDING.**
 - Do not mark T12 complete, deploy Rules, or start T13 based on the Emulator result alone.
+
+
+### 2026-11-30 — Session 42: Clarify Android build evidence after T12 migration
+
+**Correction to the remaining-gate wording in Session 41**
+- The Owner's earlier terminal output in this conversation already showed both `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` completing with **BUILD SUCCESSFUL** after the T12 Spark-compatible Android source migration.
+- Session 40 and Session 41 changed only the isolated Emulator config, test README and project documentation; they did not change Android Java/XML/Gradle application source.
+- Therefore, the current known validation evidence is:
+  - Firestore Rules Emulator: **19/19 passed, exit code 0** (Owner-reported in Session 41).
+  - Android `assembleDebug`: **BUILD SUCCESSFUL** (Owner-reported terminal output from the same T12 source state).
+  - Android `testDebugUnitTest`: **BUILD SUCCESSFUL** (Owner-reported terminal output from the same T12 source state).
+- These are Owner-reported results; the Coordinator did not execute the commands on the Owner's machine.
+
+**Still outstanding**
+- Android device acceptance for the complete T12 edit-profile and change-password flows has not yet been documented as completed.
+- The Owner must explicitly accept the adjusted scope with phone editing deferred, or authorize a separate safe phone + unique `login_lookup` synchronization design.
+- No live Rules deployment is implied by any of the local build/test results.
+
+**Current T12 status**
+- **SOURCE IMPLEMENTED — FIRESTORE EMULATOR 19/19 PASS — ANDROID BUILD + UNIT TEST PASS (OWNER-REPORTED) — DEVICE / SCOPE ACCEPTANCE PENDING.**
+- Do not start T13 or deploy Rules before the remaining Owner acceptance and explicit deployment authorization.
