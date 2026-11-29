@@ -2,16 +2,33 @@ package com.example.ck_mobile.ui.customer;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 public class CustomerProfileActivity extends BaseSecureActivity {
+    private TextView tvName;
+    private TextView tvEmail;
+    private TextView tvPhone;
+    private TextView tvAddress;
+    private TextView tvKyc;
+    private TextView tvMemberSince;
+    private TextView tvCccd;
+    private TextView tvBirthDate;
+    private BankDataRepository repository;
+
     @Override
     protected String getRequiredRole() {
         return AuthSessionHelper.ROLE_CUSTOMER;
@@ -21,6 +38,20 @@ public class CustomerProfileActivity extends BaseSecureActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_profile);
+        repository = new BankDataRepository();
+
+        tvName = findViewById(R.id.tv_profile_customer_name);
+        tvEmail = findViewById(R.id.tv_profile_customer_email);
+        tvPhone = findViewById(R.id.tv_profile_phone);
+        tvAddress = findViewById(R.id.tv_profile_address);
+        tvKyc = findViewById(R.id.tv_profile_ekyc_status);
+        tvMemberSince = findViewById(R.id.tv_profile_member_since);
+        tvCccd = findViewById(R.id.tv_profile_cccd);
+        tvBirthDate = findViewById(R.id.tv_profile_birth_date);
+
+        setText(tvCccd, "Chưa có dữ liệu CCCD trên Firestore");
+        setText(tvBirthDate, "Chưa có dữ liệu ngày sinh trên Firestore");
+        loadProfile();
         CustomerNavigation.bind(this);
 
         View logout = findViewById(R.id.btn_logout);
@@ -41,5 +72,57 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         if (camera != null) {
             camera.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
         }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        loadProfile();
+    }
+
+    private void loadProfile() {
+        FirebaseUser current = auth.getCurrentUser();
+        if (current == null || repository == null) return;
+        repository.getProfile(current.getUid(), new BankDataRepository.ProfileCallback() {
+            @Override
+            public void onSuccess(DocumentSnapshot user, DocumentSnapshot kyc) {
+                if (isFinishing() || isDestroyed()) return;
+                setText(tvName, user.getString("fullName"));
+                setText(tvEmail, user.getString("email") != null
+                        ? user.getString("email") : current.getEmail());
+                setText(tvPhone, user.getString("phone"));
+                setText(tvAddress, user.getString("address"));
+                String status = kyc != null && kyc.exists()
+                        ? kyc.getString("status") : user.getString("kycStatus");
+                setText(tvKyc, kycLabel(status));
+                Object createdAt = user.get("createdAt");
+                if (createdAt instanceof com.google.firebase.Timestamp) {
+                    Date date = ((com.google.firebase.Timestamp) createdAt).toDate();
+                    setText(tvMemberSince, "Thành viên từ "
+                            + new SimpleDateFormat("MM/yyyy", new Locale("vi", "VN")).format(date));
+                } else {
+                    setText(tvMemberSince, "Ngày tham gia chưa cập nhật");
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (!isFinishing() && !isDestroyed()) {
+                    Toast.makeText(CustomerProfileActivity.this, message, Toast.LENGTH_LONG).show();
+                }
+            }
+        });
+    }
+
+    private String kycLabel(String status) {
+        if ("APPROVED".equalsIgnoreCase(status)) return "Đã xác thực eKYC";
+        if ("PENDING".equalsIgnoreCase(status)) return "eKYC đang chờ duyệt";
+        if ("REJECTED".equalsIgnoreCase(status)) return "eKYC chưa được chấp thuận";
+        return "Chưa xác thực eKYC";
+    }
+
+    private void setText(TextView view, String value) {
+        if (view != null) view.setText(value == null || value.trim().isEmpty()
+                ? "Chưa cập nhật" : value.trim());
     }
 }
