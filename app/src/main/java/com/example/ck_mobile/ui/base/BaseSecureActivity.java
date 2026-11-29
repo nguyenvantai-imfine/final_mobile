@@ -10,6 +10,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.ui.auth.LogoutConfirmDialogFragment;
 import com.example.ck_mobile.utils.SessionManager;
+import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.RoleAccessPolicy;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
