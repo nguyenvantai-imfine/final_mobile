@@ -16,7 +16,6 @@
         android:strokeColor="#FFD9E5"
         android:strokeWidth="1.5"
         android:strokeAlpha="0.6"
-        android:strokeDashArray="4,6"
         android:pathData="M30,130 A130,130 0 1,1 290,130" />
     
     <path
@@ -43,8 +42,7 @@
             android:x="62"
             android:y="84"
             android:width="22"
-            android:height="16"
-            android:rx="4" />
+            android:height="16" />
         <!-- Card Chip Detail -->
         <path
             android:strokeColor="#A50064"
@@ -69,8 +67,7 @@
             android:x="62"
             android:y="132"
             android:width="48"
-            android:height="4"
-            android:rx="2" />
+            android:height="4" />
     </group>
 
     <!-- Smartphone Base Device -->
@@ -88,8 +85,7 @@
         android:x="150"
         android:y="69"
         android:width="48"
-        android:height="6"
-        android:rx="3" />
+        android:height="6" />
 
     <!-- Contactless Signal Waves -->
     <path
@@ -159,16 +155,14 @@
         android:x="158"
         android:y="212"
         android:width="50"
-        android:height="4"
-        android:rx="2" />
+        android:height="4" />
     
     <rect
         android:fillColor="#8A7079"
         android:x="158"
         android:y="219"
         android:width="32"
-        android:height="3.5"
-        android:rx="1.5" />
+        android:height="3.5" />
 
     <!-- Digital Coin 1 -->
     <circle
