@@ -4,6 +4,7 @@
 
 - Function: `updateCustomerProfile`
 - Generation: Cloud Functions for Firebase 2nd gen
+- Runtime: Node.js 22
 - Region: `asia-southeast1`
 - Android SDK: Firebase Functions, initialized with the same region.
 - Authentication: required Firebase Auth ID token (provided by the callable SDK).
