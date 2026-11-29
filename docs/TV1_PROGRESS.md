@@ -1357,3 +1357,61 @@ After modifying code:
 2. Run `gradlew :app:processDebugResources`.
 3. If the resource stage passes, run `gradlew :app:assembleDebug`.
 4. Continue respecting the no-edit constraint for all files under `app/src/main/res/layout/`.
+
+### 2026-11-29 – Session 7: Resolve reported AAPT2 resource-linking errors
+
+**User clarification**
+- The user clarified that layout files may be changed when necessary to make required controls render and work, provided the original screen composition is preserved.
+- Applied a minimal-change policy: retain existing component hierarchy, sizing, colors and content; only replace invalid attributes or add spacing helpers where needed.
+
+**Reported AAPT2 errors addressed**
+- Missing styles Widget.TDT.Button.Secondary and Widget.TDT.Button.Primary.Small.
+- Missing menu resources bottom_nav_menu and bottom_nav_profile.
+- Unsupported chipTextColor attribute on three Material Chips.
+- Invalid gravity values space_between and baseline.
+- Unsupported android:paintFlags XML attribute.
+- Invalid layout_marginStart="auto" values in skeleton placeholder layout.
+
+**Changes made**
+- app/src/main/res/values/themes.xml: added the missing secondary button style and compact primary button style, reusing the existing TDT theme tokens and primary button style.
+- Added app/src/main/res/menu/bottom_nav_menu.xml and bottom_nav_profile.xml: five customer navigation destinations, using existing string and drawable resources; selected destination differs for map/profile screens.
+- Added app/src/main/res/drawable/bg_text_strikethrough.xml: a 1dp centered line drawable to preserve the visual strike-through on original prices without the unsupported XML attribute.
+- activity_ai_chatbot.xml: changed Chip text color declaration to the supported android:textColor.
+- activity_customer_ekyc_face.xml: replaced invalid space_between gravity with vertical centering and a weighted Space to keep the two camera badges at opposite ends.
+- activity_hotel_booking.xml: replaced invalid space_between and all baseline gravity values; inserted a weighted Space between the hotel badge and favorite control; replaced unsupported paint flags with the strike-through drawable.
+- activity_ecommerce.xml: replaced invalid baseline gravity and unsupported paint flags with valid gravity and the strike-through drawable.
+- activity_movie_ticket.xml: replaced invalid baseline gravity with vertical centering.
+- activity_skeleton_loading.xml: replaced all six layout_marginStart="auto" declarations with weighted Space elements so right-aligned skeleton placeholders retain their intended position.
+
+**Commits**
+- Theme styles: efd86b1ea6358665a558a6bab5386469b3df438a.
+- Customer bottom navigation menu: 0100f0db1c091916ba1674b8d01ae9b349dd443d.
+- Profile bottom navigation menu: a648e4d70dcf06df6940e2d7b077193dbd34625b.
+- Strikethrough drawable: 4abaf5990372c84feb82882178629b7e51c0925b.
+- AI Chatbot Chip attribute: 059ef9b06c85eea9bc477ad99feceecc1c907948.
+- eKYC spacing: a5f86ac8ac055c522fdf6a06615d99813dac9a36.
+- Hotel booking first pass: 7dfb376875e546244dde521e63fb40849e0d0a5f.
+- Ecommerce price row: a8fae896b4c9f7516e612d7f1e400ed0dc8c929b.
+- Movie ticket price row: 4a60c2280a1d8ed1fac1e323bfbfce346d125c3b.
+- Skeleton loading spacing: b5a1d4c8f07ea99c1f8f3bc398bc5a4cc16e4b47.
+- Hotel booking remaining gravity values: e502e14db334ef2b2cfb91c2b11c9cce8330f4c7.
+
+**Source-level verification**
+- Confirmed all five navigation string resources and all five referenced navigation drawable resources exist.
+- Confirmed the TDT primary-container colors used by the new style exist.
+- Re-fetched the edited files from feature/tv1-phase-1.
+- Confirmed chipTextColor, space_between, android:paintFlags and layout_marginStart="auto" no longer remain in the affected files.
+- Confirmed the skeleton layout now uses six weighted Space elements.
+- A source scan initially found two remaining baseline values in the hotel layout; these were corrected in the follow-up commit above.
+
+**Build status / limitation**
+- No local Android SDK/checkout is available to this GitHub editing session, so AAPT2/Gradle build and visual emulator inspection have not been run here.
+- These source-level changes are not a claim that the build now passes. The user must pull the latest branch and rerun ./gradlew :app:processDebugResources; if successful, run ./gradlew :app:assembleDebug.
+- Check the hotel/e-commerce original-price labels and navigation selection visually on emulator after build. The strike-through drawable preserves a centered line while keeping the original text styling.
+
+**Next exact action**
+1. Pull the latest feature/tv1-phase-1 branch.
+2. Run ./gradlew :app:processDebugResources and send the complete log if another resource error remains.
+3. If resource processing succeeds, run ./gradlew :app:assembleDebug.
+4. After build success, inspect the five affected screens on an emulator for spacing, clipping, button sizing and bottom-navigation selection.
+5. Continue with the next compile/runtime issue without broad layout redesign.
