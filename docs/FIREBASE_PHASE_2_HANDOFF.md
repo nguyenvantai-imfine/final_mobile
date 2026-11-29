@@ -23,7 +23,8 @@ The current `main` login flow reads `login_lookup/{lookupId}` and expects fields
 ## Security model
 
 - Client writes to financial balances, ledger, orders, KYC review, OTP and audit logs are denied.
-- Users read their own profile; active Officers can read administrative data.
+- Users read their own profile; active Officers can read administrative data. Active Customers may update only `fullName` and `address` on their own `users/{uid}` document when the stored profile is ACTIVE/CUSTOMER. Client create/delete and edits to phone, email, role, status, account identifiers, KYC, account links and financial fields remain denied.
+- Phone remains a login alias and is read-only in the current Spark-compatible Customer profile screen. A phone change requires a trusted uniqueness + `login_lookup` synchronization design; do not edit the user phone field directly.
 - Client chat writes are limited to user-authored messages.
 - `login_lookup` supports unauthenticated direct document `get` only because the current login implementation resolves an alias before Auth sign-in. It is acceptable only for fabricated `@tdtbank.demo` data. Do not store real person identifiers there.
 - KYC image uploads are constrained to the owner's path or an active Officer and image types JPEG/PNG/WebP under 5 MiB. Storage rules reference Firestore and may prompt Firebase to authorize the Storage Rules service agent.
