@@ -158,46 +158,66 @@ public class SavingDetailActivity extends BaseSecureActivity {
 
     private void renderSavingDetails(BankAccount acc) {
         double principal = acc.getBalance();
-        double rate = acc.getInterestRate() > 0 ? acc.getInterestRate() : 5.8;
-        int termMonths = acc.getTermMonths() > 0 ? acc.getTermMonths() : 12;
-        int elapsedMonths = Math.max(0, Math.min(termMonths, acc.getElapsedMonths()));
-        int percent = termMonths > 0 ? Math.round((elapsedMonths * 100f) / termMonths) : 0;
+        double rate = acc.getInterestRate();
+        int termMonths = acc.getTermMonths();
+        int elapsedMonths = termMonths > 0
+                ? Math.max(0, Math.min(termMonths, acc.getElapsedMonths()))
+                : acc.getElapsedMonths();
 
-        double projectedInterest = FinancialCalculator.calculateSavingProjectedInterest(principal, rate, termMonths);
-        double accruedInterest = FinancialCalculator.calculateSavingAccruedInterest(principal, rate, elapsedMonths);
-        double monthlyProfit = FinancialCalculator.calculateSavingMonthlyProfit(principal, rate);
+        boolean hasRate = rate > 0;
+        boolean hasTerm = termMonths > 0;
+        double projectedInterest = hasRate && hasTerm
+                ? FinancialCalculator.calculateSavingProjectedInterest(principal, rate, termMonths) : 0;
+        double accruedInterest = hasRate
+                ? FinancialCalculator.calculateSavingAccruedInterest(principal, rate, elapsedMonths) : 0;
+        double monthlyProfit = hasRate
+                ? FinancialCalculator.calculateSavingMonthlyProfit(principal, rate) : 0;
+        int percent = hasTerm ? Math.round((elapsedMonths * 100f) / termMonths) : 0;
 
-        tvRatePill.setText(String.format("★ Lãi suất %.2f%%/năm", rate));
-        tvAccountNumber.setText(acc.getAccountNumber());
+        tvRatePill.setText(hasRate
+                ? String.format("★ Lãi suất %.2f%%/năm", rate)
+                : "Lãi suất chưa cập nhật");
+        tvAccountNumber.setText(acc.getAccountNumber() == null
+                ? "Chưa có số tài khoản" : acc.getAccountNumber());
         tvBalance.setText(FinancialCalculator.formatCurrencyNumber(principal));
-        tvProjectedInterest.setText("+" + FinancialCalculator.formatVnd(projectedInterest));
+        tvProjectedInterest.setText(hasRate && hasTerm
+                ? "+" + FinancialCalculator.formatVnd(projectedInterest) : "Chưa đủ dữ liệu tính lãi");
 
-        tvElapsedTerm.setText("Thời gian: " + elapsedMonths + " tháng / " + termMonths + " tháng");
-        tvTermPercent.setText(percent + "% kỳ hạn");
+        tvElapsedTerm.setText(hasTerm
+                ? "Thời gian: " + elapsedMonths + " tháng / " + termMonths + " tháng"
+                : "Kỳ hạn chưa cập nhật");
+        tvTermPercent.setText(hasTerm ? percent + "% kỳ hạn" : "—");
         progressTerm.setProgress(percent);
 
-        String opened = acc.getOpenedDate() != null ? acc.getOpenedDate() : "15/08/2026";
-        String due = acc.getMaturityDate() != null ? acc.getMaturityDate() : "15/08/2027";
+        String opened = hasValue(acc.getOpenedDate()) ? acc.getOpenedDate() : "Chưa cập nhật";
+        String due = hasValue(acc.getMaturityDate()) ? acc.getMaturityDate() : "Chưa cập nhật";
         tvStartLabel.setText("Bắt đầu (" + opened + ")");
         tvEndLabel.setText("Đáo hạn (" + due + ")");
-
         tvOpenedDate.setText(opened);
         tvDueDate.setText(due);
-        tvTermMonthsSub.setText("(" + termMonths + " tháng)");
-        tvPayoutMethod.setText(acc.getPayoutMethod() != null ? acc.getPayoutMethod() : "Cuối kỳ");
-        tvRenewalInstruction.setText(acc.getRenewalOption() != null
-                ? acc.getRenewalOption()
-                : "Tự động tái tục cả gốc & lãi");
-        tvBeneficiaryAccount.setText(acc.getBeneficiaryAccount() != null
-                ? acc.getBeneficiaryAccount()
-                : "1903 8888 6666");
-        tvEffectiveRate.setText(String.format("%.2f%% / năm (Cố định)", rate));
+        tvTermMonthsSub.setText(hasTerm ? "(" + termMonths + " tháng)" : "(Chưa cập nhật)");
+        tvPayoutMethod.setText(hasValue(acc.getPayoutMethod())
+                ? acc.getPayoutMethod() : "Chưa có dữ liệu trong Firestore");
+        tvRenewalInstruction.setText(hasValue(acc.getRenewalOption())
+                ? acc.getRenewalOption() : "Chưa có dữ liệu trong Firestore");
+        tvBeneficiaryAccount.setText(hasValue(acc.getBeneficiaryAccount())
+                ? acc.getBeneficiaryAccount() : "Chưa có dữ liệu trong Firestore");
+        tvEffectiveRate.setText(hasRate
+                ? String.format("%.2f%% / năm", rate) : "Lãi suất chưa cập nhật");
 
         int approxDays = elapsedMonths * 30;
-        tvAccruedDays.setText(approxDays + " ngày gửi");
-        tvAccruedInterest.setText(FinancialCalculator.formatVnd(accruedInterest));
-        tvAccruedNote.setText("Sinh lời sau " + elapsedMonths + " tháng");
-        tvMonthlyProfit.setText("~" + FinancialCalculator.formatVnd(monthlyProfit));
+        tvAccruedDays.setText(approxDays + " ngày gửi (ước tính)");
+        tvAccruedInterest.setText(hasRate
+                ? FinancialCalculator.formatVnd(accruedInterest) : "Chưa đủ dữ liệu tính lãi");
+        tvAccruedNote.setText(hasRate
+                ? "Lãi tạm tính theo số tháng đã hoàn thành" : "Chưa có lãi suất để tính");
+        tvMonthlyProfit.setText(hasRate
+                ? "~" + FinancialCalculator.formatVnd(monthlyProfit)
+                : "Chưa đủ dữ liệu tính lãi");
+    }
+
+    private boolean hasValue(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 
     private void showTopUpDialog() {
