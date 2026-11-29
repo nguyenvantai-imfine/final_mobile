@@ -33,7 +33,7 @@
             android:layout_height="32dp"
             android:layout_marginStart="8dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_tdt_logo"
+            android:src="@drawable/ic_tdt_logo_shield"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toEndOf="@id/btn_back"
             app:layout_constraintTop_toTopOf="parent" />
