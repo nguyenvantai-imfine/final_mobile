@@ -1779,3 +1779,30 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Validation**
 - ADB availability is **NOT VERIFIED** until `adb.exe devices` lists the running emulator.
 - Mortgage Detail control runtime root cause remains **NOT CONFIRMED**; no application source change was made in this session.
+
+
+### 2026-11-29 – Session 17: Owner defers mortgage schedule scope; resume TV1 navigation work
+
+**Owner direction**
+- Owner instructed to skip further work on the mortgage "120 kỳ dư nợ" screen and the fortnightly ("Mỗi 2 tuần") option for now.
+- Stop requesting more Logcat/ADB evidence for these two controls and do not treat their runtime diagnosis as the active TV1 task.
+- Keep the mortgage schedule/fortnightly work recorded as deferred; do not generate synthetic periods or biweekly amounts.
+
+**TV1 task-position reconciliation**
+- T16 (Account models/repository): root Firestore account/transaction read migration and explicit mapping are implemented in source; read-only loan_installments query was also added. Local build/test and live-data QA are not fully verified for the latest commits.
+- T17 (Mortgage repayment calculation/schedule): defer the mortgage schedule/fortnightly follow-up per owner direction.
+- T18 (JUnit savings and annuity tests): remains incomplete/not verified; do not claim it is done.
+- Phase 1 tasks T02/T03/T09/T10 are only partially complete overall. Session 3 added OnboardingActivity, adjusted the 2-second splash route and registered onboarding, but full acceptance still includes Customer 5-tab and Officer 4-tab navigation, logout integration, cross-role access tests, first-login password-change gate (canonical profile field required), and robust lockout UX/server-side enforcement.
+- T23/T24 transaction OTP/atomic financial pipeline remain blocked on the trusted backend/API contract. Full scan found no backend runtime source in accessible repository branches; external deployment remains unknown.
+- The project plan workbook's task status column is stale ("Chưa bắt đầu" for all task rows in the earlier audit); use this progress log and source/test evidence as the working status.
+
+**Next active TV1 work focus**
+- Resume Phase 1 / T10: complete Customer/Officer role-aware navigation shell and logout/guard integration, then add focused navigation/role tests.
+- Before edits, re-fetch MainActivity, CustomerMainActivity, OfficerMainActivity, BaseSecureActivity, profile/logout layouts and Manifest from the latest branch head; map existing bottom-nav IDs to intended destinations and identify which Activity classes are actually registered.
+- Do not implement first-login forced password change until the owner confirms the canonical Firestore user-profile field and approved change-password flow.
+- Do not claim Phase 1/T10 complete until Customer 5 tabs, Officer 4 tabs, logout and cross-role restrictions are tested.
+
+**Validation**
+- No Android source was changed in this scope-reconciliation session.
+- T17 mortgage schedule/fortnightly follow-up is DEFERRED BY OWNER.
+- Next execution target is T10 role-aware navigation; it has not yet been started in this new slice.
