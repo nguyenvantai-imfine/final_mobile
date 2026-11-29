@@ -122,6 +122,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                                    android:id="@+id/tv_customer_count_total"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -354,7 +355,8 @@
                 android:orientation="vertical"
                 android:paddingStart="16dp"
                 android:paddingEnd="16dp"
-                android:paddingBottom="16dp">
+                android:paddingBottom="16dp"
+                android:id="@+id/customer_results_container">
 
                 <!-- Customer Card 1 -->
                 <com.google.android.material.card.MaterialCardView
