@@ -1979,3 +1979,74 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - Accounts tab crash: source-level root cause fixed; runtime confirmation pending.
 - Real account list: existing Firestore owner-UID query retained and now shown without falling back to mock layout values; runtime data verification pending.
 - T10 remains IN PROGRESS.
+
+
+### 2026-11-29 – Session 22: Bind Customer and Officer screens to Firestore data
+
+**Owner request**
+- Replace the repeated XML/Java sample values shown to different signed-in users with data from the configured Firestore project.
+- Keep existing navigation and presentation; do not add client-side writes to financial records, KYC decisions, audit events or rate policy.
+
+**Firebase/schema verification**
+- Confirmed the Android Firebase config and seed default both target project `ebank-final`.
+- Source schema uses root collections: `users/{uid}`, `accounts/{accountId}`, `transactions/{txId}`, `kyc/{uid}`, `rates/{rateId}`, `orders/{orderId}`, `service_catalog/{serviceId}`, `branches/{branchId}`, and `audit_logs/{logId}`.
+- Customer-scoped account/transaction/order queries use the Firebase Auth UID and the corresponding `ownerUid` field.
+- Officer-wide reads depend on the existing officer-only Firestore Rules. No Rules, seed data, Firebase project, or deployed backend was changed.
+
+**Repository changes**
+- Added `repository/BankDataRepository.java` with read-only mappings for user/KYC profiles, officer customer lists joined with root accounts and KYC status, active rates, active service catalog, active branches, pending order counts, recent audit logs, and Officer dashboard aggregates.
+- Extended `AccountRepository.java` with latest transactions across the current customer's own accounts and derives elapsed saving months from the Firestore `startDate`.
+- Existing account mapping continues to read checking, saving and mortgage account fields from root `accounts`; account/ledger mutations remain rejected until a trusted backend contract is available.
+
+**Customer screens connected**
+- Home: signed-in user's name and eKYC state, own CHECKING/SAVING/MORTGAGE cards, account count, balance summary, and latest three transactions.
+- Accounts: existing owner-UID query retained; XML sample cards and summary values are hidden until Firestore results arrive.
+- Checking detail: account/ledger fields remain sourced from Firestore; owner display name now reads `users/{uid}.fullName`; unsupported branch, limit and linked-card fields no longer get fabricated fallbacks.
+- Saving detail: uses actual Firestore principal, rate, term, start date and maturity date; elapsed months are derived from start date. Unsupported payout/renewal/beneficiary fields now state that Firestore has no value rather than showing sample values.
+- Profile: binds full name, email, phone, address, account creation month and KYC status from the current UID. Tier, CCCD, date of birth, Smart OTP and biometric state are marked unavailable because the current seed/schema does not store them.
+- Utilities: service labels and active catalog entries read from `service_catalog`; pending bill count is derived from the signed-in user's `orders`. Static promotional sample banner is hidden.
+- Branches: reads the active branch list/details from `branches`; sample map pins, distances and current-location claims are hidden because the placeholder map artwork is not a geospatial map and no user-location data is available.
+
+**Officer screens connected**
+- Overview: officer profile reads from `users/{uid}`; total customer count, pending KYC count, current-month new account count, highest available term/rate and pending KYC queue are aggregated from Firestore.
+- Customers: lists `users` with role CUSTOMER, joined to their account count/checking number and KYC state; search and filter counts now use the loaded records.
+- Interest rates: table reads active `rates` documents using `termMonths`, `annualRateBps` and `effectiveFrom`; sample trend/product labels are replaced. Rate-edit form is hidden because no privileged backend endpoint exists.
+- Profile/shift: officer identity and address read from the signed-in user profile; shift and performance metrics with no schema source are not shown as known values. Recent audit cards read from `audit_logs`.
+- eKYC review: loads the selected customer UID and `kyc/{uid}`; image/OCR/CCCD/AI fields not present in the schema display unavailable states. Approve/reject remain blocked pending trusted backend/audit support.
+
+**Data-integrity and security notes**
+- No Firebase data was written, reseeded, or migrated by this session.
+- No direct Android writes were added for balances, ledger transactions, KYC approvals/rejections, audit logs, or interest rates.
+- Screens re-fetch from Firestore when opened/resumed. These are lifecycle-triggered reads, not continuous snapshot listeners while a screen stays open.
+- Data fields absent from the current seed/schema are labelled unavailable rather than filled with layout samples.
+- Mortgage schedule / 120-period / fortnightly scope remains deferred as previously requested. This session does not validate that separate schedule feature.
+
+**Files changed**
+- Added: `app/src/main/java/com/example/ck_mobile/repository/BankDataRepository.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/repository/AccountRepository.java`
+- Customer Activity: `CustomerMainActivity.java`, `CustomerAccountsActivity.java`, `CheckingDetailActivity.java`, `SavingDetailActivity.java`, `CustomerProfileActivity.java`, `CustomerUtilitiesActivity.java`, `CustomerBranchMapActivity.java`
+- Officer Activity: `OfficerMainActivity.java`, `OfficerCustomerManagementActivity.java`, `OfficerInterestRateActivity.java`, `OfficerProfileActivity.java`, `OfficerEkycReviewActivity.java`
+- Layouts: `activity_home_customer.xml`, `fragment_customer_accounts.xml`, `activity_checking_detail.xml`, `activity_account_detail.xml`, `activity_customer_profile.xml`, `activity_utilities_hub.xml`, `activity_branch_map.xml`, `activity_officer_dashboard.xml`, `activity_customer_management.xml`, `activity_interest_rate_management.xml`, `activity_audit_log_profile.xml`, `activity_customer_transactions_ekyc.xml`
+- Updated this progress/handoff document.
+
+**Source-level verification completed**
+- Re-fetched changed Activities/layouts from `feature/tv1-phase-1`.
+- Cross-checked all `R.id` references in the Customer activities against their selected XML layouts: no missing IDs found.
+- Cross-checked Officer Profile and Officer eKYC review Activity IDs against their layouts: no missing IDs found.
+- Confirmed the new dynamic queue, customer list and audit-list container IDs are inside their corresponding XML opening tags.
+- Confirmed the app Firebase project id matches the seed project's default id.
+- **Gradle build, unit tests and emulator/Firestore runtime behavior have NOT been run/verified after this large data-binding change.** Previous successful build/test output predates Session 22 and does not verify this session.
+
+**Required owner validation**
+1. Pull `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. Run `./gradlew :app:testDebugUnitTest`.
+4. Test with at least two different Customer accounts and verify each sees only their own profile, account numbers, balances and transaction descriptions.
+5. Sign in as an Officer and verify customer records, KYC state, active rates, pending order count and audit records match Firestore.
+6. If build fails, send the first complete compiler error block. If a screen opens with missing data, send the relevant Firebase UID role (Customer/Officer), error Toast/Logcat and a redacted example document field list; do not share passwords or service-account keys.
+
+**Status**
+- Customer/Officer navigation remains in place.
+- Firestore source bindings implemented for the screens described above.
+- Runtime sync, Rules behavior under the actual Firebase accounts, Gradle build and unit tests remain pending owner validation.
+- T10 remains **IN PROGRESS** until the owner reports successful build, tests and emulator checks.
