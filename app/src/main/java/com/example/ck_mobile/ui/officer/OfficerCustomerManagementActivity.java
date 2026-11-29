@@ -44,6 +44,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         tvTotalCount = findViewById(R.id.tv_customer_count_total);
         searchInput = findViewById(R.id.search_input);
         if (resultsContainer != null) resultsContainer.removeAllViews();
+        if (tvTotalCount != null) tvTotalCount.setText("Đang tải...");
 
         OfficerNavigation.bind(this);
         if (searchInput != null) {
@@ -62,7 +63,6 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         View scan = findViewById(R.id.btn_scan_cccd);
         if (scan != null) scan.setOnClickListener(v ->
                 AuthSessionHelper.showDevelopingToast(this));
-        loadCustomers();
     }
 
     @Override
