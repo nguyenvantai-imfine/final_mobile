@@ -72,6 +72,18 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         setText(tvBiometricStatus, "Chưa có trạng thái sinh trắc học trên Firestore");
         CustomerNavigation.bind(this);
 
+        View editProfile = findViewById(R.id.btn_edit_personal_info);
+        if (editProfile != null) {
+            editProfile.setOnClickListener(v ->
+                    startActivity(new Intent(CustomerProfileActivity.this, EditProfileActivity.class)));
+        }
+
+        View changePassword = findViewById(R.id.btn_change_password);
+        if (changePassword != null) {
+            changePassword.setOnClickListener(v ->
+                    startActivity(new Intent(CustomerProfileActivity.this, ChangePasswordActivity.class)));
+        }
+
         View logout = findViewById(R.id.btn_logout);
         if (logout != null) {
             logout.setOnClickListener(v -> {
