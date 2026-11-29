@@ -128,7 +128,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:paintFlags="strikeThrough"
+                    android:background="@drawable/bg_text_strikethrough"
                     android:text="@string/tx_result_failure_amount"
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="18sp" />
