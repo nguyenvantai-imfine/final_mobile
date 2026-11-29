@@ -69,6 +69,17 @@
             android:exported="false" />
 
 
+
+        <!-- Customer navigation tabs (all remain protected by CUSTOMER role guard). -->
+        <activity android:name=".ui.customer.CustomerUtilitiesActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerBranchMapActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerProfileActivity" android:exported="false" />
+
+        <!-- Officer navigation tabs and the eKYC review entry point (OFFICER role guard). -->
+        <activity android:name=".ui.officer.OfficerCustomerManagementActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />
     </application>
 
 </manifest>
