@@ -335,6 +335,12 @@ public class CustomerMainActivity extends BaseSecureActivity {
         if (avatar != null) avatar.setOnClickListener(v ->
                 startActivity(new Intent(this, CustomerProfileActivity.class)));
 
+        View btnAllTransactions = findViewById(R.id.btn_all_transactions);
+        if (btnAllTransactions != null) {
+            btnAllTransactions.setOnClickListener(v ->
+                    startActivity(new Intent(this, TransactionHistoryActivity.class)));
+        }
+
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
                 R.id.btn_quick_deposit_withdraw, R.id.btn_quick_transfer,

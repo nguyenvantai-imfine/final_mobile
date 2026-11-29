@@ -59,6 +59,10 @@
             android:name=".ui.customer.CheckingDetailActivity"
             android:exported="false" />
         <activity
+            android:name=".ui.customer.TransactionHistoryActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.customer.SavingDetailActivity"
             android:exported="false" />
         <activity

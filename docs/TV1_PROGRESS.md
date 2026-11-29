@@ -2089,3 +2089,51 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 
 **Fix commit**
 - 410c4794355ed73f44ff532fc752ae1a85c91247 – fixes nested Firestore callback syntax in BankDataRepository.getCustomers().
+
+
+### 2026-11-29 – Session 24: Implement Customer transaction history from Firestore
+
+**Owner checklist**
+- Customer A/B separation, account details, profile/eKYC, utilities/orders, branches, Officer screens, Rules and empty/error/reload states were marked complete by the owner.
+- Transaction history was the remaining unchecked Customer data screen.
+
+**Source findings**
+- The branch already contained `AccountRepository.getRecentTransactions(uid, limit, callback)`, which queries root `transactions` with `ownerUid == uid`, maps the ledger rows, and sorts newest first.
+- The checking-account detail screen already reads transactions filtered by both the authenticated UID and selected account ID.
+- `activity_transaction_history.xml` was present but contained only static design-time transaction examples; no corresponding Activity was registered in the manifest.
+- The Customer Home “all transactions” control was still attached to a development placeholder listener.
+- The seed schema stores ledger fields including `ownerUid`, `accountId`, `type`, `credit`, `amount`, `description`, `status` and `createdAt`. Firestore Rules allow a Customer to read transaction documents only when `resource.data.ownerUid == request.auth.uid`; clients cannot write the ledger.
+
+**Implementation**
+- Added `TransactionHistoryActivity.java`, guarded by the existing CUSTOMER role gate.
+- Replaced sample-only history content with a Firestore-backed screen:
+  - all of the signed-in Customer's own accounts or one selected owned account;
+  - all available months or a month derived from real transaction timestamps;
+  - filters for all, incoming money, transfers, bills/payments and top-ups;
+  - keyword search across description, date, transaction ID, account ID/number and amount;
+  - incoming/outgoing totals and counts based on successful/completed ledger entries;
+  - date-grouped transaction rows with actual amount, timestamp and status;
+  - a details dialog showing only fields stored in the ledger model;
+  - explicit loading, empty, retry and error states.
+- Reused the UID-scoped read-only repository query. No new Firestore permissions, data writes, seed changes or financial operations were introduced.
+- Removed the unsupported “instant live update” claim and AI spending insight sample text; the screen states that it reads Firestore when opened.
+- Registered the Activity in AndroidManifest and wired the Customer Home “all transactions” action to open it.
+- Added a dedicated dynamic transaction row layout.
+
+**Source-level verification**
+- Re-fetched the edited files after commit and checked that the Customer Home action points to the registered Activity, the Activity is Customer-role guarded, and the read path calls the UID-scoped transaction repository method.
+- This is source-level verification only. The local Android Gradle build, unit tests, live Firestore query and emulator behavior must still be verified by the owner.
+- No financial balance, ledger, account, eKYC, audit log or interest-rate writes were added.
+
+**Required owner validation**
+1. Pull `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. Run `./gradlew :app:testDebugUnitTest`.
+4. Sign in as Customer A and open Home → “Tất cả giao dịch”; compare displayed rows and totals with A's `transactions` documents.
+5. Change account and month filters, then test search and category filters.
+6. Sign in as Customer B and verify no transaction belonging to A appears.
+7. Test an account/month/filter with no matching records and test offline/error/retry behavior.
+
+**Status**
+- Transaction history source integration: implemented; awaiting local build and emulator/Firestore verification.
+- T10 remains **IN PROGRESS** until source build/tests and runtime checks pass.
