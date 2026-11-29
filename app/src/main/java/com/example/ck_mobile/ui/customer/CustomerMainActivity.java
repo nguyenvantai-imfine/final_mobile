@@ -113,6 +113,8 @@ public class CustomerMainActivity extends BaseSecureActivity {
     }
 
     private void bindCustomerActions() {
+        CustomerNavigation.bind(this);
+
         View btnToggleBalance = findViewById(R.id.btn_toggle_balance);
         if (btnToggleBalance != null && tvTotalBalance != null) {
             final String initialBalanceText = tvTotalBalance.getText().toString();
@@ -123,15 +125,16 @@ public class CustomerMainActivity extends BaseSecureActivity {
         }
 
         View btnManageAccounts = findViewById(R.id.btn_manage_accounts);
-        if (btnManageAccounts != null) {
-            btnManageAccounts.setOnClickListener(v ->
-                    startActivity(new Intent(this, CustomerAccountsActivity.class)));
-        }
+        View btnAllAccounts = findViewById(R.id.btn_all_accounts);
+        View.OnClickListener openAccounts = v ->
+                startActivity(new Intent(this, CustomerAccountsActivity.class));
+        if (btnManageAccounts != null) btnManageAccounts.setOnClickListener(openAccounts);
+        if (btnAllAccounts != null) btnAllAccounts.setOnClickListener(openAccounts);
 
-        View navAccounts = findViewById(R.id.nav_cust_accounts);
-        if (navAccounts != null) {
-            navAccounts.setOnClickListener(v ->
-                    startActivity(new Intent(this, CustomerAccountsActivity.class)));
+        View avatar = findViewById(R.id.card_top_avatar);
+        if (avatar != null) {
+            avatar.setOnClickListener(v ->
+                    startActivity(new Intent(this, CustomerProfileActivity.class)));
         }
 
         View cardChecking = findViewById(R.id.card_acc_checking);
@@ -153,14 +156,11 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
         int[] developingIds = {
                 R.id.btn_top_notifications,
-                R.id.card_top_avatar,
                 R.id.btn_hero_search,
-                R.id.btn_top_notifications,
                 R.id.btn_quick_deposit_withdraw,
                 R.id.btn_quick_transfer,
                 R.id.btn_quick_pay_bill,
                 R.id.btn_quick_scan_qr,
-                R.id.nav_cust_utilities,
                 R.id.btn_all_transactions,
                 R.id.util_electricity,
                 R.id.util_water,
@@ -173,17 +173,12 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 R.id.tx_item_1,
                 R.id.tx_item_2,
                 R.id.tx_item_3,
-                R.id.nav_cust_utilities,
-                R.id.btn_chatbot_fab,
-                R.id.nav_cust_profile
+                R.id.btn_chatbot_fab
         };
-
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         for (int id : developingIds) {
             View target = findViewById(id);
-            if (target != null) {
-                target.setOnClickListener(devListener);
-            }
+            if (target != null) target.setOnClickListener(devListener);
         }
     }
 }
