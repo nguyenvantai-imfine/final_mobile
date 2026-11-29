@@ -576,7 +576,7 @@
                             app:chipCornerRadius="16dp"
                             app:chipStrokeColor="@color/tdt_outline_variant"
                             app:chipStrokeWidth="1dp"
-                            app:chipTextColor="@color/tdt_brand_primary" />
+                            android:textColor="@color/tdt_brand_primary" />
 
                         <com.google.android.material.chip.Chip
                             android:layout_width="wrap_content"
@@ -587,7 +587,7 @@
                             app:chipCornerRadius="16dp"
                             app:chipStrokeColor="@color/tdt_outline_variant"
                             app:chipStrokeWidth="1dp"
-                            app:chipTextColor="@color/tdt_brand_primary" />
+                            android:textColor="@color/tdt_brand_primary" />
 
                         <com.google.android.material.chip.Chip
                             android:layout_width="wrap_content"
@@ -597,7 +597,7 @@
                             app:chipCornerRadius="16dp"
                             app:chipStrokeColor="@color/tdt_outline_variant"
                             app:chipStrokeWidth="1dp"
-                            app:chipTextColor="@color/tdt_brand_primary" />
+                            android:textColor="@color/tdt_brand_primary" />
                     </LinearLayout>
                 </HorizontalScrollView>
             </LinearLayout>
