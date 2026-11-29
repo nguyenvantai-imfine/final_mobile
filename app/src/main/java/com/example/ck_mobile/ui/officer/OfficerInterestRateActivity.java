@@ -21,6 +21,7 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
     private BankDataRepository repository;
     private final Map<Integer, TextView> termViews = new HashMap<>();
     private final Map<Integer, TextView> rateViews = new HashMap<>();
+    private final Map<Integer, TextView> statusViews = new HashMap<>();
 
     @Override
     protected String getRequiredRole() {
@@ -41,12 +42,23 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
         rateViews.put(3, findViewById(R.id.tv_rate_value_3));
         rateViews.put(6, findViewById(R.id.tv_rate_value_6));
         rateViews.put(12, findViewById(R.id.tv_rate_value_12));
+        statusViews.put(1, findViewById(R.id.tv_rate_status_1));
+        statusViews.put(3, findViewById(R.id.tv_rate_status_3));
+        statusViews.put(6, findViewById(R.id.tv_rate_status_6));
+        statusViews.put(12, findViewById(R.id.tv_rate_status_12));
+        TextView dataSource = findViewById(R.id.tv_rate_data_source);
+        if (dataSource != null) dataSource.setText("Biểu lãi suất hiện hành lấy từ Firestore");
+        View editForm = findViewById(R.id.card_rate_edit_form);
+        if (editForm != null) editForm.setVisibility(View.GONE);
 
         for (TextView view : termViews.values()) {
             if (view != null) view.setText("Đang tải...");
         }
         for (TextView view : rateViews.values()) {
             if (view != null) view.setText("—");
+        }
+        for (TextView view : statusViews.values()) {
+            if (view != null) view.setText("Đang tải...");
         }
         OfficerNavigation.bind(this);
 
@@ -84,10 +96,14 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
                     if (matched == null) {
                         if (termView != null) termView.setText(term + " tháng • Chưa cấu hình");
                         if (rateView != null) rateView.setText("—");
+                        TextView statusView = statusViews.get(term);
+                        if (statusView != null) statusView.setText("Chưa cấu hình");
                     } else {
                         if (termView != null) termView.setText(term + " tháng");
                         if (rateView != null) rateView.setText(
                                 String.format(Locale.US, "%.2f%%", matched.annualRatePercent));
+                        TextView statusView = statusViews.get(term);
+                        if (statusView != null) statusView.setText("Đang áp dụng");
                     }
                 }
             }
