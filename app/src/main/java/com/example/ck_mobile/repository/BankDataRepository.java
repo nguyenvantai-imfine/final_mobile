@@ -35,6 +35,11 @@ public class BankDataRepository {
         void onError(String message);
     }
 
+    public interface CatalogCallback<T> {
+        void onSuccess(List<T> items);
+        void onError(String message);
+    }
+
     public interface DashboardCallback {
         void onSuccess(OfficerDashboardData data);
         void onError(String message);
@@ -59,6 +64,25 @@ public class BankDataRepository {
         public double annualRatePercent;
         public boolean active;
         public String effectiveFrom;
+    }
+
+    public static class ServiceRecord {
+        public String id;
+        public String category;
+        public String providerCode;
+        public String providerName;
+        public String title;
+        public int displayOrder;
+    }
+
+    public static class BranchRecord {
+        public String id;
+        public String name;
+        public String address;
+        public String phone;
+        public String openHours;
+        public double latitude;
+        public double longitude;
     }
 
     public static class OfficerDashboardData {
@@ -172,6 +196,52 @@ public class BankDataRepository {
                 })
                 .addOnFailureListener(error ->
                         callback.onError("Không thể tải biểu lãi suất: " + message(error)));
+    }
+
+    public void getActiveServices(CatalogCallback<ServiceRecord> callback) {
+        db.collection("service_catalog").whereEqualTo("active", true).get()
+                .addOnSuccessListener(snapshot -> {
+                    List<ServiceRecord> result = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        ServiceRecord item = new ServiceRecord();
+                        item.id = doc.getId();
+                        item.category = text(doc.getString("category"), "");
+                        item.providerCode = text(doc.getString("providerCode"), "");
+                        item.providerName = text(doc.getString("providerName"), "");
+                        item.title = text(doc.getString("title"), item.providerName);
+                        item.displayOrder = doc.getLong("displayOrder") == null
+                                ? 0 : doc.getLong("displayOrder").intValue();
+                        result.add(item);
+                    }
+                    Collections.sort(result, Comparator.comparingInt(item -> item.displayOrder));
+                    callback.onSuccess(result);
+                })
+                .addOnFailureListener(error ->
+                        callback.onError("Không thể tải danh mục tiện ích: " + message(error)));
+    }
+
+    public void getActiveBranches(CatalogCallback<BranchRecord> callback) {
+        db.collection("branches").whereEqualTo("active", true).get()
+                .addOnSuccessListener(snapshot -> {
+                    List<BranchRecord> result = new ArrayList<>();
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        BranchRecord item = new BranchRecord();
+                        item.id = doc.getId();
+                        item.name = text(doc.getString("name"), "Chi nhánh TDT Bank");
+                        item.address = text(doc.getString("address"), "Chưa cập nhật địa chỉ");
+                        item.phone = text(doc.getString("phone"), "Chưa cập nhật");
+                        item.openHours = text(doc.getString("openHours"), "Chưa cập nhật");
+                        Number lat = doc.get("lat") instanceof Number ? (Number) doc.get("lat") : null;
+                        Number lng = doc.get("lng") instanceof Number ? (Number) doc.get("lng") : null;
+                        item.latitude = lat == null ? 0 : lat.doubleValue();
+                        item.longitude = lng == null ? 0 : lng.doubleValue();
+                        result.add(item);
+                    }
+                    Collections.sort(result, Comparator.comparing(item -> item.name.toLowerCase(Locale.ROOT)));
+                    callback.onSuccess(result);
+                })
+                .addOnFailureListener(error ->
+                        callback.onError("Không thể tải danh sách chi nhánh: " + message(error)));
     }
 
     /** Aggregates dashboard KPIs from users, accounts, KYC and rates; never uses UI sample constants. */
