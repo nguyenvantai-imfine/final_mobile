@@ -194,3 +194,26 @@ Task IDs below are from the user's work plan. Statuses here must be updated base
 2. Read the complete `AccountRepository.java`, `BankAccount.java`, `AccountTransaction.java`, `MortgageInstallment.java`, `FinancialCalculator.java`, login/profile classes, and the seed code that creates account/transaction documents.
 3. Produce a root-schema field mapping table (Android model field → Firestore field → type → collection/document path).
 4. Only after the mapping is confirmed, implement the read-only AccountRepository migration on `feature/tv1-phase-1` and run an Android build/test.
+
+
+### 2026-11-29 – Session 1 (continued): cross-branch comparison
+
+**Branch comparison results**
+- Repository branch list currently includes `main`, `feature/tv1-phase-1`, `feature/firebase-phase-2`, `tai`, `duc`, `huy`, and `layout`.
+- `feature/firebase-phase-2` is diverged from TV1. Its compared changes are Firebase configuration, Firestore/Storage rules, indexes, seed utility, workflow, and handoff documentation. This is a focused Firebase setup change; it should be reviewed/ported selectively, not merged wholesale.
+- `huy` is diverged and contains a large set of additional app features: chat, KYC screens/repositories, service orders, rates, transaction history, officer customer/KYC workflows, and several ViewModels/tests. The comparison does not establish that these changes are already integrated into TV1.
+- `duc` is diverged and contains an older/different UI feature set (deposit/withdraw, transfer, nearby branches, utilities, profile) plus different model/repository classes. Avoid wholesale merge because package-level architecture and models differ.
+- `tai`, `main`, and `layout` compare as ancestors/behind relative to the current TV1 head in the compare response; no unique file patch was returned for those comparisons.
+- No branch merge, cherry-pick, or source-code mutation was performed.
+
+**Integration decisions**
+- Firebase Phase 2 handoff and rules support root-level schema. Keep that as the chosen schema.
+- `firebase-seed/README.md` documents the seed as Admin SDK demo-data setup only, not a runtime backend.
+- The compared Firebase branch changes do not include a Functions/server source directory in the changed-file list. Backend remains **unverified**, not confirmed absent.
+- The `huy` branch has useful feature implementations, but before porting any files inspect their dependencies, schema assumptions, rules compatibility, and overlap with TV1 files.
+
+**Next action refined**
+1. Inspect `huy` implementations for Account/Transaction/KYC/Service/Rate/ViewModel and identify candidates worth porting.
+2. Inspect full seed document construction to derive exact root-level fields for `users`, `accounts`, `transactions`, and `loan_installments`.
+3. Inspect all current TV1 model/calculator/repository classes and create a field mapping contract before modifying Java code.
+4. Verify whether any backend exists outside this repository (deployed Functions, Cloud Run, or teammate-managed API). Until verified, do not implement balance mutation in Android.
