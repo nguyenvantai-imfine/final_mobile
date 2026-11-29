@@ -36,38 +36,16 @@
             android:fillColor="#FFD9E5"
             android:fillAlpha="0.12"
             android:pathData="M62,70 L168,70 A12,12 0 0,1 180,82 L180,138 A12,12 0 0,1 168,150 L62,150 A12,12 0 0,1 50,138 L50,82 A12,12 0 0,1 62,70 Z" />
-        <rect
-            android:fillColor="#FFD9E5"
-            android:fillAlpha="0.8"
-            android:x="62"
-            android:y="84"
-            android:width="22"
-            android:height="16" />
+        <path android:fillColor="#FFD9E5" android:fillAlpha="0.8" android:pathData="M62,84 H84 V100 H62 Z" />
         <!-- Card Chip Detail -->
         <path
             android:strokeColor="#A50064"
             android:strokeWidth="0.8"
             android:strokeAlpha="0.5"
             android:pathData="M68,84 L68,100 M78,84 L78,100 M62,92 L84,92" />
-        <circle
-            android:fillColor="#FFFFFF"
-            android:fillAlpha="0.25"
-            android:cx="152"
-            android:cy="132"
-            android:r="10" />
-        <circle
-            android:fillColor="#FFD9E5"
-            android:fillAlpha="0.4"
-            android:cx="162"
-            android:cy="132"
-            android:r="10" />
-        <rect
-            android:fillColor="#FFFFFF"
-            android:fillAlpha="0.7"
-            android:x="62"
-            android:y="132"
-            android:width="48"
-            android:height="4" />
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.25" android:pathData="M142,132 A10,10 0 1,0 162,132 A10,10 0 1,0 142,132 Z" />
+        <path android:fillColor="#FFD9E5" android:fillAlpha="0.4" android:pathData="M152,132 A10,10 0 1,0 172,132 A10,10 0 1,0 152,132 Z" />
+        <path android:fillColor="#FFFFFF" android:fillAlpha="0.7" android:pathData="M62,132 H110 V136 H62 Z" />
     </group>
 
     <!-- Smartphone Base Device -->
@@ -80,12 +58,7 @@
         android:pathData="M115,61 L233,61 A21,21 0 0,1 254,82 L254,228 A21,21 0 0,1 233,249 L115,249 A21,21 0 0,1 94,228 L94,82 A21,21 0 0,1 115,61 Z" />
     
     <!-- Dynamic Island / Speaker Pill -->
-    <rect
-        android:fillColor="#E2E2E4"
-        android:x="150"
-        android:y="69"
-        android:width="48"
-        android:height="6" />
+    <path android:fillColor="#E2E2E4" android:pathData="M153,69 H195 A3,3 0 0,1 198,72 A3,3 0 0,1 195,75 H153 A3,3 0 0,1 150,72 A3,3 0 0,1 153,69 Z" />
 
     <!-- Contactless Signal Waves -->
     <path
@@ -126,22 +99,14 @@
         android:strokeLineJoin="round"
         android:pathData="M165,140 L183,140 M174,140 L174,158" />
     
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="174"
-        android:cy="133"
-        android:r="2.5" />
+    <path android:fillColor="#FFD9E5" android:pathData="M171.5,133 A2.5,2.5 0 1,0 176.5,133 A2.5,2.5 0 1,0 171.5,133 Z" />
 
     <!-- Transaction Confirmation Pill -->
     <path
         android:fillColor="#FFFFFF"
         android:pathData="M126,200 L222,200 A10,10 0 0,1 232,210 L232,224 A10,10 0 0,1 222,234 L126,234 A10,10 0 0,1 116,224 L116,210 A10,10 0 0,1 126,200 Z" />
     
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="143"
-        android:cy="217"
-        android:r="9" />
+    <path android:fillColor="#FFD9E5" android:pathData="M134,217 A9,9 0 1,0 152,217 A9,9 0 1,0 134,217 Z" />
     
     <path
         android:strokeColor="#A50064"
@@ -150,34 +115,14 @@
         android:strokeLineJoin="round"
         android:pathData="M139,217 L142,220 L147,215" />
     
-    <rect
-        android:fillColor="#1A1C1D"
-        android:x="158"
-        android:y="212"
-        android:width="50"
-        android:height="4" />
+    <path android:fillColor="#1A1C1D" android:pathData="M158,212 H208 V216 H158 Z" />
     
-    <rect
-        android:fillColor="#8A7079"
-        android:x="158"
-        android:y="219"
-        android:width="32"
-        android:height="3.5" />
+    <path android:fillColor="#8A7079" android:pathData="M158,219 H190 V222.5 H158 Z" />
 
     <!-- Digital Coin 1 -->
-    <circle
-        android:fillColor="#FE4EA9"
-        android:cx="92"
-        android:cy="180"
-        android:r="19" />
+    <path android:fillColor="#FE4EA9" android:pathData="M73,180 A19,19 0 1,0 111,180 A19,19 0 1,0 73,180 Z" />
     
-    <circle
-        android:strokeColor="#FFD9E5"
-        android:strokeWidth="1.5"
-        android:strokeAlpha="0.8"
-        android:cx="92"
-        android:cy="180"
-        android:r="15" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFD9E5" android:strokeWidth="1.5" android:strokeAlpha="0.8" android:pathData="M77,180 A15,15 0 1,0 107,180 A15,15 0 1,0 77,180 Z" />
     
     <!-- Star on Coin 1 -->
     <path
@@ -185,47 +130,25 @@
         android:pathData="M92,173 L93.8,177.2 L98,179 L93.8,180.8 L92,185 L90.2,180.8 L86,179 L90.2,177.2 Z" />
 
     <!-- Digital Coin 2 -->
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="242"
-        android:cy="112"
-        android:r="13" />
+    <path android:fillColor="#FFD9E5" android:pathData="M229,112 A13,13 0 1,0 255,112 A13,13 0 1,0 229,112 Z" />
     
-    <circle
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1"
-        android:strokeAlpha="0.6"
-        android:cx="242"
-        android:cy="112"
-        android:r="10" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="1" android:strokeAlpha="0.6" android:pathData="M232,112 A10,10 0 1,0 252,112 A10,10 0 1,0 232,112 Z" />
     
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="242"
-        android:cy="112"
-        android:r="4" />
+    <path android:fillColor="#FFD9E5" android:pathData="M238,112 A4,4 0 1,0 246,112 A4,4 0 1,0 238,112 Z" />
 
     <!-- Sparkle 1 -->
     <path
         android:fillColor="#FE4EA9"
         android:pathData="M78,88 C78,93 74,97 69,97 C74,97 78,101 78,106 C78,101 82,97 87,97 C82,97 78,93 78,88 Z" />
     
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="69"
-        android:cy="80"
-        android:r="2" />
+    <path android:fillColor="#FFD9E5" android:pathData="M67,80 A2,2 0 1,0 71,80 A2,2 0 1,0 67,80 Z" />
 
     <!-- Sparkle 2 -->
     <path
         android:fillColor="#A50064"
         android:pathData="M254,178 C254,182 251,185 247,185 C251,185 254,188 254,192 C254,188 257,185 261,185 C257,185 254,182 254,178 Z" />
     
-    <circle
-        android:fillColor="#FE4EA9"
-        android:cx="266"
-        android:cy="196"
-        android:r="2.5" />
+    <path android:fillColor="#FE4EA9" android:pathData="M263.5,196 A2.5,2.5 0 1,0 268.5,196 A2.5,2.5 0 1,0 263.5,196 Z" />
 
     <!-- Sparkle 3 -->
     <path
@@ -233,16 +156,8 @@
         android:pathData="M112,238 C112,241 110,243 107,243 C110,243 112,245 112,248 C112,245 114,243 117,243 C114,243 112,241 112,238 Z" />
 
     <!-- Floating Soft Orbs -->
-    <circle
-        android:fillColor="#FFD9E5"
-        android:cx="216"
-        android:cy="68"
-        android:r="4" />
+    <path android:fillColor="#FFD9E5" android:pathData="M212,68 A4,4 0 1,0 220,68 A4,4 0 1,0 212,68 Z" />
     
-    <circle
-        android:fillColor="#FFB0CF"
-        android:cx="106"
-        android:cy="136"
-        android:r="3" />
+    <path android:fillColor="#FFB0CF" android:pathData="M103,136 A3,3 0 1,0 109,136 A3,3 0 1,0 103,136 Z" />
 
 </vector>
