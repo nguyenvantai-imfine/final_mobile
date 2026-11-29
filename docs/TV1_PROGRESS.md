@@ -2819,3 +2819,33 @@ Record the exact command output and fix any failure before device acceptance. Af
 
 **Stop condition**
 - Stop after this source migration and documentation update. Wait for the Owner / IDE Agent to run the listed checks and report exact results. Do not deploy or begin T13.
+
+
+### 2026-11-30 — Session 40: Fix Firestore Rules Emulator config path rejection
+
+**Owner-provided test output**
+- Owner ran `npm test` from `firestore-tests` using isolated project ID `demo-tdt-bank`.
+- Firebase CLI began starting the Firestore Emulator, then exited with `Error: ../firestore.rules is outside of project directory`.
+- `FIRESTORE_TEST_EXIT_CODE=1`; Node's test runner did not start, so this is a test-harness configuration failure, not a Rules test failure and not a PASS/FAIL result for any case.
+
+**Root cause verified in source**
+- `firestore-tests/firebase.json` configured `firestore.rules = ../firestore.rules` and `firestore.indexes = ../firestore.indexes.json`.
+- Firebase CLI confines configured project files to the nested `firestore-tests` project directory and rejects those parent-directory paths.
+- `firestore-tests/firestore.rules.test.js` already reads the root Rules file using a path relative to its own module directory, then passes the Rules text to `initializeTestEnvironment({ firestore: { rules } })`. The nested CLI config therefore does not need to reference the root Rules or index files.
+
+**Correction committed**
+- Removed the top-level `firestore` rules/indexes path block from `firestore-tests/firebase.json`.
+- Kept the dedicated Firestore Emulator host, port, disabled UI and single-project mode.
+- Updated `firestore-tests/README.md` to explain that the Node test file loads the root Rules directly and why parent-directory paths must not be placed in the nested Firebase CLI config.
+- No changes to `firestore.rules`, test assertions, production Firebase config, `.firebaserc`, live Firebase, billing or Cloud Functions.
+
+**Validation boundary**
+- The test suite has **NOT YET BEEN RERUN** after this configuration correction.
+- No Rules test result is available. The reported exit code 1 applies only to the previous invalid config.
+- No production deployment or data mutation was performed.
+
+**Next exact owner action**
+1. Pull `feature/tv1-phase-1`.
+2. From `firestore-tests`, run `npm test` and then `echo "FIRESTORE_TEST_EXIT_CODE=$?"`.
+3. Share the complete Emulator startup log, test summary and exit code. Only a completed run with all tests passing and exit code 0 can be recorded as PASS.
+4. Keep T12 open pending Emulator validation, Android/device acceptance and the Owner's decision on deferred phone editing. Do not start T13 or deploy Rules yet.
