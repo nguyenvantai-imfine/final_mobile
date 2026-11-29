@@ -377,3 +377,52 @@ Sau khi Project Owner chấp thuận roadmap, thứ tự bắt đầu:
 6. Tiếp tục architecture/data alignment và UI/flow integration theo dependency.
 
 **Current next action:** Project Owner review/approve roadmap. Sau khi được duyệt, Coordinator chỉ bắt đầu task P0-02/P0-03 theo chỉ đạo và báo hoàn thành từng task để Owner cập nhật bảng kế hoạch.
+
+
+---
+
+## 9. Project Owner decisions — T01 to T07 scope and authoritative data model
+
+**Updated:** 2026-11-30  
+**Authority:** Explicit Project Owner instructions in the project conversation.
+
+### 9.1 Task scope decisions
+
+| Task | Owner decision | Coordinator handling |
+|---|---|---|
+| T01–T04 | COMPLETE | Treat as complete; do not reopen report-related deliverables. |
+| T05 | Flow design completed | Use the designed flows as approved functional input. Verify implementation during the relevant coding tasks. |
+| T06 | SKIPPED | Owner will distribute/install the app using an APK link. Do not build a QR distribution workflow unless explicitly requested later. |
+| T07 | ERD / Firestore schema definition | Use docs/ERD_TDT_BANK_COMPLETE.md as the authoritative schema reference. T07 is complete as a design/documentation deliverable; source migration remains separate follow-up work. |
+| T08 onward | Code/logic work only | Focus on implementation, data access, security, integration and tests. Ignore report-writing tasks in T01–T68. |
+
+The Owner's task-by-task workflow remains mandatory: complete one task, report its ID and evidence, stop, and wait for the Owner to update the plan and authorize the next task.
+
+### 9.2 Authoritative Firestore schema
+
+- **Required reference:** docs/ERD_TDT_BANK_COMPLETE.md.
+- It contains the Owner-supplied complete Mermaid ERD, the 16-collection inventory, document paths, field contracts, enum values, relationship semantics, security boundaries and source-alignment findings.
+- Treat this ERD as authoritative for every subsequent IDE Agent and coding task.
+- Do not invent or add a separate bills collection. Bill-payment information is stored in orders with type=BILL and the bill-specific fields defined by the ERD.
+- Keep accounts and transactions at root-level collection paths. The users/{uid}/chat_messages/{messageId} subcollection is the chat path defined by the ERD.
+- Passwords remain in Firebase Authentication; LOGIN_LOOKUP stores aliases and canonical UID/email only.
+- Persist VND values as integer amounts; TRANSACTIONS uses positive amount + credit direction; rates use annualRateBps.
+- OTP verifier documents are trusted-backend-only. No client reads/writes to OTP secrets.
+
+### 9.3 Known implementation alignment work — do not silently redefine the ERD
+
+Source inspection on 2026-11-30 found root-level collection reads in AccountRepository and BankDataRepository, but also found legacy/UI contract mismatches:
+
+1. FirestoreTestDataSeeder.java writes nested users/{uid}/accounts and nested account transactions, and its banks document shape differs from the Owner ERD. It must not be used as a canonical seeder until a dedicated code task replaces or isolates it.
+2. UserProfile.java has legacy fields and does not yet represent the full USERS contract.
+3. BankAccount.java is a UI model with fields such as userId/accountType/accountNumber and double-valued balance; map it to canonical ownerUid/type/number and integer VND fields at repository boundaries.
+4. AccountTransaction.java is a presentation model with signed double amount; the canonical ledger uses positive integer amount and credit, together with balanceBefore/balanceAfter.
+5. MortgageInstallment.java contains presentation-only/legacy fields and a DUE status; canonical LOAN_INSTALLMENTS uses installmentNumber and UPCOMING/PAID/OVERDUE.
+6. firebase-seed/seed.js contains the demo-only isDemo extension used by the current pre-auth lookup security condition. Keep this clearly documented as an implementation extension, not a canonical business field.
+7. Rules/index/query and seed compatibility still require source-level audit and Emulator validation; the prior Rules test attempt did not execute because of the local JDK prerequisite.
+
+Do not combine all these migrations into T07. Assign each code change to its proper later task, preserve compatibility through explicit adapters, and add tests. No live Firebase deployment or mutation is authorized by this section.
+
+### 9.4 Next-task stop condition
+
+T07 has been documented and the Owner-supplied ERD is recorded. The Coordinator must now stop and wait for the Owner to mark T07 and authorize T08. Do not start T08 or another task automatically.
