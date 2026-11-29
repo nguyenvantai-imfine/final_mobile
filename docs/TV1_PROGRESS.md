@@ -1218,6 +1218,55 @@ Do not silently resolve these blockers. Record any agreed decision in the Work L
 
 ---
 
+
+### 2026-11-29 – Session 9: Migrate AccountRepository to read-only root Firestore collections
+
+**Starting point**
+- Branch: `feature/tv1-phase-1`.
+- Starting commit: latest handoff state `4c29f1b5bb7eda6c725f52055a3f55f4228227c0`.
+- User confirmed local `./gradlew :app:processDebugResources` and `./gradlew :app:assembleDebug` both completed successfully and the app now launches on the emulator.
+
+**Source/schema audit**
+- Read `AccountRepository.java`, `BankAccount.java`, `AccountTransaction.java`, `MortgageInstallment.java`, `MortgageScheduleActivity.java`, both mortgage adapters, `firebase-seed/seed.js`, `firestore.rules`, and `firestore.indexes.json`.
+- Confirmed Rules permit customer reads of root `accounts` and `transactions` only when `ownerUid == request.auth.uid`; client writes to both collections are denied.
+- Confirmed seed account fields include `ownerUid`, `type`, `number`, `balance`, `availableBalance`, `holdAmount`, `outstandingPrincipal`, `loanAmount`, `rateId`, `termMonths`, `annualRateBps`, `termYears`, `startDate`, and `maturityDate`.
+- Confirmed transaction fields include `ownerUid`, `accountId`, `type`, `credit`, `amount`, `description`, `status`, and Firestore Timestamp `createdAt`.
+- Confirmed saving interest rate documents use `annualRateBps`; saving accounts refer to them through `rateId`.
+- Confirmed loan installment documents use `accountId`, `ownerUid`, `installmentNumber`, `dueDate`, `principalAmount`, `interestAmount`, `totalDue`, `amountPaid`, `status`, `transactionId`, and `paidAt`.
+- Existing Android presentation models do not directly match these persisted field names. Explicit mapping is required.
+
+**Changes made**
+- Replaced nested `users/{uid}/accounts` account reads with root `accounts` query constrained by `ownerUid`.
+- Replaced nested account transaction reads with root `transactions` query constrained by both `ownerUid` and `accountId`, ordered by `createdAt DESC`. This matches the composite index already declared in `firestore.indexes.json`.
+- Added explicit snapshot-to-`BankAccount` mapping for persisted names and values. Checking available balance maps from `availableBalance`, ledger balance to `actualBalance`, and holds from `holdAmount`; mortgage debt maps from `outstandingPrincipal`; saving rates are resolved from active `rates` documents by `rateId`.
+- Added explicit transaction mapping: `credit` determines signed UI amount, `description` becomes title, and `createdAt` is converted to timestamp/date/group labels.
+- Removed automatic client-side sample account seeding.
+- Removed client-side Firestore writes for account preference changes, saving top-ups and mortgage payments. Existing callback signatures are retained, but actions now return a clear backend-required error instead of attempting writes that Rules reject or changing financial balances from the client.
+- No layout, Activity navigation, Firestore Rules, live Firebase data or seed data was changed.
+
+**Commit**
+- AccountRepository migration: `dd395517d39a74e2dbbf0154aea10761b01b4e52`.
+
+**Source-level verification**
+- Re-fetched the committed repository file.
+- Verified root `accounts` and `transactions` collections are used.
+- Verified nested `users/{uid}/accounts` paths, `WriteBatch`, `seedInitialAccounts` and client `.commit()` writes are absent from AccountRepository.
+- Verified all five financial/preference mutation methods now fail safely through the backend-required callback.
+- Android Gradle build and emulator test have **not yet been run after this repository change**. The previous successful build was for commit `4c29f1b`, before this migration.
+
+**Known limitations / follow-up**
+- Live Firestore documents were not inspected; mapping is based on checked-in Rules, indexes and seed schema. Owner/team must confirm the live project matches this contract.
+- Root `loan_installments` are not yet wired into `MortgageScheduleActivity`; it still generates a local amortization schedule. This must be replaced with read-only persisted installment loading before treating the schedule as live data.
+- Mortgage paid-installment count and next due date are not fields on the root account document; derive them from `loan_installments` in the next slice rather than inventing defaults.
+- Saving renewal, online payment toggle, top-up and mortgage payment UI actions now display a safe error until a trusted backend endpoint and request/response contract are available.
+- Backend deployment status remains UNKNOWN. Do not re-enable financial writes in the Android client.
+
+**Next exact actions**
+1. Pull this commit and run `./gradlew :app:assembleDebug`; report any compile errors.
+2. If the build passes, implement read-only `loan_installments` mapping and load persisted installments in `MortgageScheduleActivity`, preserving its current RecyclerView, filters and layout.
+3. Add focused mapping/query tests where the current Android test setup permits.
+4. Confirm the live Firebase project schema and deployed backend contract with the project owner/team before enabling any write action.
+
 ## 11. Change protocol for future agents
 
 Before modifying code:
