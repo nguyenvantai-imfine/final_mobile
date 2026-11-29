@@ -2191,3 +2191,11 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Session 25 review follow-up**
 - Corrected the restored countdown's initial label/progress value so it starts from the actual remaining seconds rather than briefly displaying a fresh 30-second bar.
 - Latest review commit: `65ba2acbfc285e51ea0c93b0c419cbbf711b9616`.
+
+
+**Owner-reported validation result – 2026-11-29**
+- Owner pulled through commit `c26b56d45b0b695777b9bdd2c86150bef5762f26`.
+- `./gradlew :app:assembleDebug`: **BUILD SUCCESSFUL** (38 actionable tasks; 9 executed, 29 up-to-date).
+- `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL** (25 actionable tasks; 4 executed, 21 up-to-date).
+- This confirms Android compilation and the local JUnit suite pass for the pulled source. It does not yet prove lockout behavior across Activity recreation/process restart on an Emulator.
+- Remaining validation: test four failed attempts across Activity recreation, fifth-attempt 30-second lock, process restart countdown restoration, expiry reset, and successful-login state reset.
