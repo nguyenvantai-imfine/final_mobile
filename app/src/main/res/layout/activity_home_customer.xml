@@ -433,6 +433,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                                    android:id="@+id/tv_home_account_count"
                             android:layout_width="20dp"
                             android:layout_height="20dp"
                             android:layout_marginStart="8dp"
@@ -536,6 +537,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_checking_number"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="1029 384 756"
@@ -557,6 +559,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                    android:id="@+id/tv_home_checking_balance"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_alignParentEnd="true"
@@ -631,6 +634,7 @@
                                         app:tint="@color/tdt_brand_primary" />
 
                                     <TextView
+                                    android:id="@+id/tv_home_saving_rate"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="4dp"
@@ -654,6 +658,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                    android:id="@+id/tv_home_saving_balance"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_alignParentEnd="true"
@@ -715,6 +720,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_mortgage_balance"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="420.000.000 đ"
@@ -736,6 +742,7 @@
                                         android:textSize="11sp" />
 
                                     <TextView
+                                    android:id="@+id/tv_home_mortgage_due"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_alignParentEnd="true"
@@ -1160,6 +1167,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_1_title"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Nguyen Van A"
@@ -1168,6 +1176,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_1_date"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -1185,6 +1194,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_1_amount"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="-500.000 đ"
@@ -1193,6 +1203,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_1_status"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -1243,6 +1254,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_2_title"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Cong ty TNHH Tech"
@@ -1251,6 +1263,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_2_date"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -1268,6 +1281,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_2_amount"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="+5.000.000 đ"
@@ -1276,6 +1290,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_2_status"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -1325,6 +1340,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_3_title"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Điện lực EVN"
@@ -1333,6 +1349,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_3_date"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -1350,6 +1367,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_3_amount"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="-845.000 đ"
@@ -1358,6 +1376,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_home_tx_3_status"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
