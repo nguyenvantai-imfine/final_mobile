@@ -40,6 +40,11 @@ public class BankDataRepository {
         void onError(String message);
     }
 
+    public interface CountCallback {
+        void onSuccess(int count);
+        void onError(String message);
+    }
+
     public interface AuditCallback {
         void onSuccess(List<AuditRecord> records);
         void onError(String message);
@@ -211,6 +216,29 @@ public class BankDataRepository {
                 })
                 .addOnFailureListener(error ->
                         callback.onError("Không thể tải biểu lãi suất: " + message(error)));
+    }
+
+    public void getPendingOrderCount(String uid, CountCallback callback) {
+        if (uid == null || uid.trim().isEmpty()) {
+            callback.onError("Không xác định được người dùng.");
+            return;
+        }
+        db.collection("orders").whereEqualTo("ownerUid", uid).get()
+                .addOnSuccessListener(snapshot -> {
+                    int count = 0;
+                    for (DocumentSnapshot doc : snapshot.getDocuments()) {
+                        String status = doc.getString("status");
+                        if ("PENDING".equalsIgnoreCase(status)
+                                || "UNPAID".equalsIgnoreCase(status)
+                                || "OVERDUE".equalsIgnoreCase(status)
+                                || "CREATED".equalsIgnoreCase(status)) {
+                            count++;
+                        }
+                    }
+                    callback.onSuccess(count);
+                })
+                .addOnFailureListener(error ->
+                        callback.onError("Không thể tải hóa đơn chờ thanh toán: " + message(error)));
     }
 
     public void getRecentAuditLogs(int limit, AuditCallback callback) {
