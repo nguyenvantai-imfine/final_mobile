@@ -1329,3 +1329,31 @@ After modifying code:
 1. Sync/pull `feature/tv1-phase-1`.
 2. Run `gradlew :app:processDebugResources` or `gradlew :app:assembleDebug`.
 3. If another AAPT2 error appears, provide the complete error output and fix the next source of truth rather than masking it with unrelated resources.
+
+
+### 2026-11-29 – Session 6: Fix remaining onboarding VectorDrawable resource errors
+
+**User constraint**
+- The user explicitly instructed not to modify any files in the `layout` directory. No files under `res/layout/` were opened or changed in this session.
+
+**Reported errors**
+- `ic_onboarding_hero.xml` used `rect` attributes (`x/y/width/height`) and `circle` attributes (`cx/cy/r`) that are not supported VectorDrawable elements/attributes.
+
+**Change made**
+- Modified only `app/src/main/res/drawable/ic_onboarding_hero.xml`.
+- Converted all `rect` and `circle` primitives into equivalent `path` elements with `pathData`, preserving their positions, dimensions, fills, alpha and stroke styling as closely as possible.
+- Kept the overall vector illustration structure, colors and paths intact.
+
+**Commit**
+- `f1464647f5f9c146f9f799d39b3489d71f08268f`.
+
+**Validation**
+- Source update committed through GitHub.
+- Confirmed the edited source no longer contains `<rect>`, `<circle>`, or the unsupported `android:x/y/cx/cy/r` attributes.
+- Android Gradle/AAPT2 resource processing was not run in this environment. A local `:app:processDebugResources` or `:app:assembleDebug` run is still required.
+
+**Next action**
+1. Sync `feature/tv1-phase-1`.
+2. Run `gradlew :app:processDebugResources`.
+3. If the resource stage passes, run `gradlew :app:assembleDebug`.
+4. Continue respecting the no-edit constraint for all files under `app/src/main/res/layout/`.
