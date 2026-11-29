@@ -3,12 +3,12 @@ package com.example.ck_mobile.ui.base;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.ui.auth.LogoutConfirmDialogFragment;
-import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.SessionManager;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -74,8 +74,10 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
             return;
         }
         isRedirecting = true;
-        SessionManager.getInstance(this).cancelTimer();
-        AuthSessionHelper.signOutAndGoLogin(this, message);
+        if (message != null && !message.trim().isEmpty()) {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+        }
+        SessionManager.getInstance(this).logoutAndRedirectToLogin(null);
         finish();
     }
 
