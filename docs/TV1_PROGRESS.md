@@ -2534,3 +2534,46 @@ Acceptance gap:
 
 **Stop condition**
 - Report T11 audit and wait for Owner decision/acceptance before changing implementation or starting T12.
+
+
+---
+
+## Session 35 — T11 owner acceptance and T12 implementation audit (2026-11-30)
+
+**T11 owner decision**
+- Owner explicitly accepted the existing CustomerMainActivity + custom LinearLayout bottom navigation architecture.
+- Mark T11 **COMPLETE — OWNER ACCEPTED CURRENT IMPLEMENTATION**. No Fragment/Material BottomNavigationView refactor is required.
+- The functional Home implementation and navigation findings from Session 34 remain the supporting source audit.
+
+**T12 — Customer profile view/edit and password change: source audit**
+Inspected:
+- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerProfileActivity.java`
+- `app/src/main/java/com/example/ck_mobile/repository/BankDataRepository.java`
+- `app/src/main/res/layout/activity_customer_profile.xml`
+- `app/src/main/res/layout/activity_edit_profile.xml`
+- `app/src/main/res/layout/activity_change_password.xml`
+- `app/src/main/AndroidManifest.xml`
+- `firestore.rules`
+
+Findings:
+1. Profile viewing exists: CustomerProfileActivity loads users/{uid} and kyc/{uid}, and renders fullName, email, phone, address, KYC status and createdAt.
+2. Edit-profile and change-password XML layouts exist as design artifacts, but there are no corresponding Customer EditProfileActivity / ChangePasswordActivity classes in the Customer package and neither screen is registered in AndroidManifest.
+3. The profile layout currently exposes displayed information and logout/camera controls; no functional edit-profile or change-password action is wired from CustomerProfileActivity.
+4. BankDataRepository is documented/read implemented as read-only for user profile data; it has no profile update method.
+5. Critical security constraint: firestore.rules explicitly denies all client create/update/delete operations on `users/{uid}`. Therefore a direct client-side Firestore update would fail under current Rules.
+6. Phone number is also a login identifier. Updating `users/{uid}.phone` alone is unsafe/incomplete because the normalized phone alias / LOGIN_LOOKUP index must be updated consistently and uniqueness enforced. No trusted Cloud Functions/backend implementation was found in the repository root. Do not loosen Firestore Rules to allow arbitrary self-updates or allow a client to alter role/status/kycStatus/defaultAccountId.
+7. Firebase Authentication password changes can be performed client-side only after re-authenticating the current user with their existing credential; the implementation should use FirebaseAuth reauthenticate + updatePassword, validate confirmation and handle recent-login errors. Do not store or write passwords in Firestore.
+
+**T12 status**
+- **NOT COMPLETE — BLOCKED ON TRUSTED PROFILE UPDATE CONTRACT.**
+- UI layouts are present, but logic and Activity wiring are missing.
+- A safe implementation needs an approved trusted update path for fullName/phone/address. Recommended: callable Cloud Function or authenticated backend endpoint that verifies caller UID, validates phone format/uniqueness, atomically updates users/{uid} and login lookup aliases, writes updatedAt and audit_logs, and never accepts role/status/kycStatus from the client.
+- Password change can remain a Firebase Auth client flow with reauthentication; it is independent from Firestore profile mutation.
+- No Java/XML/Rules source was modified in this audit. No Gradle build, JUnit, emulator or device test was run.
+
+**Files changed**
+- Documentation only: this progress file and PROJECT_COMPLETION_ROADMAP.md.
+- Branch remains `feature/tv1-phase-1`; main remains untouched.
+
+**Stop condition**
+- Ask Owner to choose/approve the trusted profile update mechanism (Cloud Functions vs existing external backend/API). Do not implement insecure Firestore client writes or mark T12 complete before this contract is established.
