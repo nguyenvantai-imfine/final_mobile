@@ -641,13 +641,22 @@
                     style="@style/Widget.TDT.Button.Secondary" />
             </LinearLayout>
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btn_saving_change_renewal"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
+            <LinearLayout
+                android:id="@+id/renewal_action_container"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Thay đổi phương thức tái tục"
-                style="@style/Widget.TDT.Button.Outlined" />
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/action_buttons">
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_saving_change_renewal"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="Thay đổi phương thức tái tục"
+                    style="@style/Widget.TDT.Button.Outlined" />
+            </LinearLayout>
 
             <!-- Interest Ledger -->
             <LinearLayout
@@ -658,7 +667,7 @@
                 android:orientation="vertical"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/action_buttons">
+                app:layout_constraintTop_toBottomOf="@id/renewal_action_container">
 
                 <LinearLayout
                     android:layout_width="match_parent"
