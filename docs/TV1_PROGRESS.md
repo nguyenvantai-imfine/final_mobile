@@ -2295,3 +2295,69 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Dependency references checked on 2026-11-29**
 - CameraX stable release notes: https://developer.android.com/jetpack/androidx/releases/camera
 - ML Kit Android face detection setup and artifact versions: https://developers.google.com/ml-kit/vision/face-detection/android
+
+
+### 2026-11-29 – Session 28: Emulator webcam routing confirmed by owner
+
+**Owner-reported validation**
+- Owner configured the Android Virtual Device front camera to use the laptop webcam instead of the emulator's generated/virtual source.
+- Owner confirmed the camera issue is resolved and asked to continue with TV1.
+- This confirms the webcam source is now available to the Emulator. It does not, by itself, confirm the full blink/head-turn challenge, photo capture, retake and permission-denied paths.
+- T29 remains **IN PROGRESS** pending the remaining face-flow checks.
+
+### 2026-11-29 – Session 29: Add automated Firestore Security Rules Emulator test suite (T48)
+
+**Why this task was selected**
+- T30 high-value transaction face verification depends on a trusted verification service and the T23/T24 transaction backend contract. Those runtime APIs are not present in the accessible repository branches; an independent deployment remains unknown.
+- Rather than creating a client-side face-verification bypass, start T48, which can be tested independently against the checked-in Firestore Rules and the local Emulator Suite.
+
+**Implementation**
+- Added isolated test workspace under `firestore-tests/`.
+- Added a dedicated Firebase CLI config that references the repository's existing `../firestore.rules` and `../firestore.indexes.json`; it runs only the Firestore Emulator on localhost port 8080.
+- The npm test script explicitly selects project ID `demo-tdt-bank`, not the configured production/demo alias `ebank-final`. It invokes `firebase emulators:exec --only firestore` and runs Node's built-in test runner.
+- Added 12 test cases covering:
+  1. Unauthenticated access and the narrowly scoped demo `login_lookup` exception.
+  2. Customer own-profile read and cross-customer profile denial.
+  3. Customer root account ownership queries and unfiltered/foreign account denial.
+  4. Customer ledger ownership queries and foreign transaction denial.
+  5. Mortgage installment read through the linked owned account.
+  6. Active Customer reference/catalog and own KYC/order reads.
+  7. Customer-authored chat append constraints.
+  8. Denial of Customer writes to profiles, accounts, transactions, orders, KYC, OTP, rates and audit logs.
+  9. Locked Customer denial for protected operational data.
+  10. Officer read access to operational collections.
+  11. Officer denial for direct privileged writes.
+  12. Demo-only pre-auth account lookup behavior.
+- Tests seed synthetic documents using the rules-disabled test setup. No production data or Firebase deployment is involved.
+
+**Files added**
+- `firestore-tests/package.json`
+- `firestore-tests/firebase.json`
+- `firestore-tests/firestore.rules.test.js`
+- `firestore-tests/README.md`
+
+**Dependency versions checked on 2026-11-29**
+- `@firebase/rules-unit-testing` 6.0.0
+- `firebase` 13.0.0
+- `firebase-tools` 15.37.0
+- Node.js requirement for this test workspace: 22 or newer.
+
+**Source-level verification**
+- Parsed both JSON configuration files successfully.
+- Verified all 12 test cases are present.
+- Verified the npm test command uses isolated project ID `demo-tdt-bank` and the Firestore-only emulator configuration.
+- Verified the dedicated Firebase config points to the checked-in root Rules and indexes.
+- The npm packages have not yet been installed and the Emulator test suite has **NOT YET BEEN EXECUTED**. Do not claim Rules pass until the owner runs it and shares the result.
+- These client Rules tests do not test trusted Admin SDK backend code (which bypasses Firestore client Rules), nor do they prove that the checked-in Rules are deployed to production.
+
+**Owner validation commands**
+1. `git pull origin feature/tv1-phase-1`
+2. `cd firestore-tests`
+3. `npm install`
+4. `npm test`
+
+**Current task status**
+- T10: **COMPLETE for the owner's current TV1 acceptance scope**; first-login password-change and server-side login abuse controls remain deferred hardening.
+- T29: **IN PROGRESS**; owner confirmed laptop webcam works through the Emulator, but the full face interaction/capture sequence still needs validation.
+- T30: **BLOCKED ON TRUSTED VERIFICATION/BACKEND CONTRACT**; do not use the local face interaction heuristic to authorize a high-value transaction.
+- T48: **IN PROGRESS**; automated Rules suite added, awaiting local execution and result review.
