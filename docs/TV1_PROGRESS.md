@@ -2849,3 +2849,33 @@ Record the exact command output and fix any failure before device acceptance. Af
 2. From `firestore-tests`, run `npm test` and then `echo "FIRESTORE_TEST_EXIT_CODE=$?"`.
 3. Share the complete Emulator startup log, test summary and exit code. Only a completed run with all tests passing and exit code 0 can be recorded as PASS.
 4. Keep T12 open pending Emulator validation, Android/device acceptance and the Owner's decision on deferred phone editing. Do not start T13 or deploy Rules yet.
+
+
+### 2026-11-30 — Session 41: Firestore Rules Emulator suite passes after config fix
+
+**Owner-provided execution evidence**
+- Owner reran `npm test` from the `firestore-tests` directory after pulling the Session 40 configuration fix.
+- Firebase CLI started the Firestore Emulator with isolated project ID `demo-tdt-bank`; the Node test runner completed and the Emulator shut down.
+- Test summary: **19 tests, 19 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo**; duration approximately 6.7 seconds.
+- Owner reported `FIRESTORE_TEST_EXIT_CODE=0`.
+- The log contains Firestore `PERMISSION_DENIED` messages for attempted update/create operations. These are expected denials exercised by negative authorization tests; the overall test runner confirms they did not fail the suite.
+- The final Emulator shutdown messages, including its SIGINT shutdown notice, occurred after successful script completion.
+
+**Validation result**
+- **Firestore Rules Emulator suite: PASSED (19/19).**
+- This validates the checked-in `firestore.rules` against the 19 test cases in the local Emulator, including the T12 Customer self-profile allow/deny cases.
+- It does not prove that these Rules are deployed to `ebank-final`, does not inspect live Firestore data, and does not test Admin SDK / trusted backend behavior.
+
+**Scope and safety**
+- No Rules source, live Firebase data, billing plan, Cloud Functions, project alias, production deployment or branch merge was changed by this test run.
+- The earlier Session 40 exit code 1 was caused by the invalid nested Firebase config path and is superseded as the latest test evidence by this successful run.
+
+**Remaining T12 acceptance**
+1. Run/confirm `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` against the current pulled branch state if not already run after the latest T12 source changes.
+2. Perform Android device checks for profile load, name-only edit, address-only edit, combined edit, no-change save, denied edits to protected fields, and password-change success/failure/reauthentication.
+3. Obtain the Owner's explicit decision to accept phone editing as deferred or authorize a safe phone + unique `login_lookup` update design.
+4. Only after these checks, review whether the Owner wants to authorize Firestore Rules deployment. No deployment is authorized by this test result.
+
+**Current status**
+- T12: **SPARK-COMPATIBLE SOURCE IMPLEMENTED — FIRESTORE EMULATOR TESTS PASSED 19/19 — ANDROID / OWNER ACCEPTANCE PENDING.**
+- Do not mark T12 complete, deploy Rules, or start T13 based on the Emulator result alone.
