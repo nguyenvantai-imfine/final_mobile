@@ -332,7 +332,7 @@
                         android:layout_marginTop="8dp"
                         android:enabled="false"
                         android:text="@string/retry_login"
-                        app:icon="@drawable/ic_login"
+                        app:icon="@drawable/ic_lock_clock"
                         app:iconGravity="textStart"
                         app:iconPadding="8dp"
                         app:iconTint="@color/tdt_on_primary"
