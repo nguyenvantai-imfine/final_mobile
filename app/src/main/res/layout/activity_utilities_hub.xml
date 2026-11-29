@@ -61,6 +61,15 @@
                     android:visibility="gone" />
             </FrameLayout>
 
+            <TextView
+                android:id="@+id/tv_service_catalog_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Đang tải danh mục từ Firestore..."
+                android:textColor="@color/tdt_text_secondary"
+                android:textSize="12sp" />
+
             <!-- Promotional Banner -->
             <LinearLayout
                 android:layout_width="match_parent"
