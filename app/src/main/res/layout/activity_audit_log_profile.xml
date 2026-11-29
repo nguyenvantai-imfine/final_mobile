@@ -1431,6 +1431,9 @@
         app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
+            android:id="@+id/nav_off_overview"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1453,6 +1456,9 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/nav_off_customers"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1475,6 +1481,9 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/nav_off_rates"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1497,6 +1506,9 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/nav_off_profile_shift"
+            android:clickable="true"
+            android:focusable="true"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
