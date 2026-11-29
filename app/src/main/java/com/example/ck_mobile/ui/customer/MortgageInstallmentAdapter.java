@@ -54,6 +54,9 @@ public class MortgageInstallmentAdapter extends RecyclerView.Adapter<MortgageIns
         } else if (MortgageInstallment.STATUS_DUE.equals(item.getStatus())) {
             statusLabel = "Đến hạn (Nhấn để trả)";
             holder.title.setTextColor(Color.parseColor("#A50064"));
+        } else if (MortgageInstallment.STATUS_OVERDUE.equals(item.getStatus())) {
+            statusLabel = "Quá hạn";
+            holder.title.setTextColor(Color.parseColor("#D93025"));
         } else {
             statusLabel = "Chưa tới hạn";
             holder.title.setTextColor(Color.parseColor("#1A1C1D"));
