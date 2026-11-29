@@ -531,3 +531,19 @@ T08 design is accepted; T09/T10 source inspection is documented. The Coordinator
 - T12 status: **NOT COMPLETE — BLOCKED ON TRUSTED PROFILE UPDATE CONTRACT**. Recommended contract: callable Cloud Function or authenticated backend endpoint that verifies caller UID, validates allowed fields and phone uniqueness, atomically updates users/{uid} + login lookup aliases, writes updatedAt/audit log, and refuses client-supplied role/status/kycStatus.
 - No application source, Firestore Rules, build or tests were changed/run during this audit. Documentation only.
 - Before implementing T12, Owner must approve the trusted profile update mechanism (Cloud Functions or an existing backend/API). Keep all integration on `feature/tv1-phase-1`.
+
+
+### 10.8 T12 owner decision and trusted Cloud Functions implementation (2026-11-30)
+
+- Owner selected **Firebase Cloud Functions** as the trusted backend for profile updates.
+- T12 implementation has been committed on `feature/tv1-phase-1`; no merge to `main`.
+- Backend: 2nd-gen callable `updateCustomerProfile`, region `asia-southeast1`, Node.js 22. It derives identity from Firebase Auth callable context, accepts only `fullName`, `phone`, `address`, requires ACTIVE CUSTOMER, checks canonical Auth email consistency, normalizes Vietnamese phone, enforces alias uniqueness and performs profile + `login_lookup` + audit changes in one Firestore transaction.
+- Old phone alias is deleted only if it exists and belongs to the authenticated UID. Audit stores changed field names, not old/new personal values.
+- Android integration adds Firebase Functions SDK, Customer Edit Profile Activity, Customer Change Password Activity, manifest entries and profile-screen navigation. Profile edit calls the trusted callable. Password change uses Firebase Auth reauthentication + `updatePassword`; passwords are never written to Firestore.
+- `firestore.rules` remains unchanged and continues denying all client writes to `users/{uid}`.
+- Runtime Node.js 22 is pinned in `functions/package.json` and `firebase.json`; do not switch to Node.js 20 (decommissioned).
+- The existing demo-only unauthenticated `login_lookup` read rule is preserved. Real-customer pre-auth phone resolution remains a separate security task; do not broaden this rule.
+- A temporary isolated check of the pure profile validator passed 5/5 checks. Full Functions build/test, Emulator transaction/Rules tests, Android Gradle build, device tests and live Firebase deployment have **NOT RUN**.
+- **T12 status: IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING.** Do not mark complete until these checks pass.
+- Before live deployment, confirm `.firebaserc` target `ebank-final`, billing plan, enabled APIs and CLI/runtime prerequisites. No deployment was authorized or performed in this session.
+- Detailed handoff and evidence are recorded in `docs/TV1_PROGRESS.md`, Session 36. Stop here; do not start T13 without Owner authorization.
