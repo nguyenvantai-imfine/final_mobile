@@ -881,7 +881,7 @@
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="baseline"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal">
 
                         <TextView
@@ -899,7 +899,7 @@
                             android:text="@string/price_1350k_strikethrough"
                             android:textColor="@color/tdt_text_secondary"
                             android:textSize="12sp"
-                            android:paintFlags="lineThrough" />
+                            android:background="@drawable/bg_text_strikethrough" />
                     </LinearLayout>
                 </LinearLayout>
 
