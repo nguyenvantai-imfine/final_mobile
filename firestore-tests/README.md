@@ -1,0 +1,36 @@
+# TDT Bank Firestore Rules tests
+
+These tests run only against the local Firestore Emulator. They use the isolated project ID `demo-tdt-bank` and do not deploy Rules or connect to the configured Firebase project `ebank-final`.
+
+## Requirements
+
+- Node.js 22 or later
+- npm
+- Internet access on the first run to install npm packages and let Firebase CLI download the Firestore Emulator if it is not cached
+
+## Run
+
+From Git Bash or a terminal:
+
+```bash
+cd firestore-tests
+npm install
+npm test
+```
+
+The test command starts the Firestore Emulator, loads the repository's `../firestore.rules`, runs the Node.js test suite, and stops the emulator when the tests finish.
+
+## Coverage
+
+- Unauthenticated reads and the deliberately narrow demo-only `login_lookup` exception
+- Customer profile and root-collection ownership isolation
+- Customer reads for accounts, transactions and loan installments
+- Locked-customer restrictions
+- Customer reference-data reads and chat-message append constraints
+- Denial of client writes to accounts, transactions, orders, OTP, KYC, rates and audit logs
+- Officer read permissions and denial of privileged client-side writes
+- Demo-only account lookup
+
+The tests seed synthetic data into the local Emulator using the test library's rules-disabled setup. No live Firestore records are read, changed or deleted.
+
+A passing suite validates the checked-in Rules against these test cases. It does not prove that the same Rules are deployed to Firebase production, nor does it test a separate backend using Admin SDK credentials (Admin SDK bypasses Firestore client Rules).
