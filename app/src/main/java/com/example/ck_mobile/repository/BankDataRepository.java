@@ -146,49 +146,74 @@ public class BankDataRepository {
 
     /** Officer-only: returns actual CUSTOMER users joined with their root accounts and KYC docs. */
     public void getCustomers(CustomersCallback callback) {
-        db.collection("users").whereEqualTo("role", "CUSTOMER").get()
-                .addOnSuccessListener(users ->
-                        db.collection("accounts").get().addOnSuccessListener(accounts ->
-                                db.collection("kyc").get().addOnSuccessListener(kycs -> {
-                                    Map<String, Integer> counts = new HashMap<>();
-                                    Map<String, String> checkingNumbers = new HashMap<>();
-                                    for (DocumentSnapshot account : accounts.getDocuments()) {
-                                        String owner = account.getString("ownerUid");
-                                        if (owner == null) continue;
-                                        counts.put(owner, value(counts.get(owner)) + 1);
-                                        if ("CHECKING".equalsIgnoreCase(account.getString("type"))) {
-                                            checkingNumbers.put(owner, account.getString("number"));
-                                        }
-                                    }
-                                    Map<String, String> kycStatuses = new HashMap<>();
-                                    for (DocumentSnapshot kyc : kycs.getDocuments()) {
-                                        String status = kyc.getString("status");
-                                        if (status != null) kycStatuses.put(kyc.getId(), status);
-                                    }
+        db.collection("users")
+                .whereEqualTo("role", "CUSTOMER")
+                .get()
+                .addOnSuccessListener(users -> {
+                    db.collection("accounts")
+                            .get()
+                            .addOnSuccessListener(accounts -> {
+                                db.collection("kyc")
+                                        .get()
+                                        .addOnSuccessListener(kycs -> {
+                                            Map<String, Integer> counts = new HashMap<>();
+                                            Map<String, String> checkingNumbers = new HashMap<>();
 
-                                    List<CustomerRecord> result = new ArrayList<>();
-                                    for (DocumentSnapshot user : users.getDocuments()) {
-                                        CustomerRecord item = new CustomerRecord();
-                                        item.uid = user.getId();
-                                        item.fullName = text(user.getString("fullName"), "Chưa cập nhật tên");
-                                        item.email = text(user.getString("email"), "");
-                                        item.phone = text(user.getString("phone"), "Chưa cập nhật");
-                                        item.address = text(user.getString("address"), "Chưa cập nhật");
-                                        item.status = text(user.getString("status"), "UNKNOWN");
-                                        item.kycStatus = text(kycStatuses.get(item.uid),
-                                                text(user.getString("kycStatus"), "UNKNOWN"));
-                                        item.accountCount = value(counts.get(item.uid));
-                                        item.accountNumber = text(checkingNumbers.get(item.uid), "Chưa có tài khoản thanh toán");
-                                        item.createdAtMillis = millis(user.get("createdAt"));
-                                        result.add(item);
-                                    }
-                                    Collections.sort(result, Comparator.comparing(
-                                            item -> item.fullName.toLowerCase(Locale.ROOT)));
-                                    callback.onSuccess(result);
-                                }).addOnFailureListener(error ->
-                                        callback.onError("Không thể tải dữ liệu eKYC: " + message(error)))
-                        .addOnFailureListener(error ->
-                                callback.onError("Không thể tải danh sách tài khoản: " + message(error))))
+                                            for (DocumentSnapshot account : accounts.getDocuments()) {
+                                                String owner = account.getString("ownerUid");
+                                                if (owner == null || owner.trim().isEmpty()) {
+                                                    continue;
+                                                }
+
+                                                counts.put(owner, value(counts.get(owner)) + 1);
+                                                if ("CHECKING".equalsIgnoreCase(account.getString("type"))) {
+                                                    checkingNumbers.put(owner, account.getString("number"));
+                                                }
+                                            }
+
+                                            Map<String, String> kycStatuses = new HashMap<>();
+                                            for (DocumentSnapshot kyc : kycs.getDocuments()) {
+                                                String status = kyc.getString("status");
+                                                if (status != null) {
+                                                    kycStatuses.put(kyc.getId(), status);
+                                                }
+                                            }
+
+                                            List<CustomerRecord> result = new ArrayList<>();
+                                            for (DocumentSnapshot user : users.getDocuments()) {
+                                                CustomerRecord item = new CustomerRecord();
+                                                item.uid = user.getId();
+                                                item.fullName = text(user.getString("fullName"), "Chưa cập nhật tên");
+                                                item.email = text(user.getString("email"), "");
+                                                item.phone = text(user.getString("phone"), "Chưa cập nhật");
+                                                item.address = text(user.getString("address"), "Chưa cập nhật");
+                                                item.status = text(user.getString("status"), "UNKNOWN");
+                                                item.kycStatus = text(
+                                                        kycStatuses.get(item.uid),
+                                                        text(user.getString("kycStatus"), "UNKNOWN")
+                                                );
+                                                item.accountCount = value(counts.get(item.uid));
+                                                item.accountNumber = text(
+                                                        checkingNumbers.get(item.uid),
+                                                        "Chưa có tài khoản thanh toán"
+                                                );
+                                                item.createdAtMillis = millis(user.get("createdAt"));
+                                                result.add(item);
+                                            }
+
+                                            Collections.sort(
+                                                    result,
+                                                    Comparator.comparing(item ->
+                                                            item.fullName.toLowerCase(Locale.ROOT))
+                                            );
+                                            callback.onSuccess(result);
+                                        })
+                                        .addOnFailureListener(error ->
+                                                callback.onError("Không thể tải dữ liệu eKYC: " + message(error)));
+                            })
+                            .addOnFailureListener(error ->
+                                    callback.onError("Không thể tải danh sách tài khoản: " + message(error)));
+                })
                 .addOnFailureListener(error ->
                         callback.onError("Không thể tải danh sách khách hàng: " + message(error)));
     }
