@@ -162,8 +162,11 @@ public class OfficerMainActivity extends BaseSecureActivity {
             detail.setTextSize(14);
             detail.setPadding(dp(14), dp(12), dp(14), dp(12));
             card.addView(detail);
-            card.setOnClickListener(v ->
-                    startActivity(new android.content.Intent(this, OfficerEkycReviewActivity.class)));
+            card.setOnClickListener(v -> {
+                android.content.Intent intent = new android.content.Intent(this, OfficerEkycReviewActivity.class);
+                intent.putExtra(OfficerEkycReviewActivity.EXTRA_CUSTOMER_UID, customer.uid);
+                startActivity(intent);
+            });
             kycQueueContainer.addView(card);
         }
         if (total > customers.size()) {
