@@ -2060,3 +2060,32 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - Initialized branch distance/open-status fields to unavailable before data loads, so an empty/error result cannot leave sample "650m/open now" text behind.
 - Latest review commits: `82d14aa6af98059e129c93aff070d5e41facb1ac` (branch-map empty/loading state) and `217e9225e4dc9edd12cf8176d2554c32ebbd1f0f` (interest-rate loading error state).
 - Final checks remain source-level. No Android SDK is configured in this execution environment; local Gradle build, unit tests and live Firestore runtime checks are still pending owner validation.
+
+### 2026-11-29 – Session 23: Fix BankDataRepository.getCustomers() Java syntax error
+
+**Owner-reported build error**
+- Both assembleDebug and testDebugUnitTest stopped at BankDataRepository.java:193.
+- Compiler reported ') or , expected' on the final nested Firestore failure callback in getCustomers().
+
+**Fix**
+- Rewrote getCustomers() using explicit lambda blocks for each asynchronous read:
+  1. Query users with role CUSTOMER.
+  2. Read root accounts.
+  3. Read root kyc.
+  4. Join records by UID, calculate account counts, and sort customer names.
+- Each Firestore operation now has its own adjacent addOnFailureListener, with balanced call boundaries and a distinct error message.
+- Data selection and field mapping are unchanged; this is a syntax/readability correction, not a schema or permission change.
+
+**Source verification**
+- Re-fetched the committed BankDataRepository.java from feature/tv1-phase-1 and confirmed the rewritten method is present.
+- The commit has no GitHub Actions workflow run or combined status checks available, so remote CI has not compiled this Android project.
+- A local Android Gradle build and unit-test run are still required to verify the fix and reveal any subsequent compiler issues.
+
+**Next owner action**
+1. git pull origin feature/tv1-phase-1
+2. ./gradlew :app:assembleDebug
+3. ./gradlew :app:testDebugUnitTest
+4. Share the first new compiler error block if either task fails.
+
+**Fix commit**
+- 410c4794355ed73f44ff532fc752ae1a85c91247 – fixes nested Firestore callback syntax in BankDataRepository.getCustomers().
