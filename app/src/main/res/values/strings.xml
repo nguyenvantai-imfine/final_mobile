@@ -1385,7 +1385,7 @@
     <string name="create_customer_info_security_note">Dữ liệu được mã hóa an toàn theo chuẩn bảo mật ngân hàng TDT Bank.</string>
 
     <!-- Customer eKYC Face Screen (Step 2) -->
-    <string name="ekyc_face_title">Customer Ekyc Face</string>
+    <string name="ekyc_face_title">Xác thực khuôn mặt</string>
     <string name="ekyc_face_back">Quay lại</string>
     <string name="ekyc_face_more_options">Tùy chọn khác</string>
     <string name="ekyc_face_progress_title">Thu thập sinh trắc học</string>
@@ -1396,21 +1396,21 @@
     <string name="ekyc_face_step_number_2">2</string>
     <string name="ekyc_face_step_number_3">3</string>
     <string name="ekyc_face_customer_label">Khách hàng:</string>
-    <string name="ekyc_face_customer_name">TRẦN VĂN MINH</string>
-    <string name="ekyc_face_cccd">CCCD: 079099••••82</string>
-    <string name="ekyc_face_branch_badge">Tại quầy Hội Sở</string>
-    <string name="ekyc_face_located">ĐÃ ĐỊNH VỊ</string>
-    <string name="ekyc_face_iso">ISO/IEC 19794-5</string>
-    <string name="ekyc_face_liveness">3D Liveness</string>
-    <string name="ekyc_face_guidance">Hướng dẫn: Hướng camera vào khuôn mặt khách hàng, đảm bảo đủ ánh sáng và không đeo kính râm hoặc khẩu trang.</string>
-    <string name="ekyc_face_quality_score">98% - ĐẠT CHUẨN</string>
-    <string name="ekyc_face_cccd_match">Khớp sinh trắc học CCCD</string>
-    <string name="ekyc_face_liveness_detection">Liveness Detection</string>
-    <string name="ekyc_face_anti_spoof">Chống giả mạo</string>
-    <string name="ekyc_face_pass">PASS</string>
-    <string name="ekyc_face_continue">Lưu &amp; Tiếp tục mở tài khoản (Bước 3)</string>
+    <string name="ekyc_face_customer_name">Khách hàng đang đăng nhập</string>
+    <string name="ekyc_face_cccd">CCCD: Chưa có dữ liệu xác minh</string>
+    <string name="ekyc_face_branch_badge">Camera trước</string>
+    <string name="ekyc_face_located">ĐANG CHỜ CAMERA</string>
+    <string name="ekyc_face_iso">XỬ LÝ CỤC BỘ</string>
+    <string name="ekyc_face_liveness">ML Kit Face Detection</string>
+    <string name="ekyc_face_guidance">Đưa khuôn mặt vào giữa khung hình. Ứng dụng sẽ yêu cầu chớp mắt, quay đầu nhẹ rồi nhìn thẳng lại. Chuỗi thao tác này chỉ là kiểm tra tương tác cơ bản, không phải xác minh danh tính hoặc chống giả mạo.</string>
+    <string name="ekyc_face_quality_score">Trạng thái phát hiện khuôn mặt</string>
+    <string name="ekyc_face_cccd_match">Không đối chiếu CCCD ở bước này</string>
+    <string name="ekyc_face_liveness_detection">Chuỗi thao tác camera</string>
+    <string name="ekyc_face_anti_spoof">Xác minh danh tính</string>
+    <string name="ekyc_face_pass">Chưa xác minh</string>
+    <string name="ekyc_face_continue">Chụp ảnh và lưu tạm trên thiết bị</string>
     <string name="ekyc_face_retake">Chụp lại ảnh</string>
-    <string name="ekyc_face_footer_note">Giao diện minh họa quy trình sinh trắc học tại quầy. Dữ liệu tiếp nối sang Bước 3 (Mở tài khoản).</string>
+    <string name="ekyc_face_footer_note">Ảnh chỉ được lưu tạm trong bộ nhớ đệm riêng của ứng dụng và sẽ bị xóa khi đóng màn hình. Hồ sơ chưa được gửi lên máy chủ.</string>
 
     <!-- Create Account Result Screen (Step 3) -->
     <string name="create_account_title">Tạo Khách Hàng Bước 3: Tài Khoản &amp; Kết Quả</string>
@@ -1907,4 +1907,14 @@
     <string name="profile_content_desc">Ảnh đại diện tài khoản</string>
     <string name="toggle_balance_desc">Ẩn hoặc hiện số dư</string>
     <string name="ai_assistant_content_desc">Mở trợ lý AI</string>
+
+    <string name="face_status_camera_initializing">Đang khởi tạo camera...</string>
+    <string name="face_status_permission_denied">Bạn chưa cấp quyền Camera. Hãy bật quyền Camera trong Cài đặt để tiếp tục.</string>
+    <string name="face_status_no_face">Chưa phát hiện khuôn mặt. Hãy nhìn vào camera.</string>
+    <string name="face_status_multiple_faces">Phát hiện nhiều khuôn mặt. Chỉ để một người trong khung hình.</string>
+    <string name="face_status_aligned">Đã phát hiện một khuôn mặt trong khung hình.</string>
+    <string name="face_status_not_aligned">Hãy căn khuôn mặt vào giữa khung và giữ khoảng cách vừa phải.</string>
+    <string name="face_challenge_not_complete">Chưa hoàn thành</string>
+    <string name="face_identity_not_verified">Chưa đối chiếu CCCD hoặc dữ liệu sinh trắc học gốc</string>
+    <string name="face_capture_saved">Ảnh đã được chụp và lưu tạm trong vùng cache riêng của ứng dụng.</string>
 </resources>
