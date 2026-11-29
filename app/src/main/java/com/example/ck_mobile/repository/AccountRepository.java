@@ -326,8 +326,12 @@ public class AccountRepository {
 
         Integer termMonths = integer(document, "termMonths");
         if (termMonths != null) account.setTermMonths(termMonths);
+        Date startDate = toDate(document.get("startDate"));
         account.setOpenedDate(formatDate(document.get("startDate"), "dd/MM/yyyy"));
         account.setMaturityDate(formatDate(document.get("maturityDate"), "dd/MM/yyyy"));
+        if (BankAccount.TYPE_SAVING.equalsIgnoreCase(type) && startDate != null) {
+            account.setElapsedMonths(completedMonthsBetween(startDate, new Date()));
+        }
         return account;
     }
 
@@ -361,6 +365,19 @@ public class AccountRepository {
                 type,
                 timestamp
         );
+    }
+
+    private int completedMonthsBetween(Date start, Date end) {
+        java.util.Calendar from = java.util.Calendar.getInstance();
+        from.setTime(start);
+        java.util.Calendar to = java.util.Calendar.getInstance();
+        to.setTime(end);
+        int months = (to.get(java.util.Calendar.YEAR) - from.get(java.util.Calendar.YEAR)) * 12
+                + to.get(java.util.Calendar.MONTH) - from.get(java.util.Calendar.MONTH);
+        if (to.get(java.util.Calendar.DAY_OF_MONTH) < from.get(java.util.Calendar.DAY_OF_MONTH)) {
+            months--;
+        }
+        return Math.max(0, months);
     }
 
     private String groupLabel(Date date) {
