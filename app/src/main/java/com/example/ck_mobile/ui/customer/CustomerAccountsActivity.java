@@ -123,6 +123,13 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
         progressMortgagePaid = findViewById(R.id.progress_mortgage_paid);
         tvEmptyAccounts = findViewById(R.id.tv_empty_accounts);
 
+        if (tvNetWorthBalance != null) tvNetWorthBalance.setText("Đang tải...");
+        if (tvTotalDeposit != null) tvTotalDeposit.setText("Đang tải...");
+        if (tvTotalDebt != null) tvTotalDebt.setText("Đang tải...");
+        if (tvActiveDepositCount != null) tvActiveDepositCount.setText("Đang tải...");
+        if (tvMortgageCountLabel != null) tvMortgageCountLabel.setText("Đang tải...");
+        if (tvAccountsCountBadge != null) tvAccountsCountBadge.setText("—");
+
         // Hide design-time sample cards until the signed-in user's Firestore data arrives.
         if (cardChecking != null) cardChecking.setVisibility(View.GONE);
         if (cardSaving != null) cardSaving.setVisibility(View.GONE);
