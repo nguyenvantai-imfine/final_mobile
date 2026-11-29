@@ -64,7 +64,6 @@ public class CustomerBranchMapActivity extends BaseSecureActivity {
                 @Override public void afterTextChanged(Editable s) {}
             });
         }
-        loadBranches();
     }
 
     @Override
