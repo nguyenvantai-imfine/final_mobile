@@ -674,7 +674,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paintFlags="underline"
+                    android:background="@drawable/bg_text_underline"
                     android:text="@string/tx_result_success_new_transfer"
                     android:textColor="@color/tdt_primary"
                     android:textSize="11sp"
