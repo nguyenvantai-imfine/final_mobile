@@ -19,7 +19,6 @@ import com.example.ck_mobile.repository.AccountRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.FinancialCalculator;
-import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -39,6 +38,7 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
     private TextView tvMortgageCountLabel;
     private TextView tvAccountsCountBadge;
     private TextView tvToggleBalance;
+    private TextView tvEmptyAccounts;
 
     private MaterialCardView cardChecking;
     private MaterialCardView cardSaving;
@@ -82,7 +82,6 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
         bindViews();
         bindActions();
         bindBottomNav();
-        loadAccounts();
     }
 
     @Override
@@ -122,6 +121,16 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
         tvMortgagePaidAmount = findViewById(R.id.tv_mortgage_paid_amount);
         tvMortgagePrincipalAmount = findViewById(R.id.tv_mortgage_principal_amount);
         progressMortgagePaid = findViewById(R.id.progress_mortgage_paid);
+        tvEmptyAccounts = findViewById(R.id.tv_empty_accounts);
+
+        // Hide design-time sample cards until the signed-in user's Firestore data arrives.
+        if (cardChecking != null) cardChecking.setVisibility(View.GONE);
+        if (cardSaving != null) cardSaving.setVisibility(View.GONE);
+        if (cardMortgage != null) cardMortgage.setVisibility(View.GONE);
+        if (tvEmptyAccounts != null) {
+            tvEmptyAccounts.setText("Đang tải danh sách tài khoản...");
+            tvEmptyAccounts.setVisibility(View.VISIBLE);
+        }
     }
 
     private void bindActions() {
@@ -200,7 +209,7 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
             btnTransfer.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
         }
 
-        MaterialButton btnOpenSaving = findViewById(R.id.btn_open_saving_account);
+        View btnOpenSaving = findViewById(R.id.btn_open_saving_account);
         if (btnOpenSaving != null) {
             btnOpenSaving.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
         }
@@ -271,13 +280,27 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
 
             @Override
             public void onError(String message) {
-                // Bỏ qua lỗi khi chưa có dữ liệu để không chặn điều hướng
+                if (isFinishing() || isDestroyed()) return;
+                showAccountsMessage("Không thể tải danh sách tài khoản. " + message);
             }
         });
     }
 
     private void renderSummaryAndCards() {
-        if (allAccounts.isEmpty() && checkingAccount == null && savingAccount == null && mortgageAccount == null) {
+        if (allAccounts.isEmpty()) {
+            if (tvNetWorthBalance != null) tvNetWorthBalance.setText("0 đ");
+            if (tvTotalDeposit != null) tvTotalDeposit.setText("0 đ");
+            if (tvTotalDebt != null) tvTotalDebt.setText("0 đ");
+            if (tvActiveDepositCount != null) tvActiveDepositCount.setText("0 tài khoản hoạt động");
+            if (tvMortgageCountLabel != null) tvMortgageCountLabel.setText("0 khoản vay thế chấp");
+            if (tvAccountsCountBadge != null) tvAccountsCountBadge.setText("0");
+            if (cardChecking != null) cardChecking.setVisibility(View.GONE);
+            if (cardSaving != null) cardSaving.setVisibility(View.GONE);
+            if (cardMortgage != null) cardMortgage.setVisibility(View.GONE);
+            if (tvEmptyAccounts != null) {
+                tvEmptyAccounts.setText("Bạn chưa có tài khoản nào được liên kết với hồ sơ này.");
+                tvEmptyAccounts.setVisibility(View.VISIBLE);
+            }
             return;
         }
 
@@ -316,6 +339,10 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
         if (cardChecking != null) cardChecking.setVisibility(showChecking ? View.VISIBLE : View.GONE);
         if (cardSaving != null) cardSaving.setVisibility(showSaving ? View.VISIBLE : View.GONE);
         if (cardMortgage != null) cardMortgage.setVisibility(showMortgage ? View.VISIBLE : View.GONE);
+        if (tvEmptyAccounts != null) {
+            tvEmptyAccounts.setText("Không có tài khoản phù hợp với bộ lọc đã chọn.");
+            tvEmptyAccounts.setVisibility(visibleCount == 0 ? View.VISIBLE : View.GONE);
+        }
 
         if (checkingAccount != null) {
             if (tvCheckingNumber != null) tvCheckingNumber.setText(checkingAccount.getAccountNumber());
@@ -360,6 +387,17 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
                 tvMortgagePrincipalAmount.setText("Gốc vay: " + FinancialCalculator.formatVnd(mortgageAccount.getInitialPrincipal()));
             }
         }
+    }
+
+    private void showAccountsMessage(String message) {
+        if (cardChecking != null) cardChecking.setVisibility(View.GONE);
+        if (cardSaving != null) cardSaving.setVisibility(View.GONE);
+        if (cardMortgage != null) cardMortgage.setVisibility(View.GONE);
+        if (tvEmptyAccounts != null) {
+            tvEmptyAccounts.setText(message);
+            tvEmptyAccounts.setVisibility(View.VISIBLE);
+        }
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
     private void copyToClipboard(String label, String text) {
