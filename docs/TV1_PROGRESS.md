@@ -2752,12 +2752,12 @@ Findings:
 - Updated `firestore.rules`:
   - Root `users/{uid}` create and delete remain denied.
   - Update is permitted only when the caller UID matches the document UID, the target document has `status == ACTIVE` and `role == CUSTOMER`, and the non-empty affected-key set contains only `fullName` and/or `address`.
-  - A changed `fullName` must be a string of 2–80 characters; a changed `address` must be a string of 5–200 characters.
+  - A changed `fullName` must be a string whose trimmed value is 2–80 characters; a changed `address` must be a string whose trimmed value is 5–200 characters. Whitespace-only values are rejected.
   - The rule checks role/status against `resource.data` of the target profile. It does not grant access based on client-supplied values.
   - All other collections and existing read rules were left unchanged.
 - Expanded `firestore-tests/firestore.rules.test.js`:
   - Allow name-only, address-only and combined name/address edits for an active Customer.
-  - Reject wrong types and out-of-range lengths.
+  - Reject wrong types, out-of-range lengths and whitespace-only names/addresses; verify that a user cannot create their own root profile document.
   - Reject edits to phone, email, accountNumber, role, status, kycStatus, defaultAccountId and financial fields, including a mixed allowed + privileged patch.
   - Reject cross-user, locked-customer, Officer and unauthenticated updates.
   - Continue to reject customer profile creation and deletion.
@@ -2779,6 +2779,8 @@ Findings:
 **Commits**
 - Rules profile-update scope: `3f0ce885e3387d6b6295139ee3665ce20ab061a4`
 - Rules role/status check hardening: `96d19f0a96a5bb2fa2f2d8cc1443daea78135fcf`
+- Trimmed profile value validation: `66028f0680a0852f7159536f39882b7b850619e2`
+- Rules tests for whitespace-only values and same-UID create denial: `00e19a26581bb2d44c19ff4615889fc51f426a91`
 - Rules Emulator tests: `69bdee56861df1a4d0eab26f89a033b2e07293ef`
 - Android Firestore update: `003e7f824467c02c8a06408e155c1b449660fcb4`
 - Phone read-only layout: `5fc8e2d0287951f4054a60e5f66e3cc832f3af70`
