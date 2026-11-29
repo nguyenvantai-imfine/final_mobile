@@ -202,6 +202,7 @@ File: `app/src/main/AndroidManifest.xml`
 
 Registered activities:
 - `.MainActivity` (launcher)
+- `.ui.auth.OnboardingActivity` (unauthenticated startup route)
 - `.ui.auth.LoginActivity`
 - `.ui.customer.CustomerMainActivity`
 - `.ui.officer.OfficerMainActivity`
@@ -346,7 +347,8 @@ Known mismatch:
 
 ### 2.6 Backend status and transaction trust boundary [UNVERIFIED]
 
-- No deployed backend has been verified.
+- **[CODE VERIFIED — full accessible branch tree scan, 2026-11-29]** No application backend source was found on the accessible branches `duc`, `feature/firebase-phase-2`, `feature/tv1-phase-1`, `huy`, `layout`, `main`, or `tai`: no `functions/`, `cloudfunctions/`, API/server implementation, or Cloud Run source directory was present. The Firebase setup files and Admin SDK demo seeder are not a runtime transaction backend.
+- **[UNVERIFIED]** A separately deployed backend outside this repository may still exist; its deployment/runtime cannot be established from the branch tree scan.
 - A Firebase Admin seeder is not a transaction backend.
 - The checked-in Rules explicitly prohibit Android writes to accounts, transactions, orders, OTP, KYC review, audit logs and user profiles.
 - A client-side Firestore WriteBatch or client-side Firestore transaction does **not** make financial writes safe and cannot bypass Rules.
@@ -359,18 +361,18 @@ Known mismatch:
 
 ## 3. Current implementation status – code vs expected flow
 
-### 3.1 Splash and role routing [CODE VERIFIED]
+### 3.1 Splash and role routing [CODE VERIFIED — rechecked 2026-11-29]
 
-File: `MainActivity.java`
+Files: `MainActivity.java`, `OnboardingActivity.java`, `AndroidManifest.xml`
 - Displays `activity_splash`.
-- Waits **1,000 ms** before routing (owner's intended flow says **2 seconds**; mismatch to resolve).
-- If no Firebase Auth user: goes to LoginActivity.
-- If user exists: checks local SessionManager flags/timeout, then fetches `users/{uid}`.
-- Rejects missing profile, LOCKED status, missing role, unknown role.
-- CUSTOMER -> CustomerMainActivity.
-- OFFICER -> OfficerMainActivity.
-- Starts session when role is accepted.
-- This is the current startup path. Onboarding is not currently part of MainActivity's no-session route.
+- Waits **2,000 ms**, matching the owner-authored flow.
+- If no Firebase Auth user: routes to `OnboardingActivity`; Onboarding currently continues to Login.
+- If a Firebase Auth user exists: checks SessionManager recents/timeout flags, then fetches `users/{uid}`.
+- Rejects missing profile, LOCKED status, missing role and unknown role; Firestore lookup failure signs out and redirects to login.
+- CUSTOMER -> CustomerMainActivity; OFFICER -> OfficerMainActivity.
+- Starts the session when an accepted role is found.
+- First-time customer password-change gating is still not implemented; do not invent the profile field or bypass policy.
+- Source-level routing is updated, but this audit did not run Android Gradle, emulator or navigation tests.
 
 ### 3.2 Login and logout [CODE VERIFIED]
 
@@ -1119,7 +1121,7 @@ Append a dated Work Log with:
 
 | ID | Question | Current status | Needed from |
 |---|---|---|---|
-| B01 | Is there an existing deployed backend / Cloud Functions / Cloud Run? | UNKNOWN | Project owner / backend teammate |
+| B01 | Is there an existing deployed backend / Cloud Functions / Cloud Run? | No backend source found after full scan of all 7 accessible branches; separately deployed external backend remains UNKNOWN. | Project owner / backend teammate |
 | B02 | Which branch is canonical for current ERD and latest Firestore data contract? | Rules + Firebase handoff indicate root-level; full ERD location not confirmed in TV1 root | Repo owner |
 | B03 | Does live Firebase project match alias `ebank-final`? | Not checked in Firebase Console | Firebase admin |
 | B04 | Do live Firestore sample docs exactly match current seed script? | User confirms sample data exists; live fields not inspected | Firebase admin |
@@ -1128,7 +1130,7 @@ Append a dated Work Log with:
 | B07 | What is the exact high-value threshold for Customer transactions? | Owner says high-value but no numeric threshold in latest Customer pipeline | Product owner |
 | B08 | Should Officer counter deposit threshold be exactly >=50,000,000 VND? | Yes, owner explicitly specified | Confirmed requirement |
 | B09 | Screen ID collision: [15_Account_List] vs [15_Transaction_Detail] | Collision exists in owner numbering | Product owner |
-| B10 | Splash delay: 2 seconds owner flow vs 1 second code | Mismatch | Product owner / implement owner spec |
+| B10 | Splash delay: 2 seconds owner flow vs 1 second code | Source now uses 2 seconds and routes unauthenticated users to Onboarding; runtime navigation still needs verification. | Local build/emulator QA |
 | B11 | Which payment gateway is final: VNPay or Stripe? | Owner allows VNPay/Stripe; no backend/provider chosen | Product owner |
 | B12 | Are biometric face matching/liveness services available? | Not verified; ML Kit face detection alone insufficient | Product owner / backend |
 
@@ -1612,3 +1614,80 @@ After modifying code:
 - Mortgage account navigation: source fix committed; awaiting local build and emulator confirmation.
 - Mortgage installment schedule: screen navigation is now correctly wired when the Home account lookup succeeds; actual row count remains limited by persisted Firestore data.
 - Fortnightly schedule: UI control is interactive, but contractual fortnightly calculations remain blocked pending authoritative business/data specification.
+
+
+### 2026-11-29 – Session 13: Re-audit TV1 branch, project docs, rubric and latest mortgage integration
+
+**Starting point**
+- Repository: `nguyenvantai-imfine/final_mobile`.
+- Working branch: `feature/tv1-phase-1`.
+- Branch head at audit: `0c5f12610a83ef5cf3f9aaa87299679281626865`.
+- The head commit adds the three project reference documents under `docs/`; it does not change Android source.
+- No application source, Firebase Rules, live Firebase data, seed data, or deployment configuration was changed in this audit.
+
+**Documents read**
+- `docs/TV1_PROGRESS.md` in full, including work plan, owner flows, blocker register and Sessions 1–12.
+- `docs/FIREBASE_PHASE_2_HANDOFF.md`.
+- `docs/FinalProject_2026_2027.pdf` (3 pages; rendered and visually inspected).
+- `docs/Ke_hoach_Mobile_Banking_18-28_11.xlsx` (all 7 worksheets).
+- `docs/Marking.xlsx`.
+- `docs/android-ui/MASTER_AGENT_INSTRUCTIONS.md` v1.2.
+- `docs/android-ui/FORM_01_HANDOFF.md`.
+- `docs/android-ui/ANDROID_DESIGN_SYSTEM.md` v1.0.
+- `docs/android-ui/Mobile_Banking_Screens_and_Navigation.md`.
+- `docs/android-ui/SHARED_COMPONENT_SPECIFICATION.md`.
+- `docs/android-ui/DESIGN (1).md` and `DESIGN (2).md`; both have the same Git blob SHA and identical contents.
+
+**Project requirements and grading baseline confirmed**
+- The assignment requires Customer and Bank Officer roles; login/eKYC; OTP 2FA for every persisted transaction; checking/saving/mortgage account views; saving rate and monthly profit; monthly or biweekly mortgage repayment; transaction validation before persistence; internal/interbank transfer; VNPay or Stripe; utilities; map and shortest walking directions; chatbot with feature links.
+- Technical deliverables include Android app, preferably cloud database such as Firebase, Google Play deployment, a report covering Architecture, Analysis & Design (class/ER diagrams/use cases/solution diagrams), Implementation, User Interface, and a demo video.
+- The marking rubric totals 10 points: Architecture 1; Analysis & Design 3 (Class Diagram 1, UI 1, Database Design 1); Features 5 (User Profiles 1, Security 1, Account Management 0.5, Transaction Management 1, Utilities 0.5, Navigation 0.5, Chatbot 0.5); Report/Demo 1.
+- The workbook work plan covers 76 tasks and 257 team-hours: TV1 86h, TV2 86h, TV3 85h. Its intended schedule is 2026-11-18 through 2026-11-28.
+- **Plan-data warning:** all task status cells in the workbook's `Lộ trình` sheet still display `Chưa bắt đầu`, despite implementation commits recorded in this progress file. Treat the workbook as the original estimate/schedule, not as a live status tracker. Its planned date window has ended; actual status must come from source, test evidence and this work log.
+
+**Important plan-versus-security conflict**
+- The workbook's proposed technology notes suggest using client-side Firestore `runTransaction` to mutate financial records to avoid Cloud Functions billing.
+- This is incompatible with the current checked-in Firestore Rules and the approved Firebase handoff: Android clients cannot write balances, ledger transactions, orders, OTP state, KYC decisions, roles or audit logs.
+- The security boundary and current Rules take precedence over the old cost workaround. Do not re-enable client financial writes or report fake-success. A trusted backend/API contract and deployment/billing decision are still required for mutations.
+
+**UI governance and canonical-document interpretation**
+- `MASTER_AGENT_INSTRUCTIONS.md` v1.2 is marked APPROVED — CLOSED and records Project Owner decisions C-01 through C-27. It is the current Form 01 governance record.
+- `FORM_01_HANDOFF.md` is an earlier handoff and still describes pre-approval / next Form 02 preparation. Where it conflicts with the later v1.2 master instructions, use `MASTER_AGENT_INSTRUCTIONS.md`.
+- `ANDROID_DESIGN_SYSTEM.md` v1.0 is the approved baseline: Android Native XML, Java 17, Material 3 Light, Primary `tdt_brand_primary #A50064`, Secondary `tdt_secondary #B70071`, foundation tokens, Small 12dp, Medium 16dp, BottomSheet 24dp top. Typography scale, general spacing, elevation, icon family and many states remain PENDING/DEFERRED.
+- `SHARED_COMPONENT_SPECIFICATION.md` is explicitly SUBMITTED FOR OWNER REVIEW — NOT APPROVED. Do not implement its PENDING component variants as if they were approved.
+- `DESIGN (1).md` and `DESIGN (2).md` are duplicate blobs and should not be treated as higher authority than the approved Android Design System.
+- `Mobile_Banking_Screens_and_Navigation.md` is a 56-screen navigation inventory. The later, owner-authored flows and screen registry in this `TV1_PROGRESS.md` supersede older numbering where they conflict; the [15] screen-ID collision remains an open owner decision.
+
+**Full accessible-branch backend scan**
+- Read remote branch refs and recursively inspected trees for `duc`, `feature/firebase-phase-2`, `feature/tv1-phase-1`, `huy`, `layout`, `main`, and `tai`.
+- No Cloud Functions, Cloud Run, API server or other runtime backend source directory was found in those branches.
+- Firebase configuration, Firestore/Storage Rules and `firebase-seed/` exist; the seed is an Admin SDK data seeder, not a deployed transaction backend.
+- Backend status is therefore: `NOT_FOUND_AFTER_FULL_BRANCH_AUDIT` for source in the accessible repository branches; separately deployed external backend remains `UNKNOWN_NOT_ACCESSIBLE`.
+
+**Latest source re-check**
+- `MainActivity.java` now waits 2 seconds and routes unauthenticated users to `OnboardingActivity`; the activity is registered in `AndroidManifest.xml`. This resolves the source-level splash-delay mismatch (B10), but still requires local runtime QA.
+- `CustomerMainActivity.openMortgageAccount()` now reads the customer's root `accounts` and passes MORTGAGE plus optional CHECKING account extras to `MortgageDetailActivity`.
+- `AccountRepository` currently reads root `accounts`, `transactions` and `loan_installments`; financial/preference mutation methods return an explicit backend-required error instead of writing from the client.
+- `MortgageScheduleActivity` reads persisted root `loan_installments`, and renders only records returned by Firestore. The seed schema discussed in prior sessions contains 12 rows per mortgage, not a full 120/240-period schedule.
+- **Newly observed consistency gap:** `MortgageDetailActivity.renderMortgageDetails()` and `confirmPayNextInstallment()` still call `FinancialCalculator.generateAmortizationSchedule()` and use display fallbacks such as 600,000,000 VND initial principal, 120 periods, 9.8% annual rate, and 05/12/2026 next due date. Recent payments / next-payment amounts on the detail screen can therefore be synthetic or stale while the schedule screen is Firestore-backed. Payment itself is blocked safely by the current repository callback, but the displayed proposed payment must not be treated as authoritative.
+- The monthly/fortnightly control is interactive. The fortnightly option explicitly explains that no verified fortnightly contract schedule is present; it does not synthesize dates or amounts.
+- Manifest still registers only the core activities (Main, Onboarding, Login, Customer/Officer home, account list, checking/saving/mortgage details, mortgage schedule) and SessionWatchService. Most other planned screen layouts still lack verified Activity/Manifest/navigation integration.
+
+**Validation status**
+- This GitHub-only review verified source text and commit/tree metadata. It did not run `./gradlew :app:assembleDebug`, `./gradlew :app:testDebugUnitTest`, AAPT2, Firebase Emulator rules tests or device/emulator interactions.
+- Session 11 fixed the mortgage mapper compile error, but the log says build/tests were not rerun after that correction.
+- Session 12 mortgage navigation/frequency changes were source-checked but not Gradle/emulator-tested.
+- Do not claim the latest branch head is build-green based on earlier successful builds from earlier commits.
+
+**Recommended next work, preserving original dependencies**
+1. Pull the current branch head and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`; fix and record the exact output before expanding scope.
+2. Test Home → Mortgage Detail → Mortgage Schedule on an authenticated demo account. Verify the account extras, matching root `loan_installments`, filters, empty/error states and actual persisted row count.
+3. Align `MortgageDetailActivity` with the persisted installment source already used by `MortgageScheduleActivity`; remove fabricated repayment values from the UI or clearly show unavailable fields until an authoritative source exists. Keep payment disabled until a trusted backend contract is available.
+4. Confirm the mortgage's contractual frequency (monthly or biweekly), amortization formula (annuity vs equal principal), due-date convention, rate conversion, rounding and complete schedule source with the owner/team. Do not generate the missing schedule without approval.
+5. Confirm whether a separately deployed backend exists and obtain its authenticated API contract. Until then, keep protected financial mutations fail-closed.
+
+**Files changed in this documentation session**
+- `docs/TV1_PROGRESS.md` only.
+
+**Commit**
+- See the commit created by this update in GitHub; the exact SHA is to be verified after the write completes.
