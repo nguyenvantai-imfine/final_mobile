@@ -450,7 +450,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_gravity="top"
-                        android:gravity="space_between"
+                        android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="12dp">
 
@@ -479,6 +479,11 @@
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
+
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
 
                         <LinearLayout
                             android:layout_width="wrap_content"
