@@ -2228,3 +2228,70 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Owner-reported test evidence**
 - Manual Emulator validation: all five login-lockout scenarios passed (reported 2026-11-29).
 - Gradle compilation and JUnit results are recorded in the preceding Session 25 validation entry.
+
+
+## 2026-11-29 – Owner acceptance reconciliation and current TV1 work position
+
+**Owner acceptance update**
+- At the owner's request, T10 (Customer/Officer role navigation, role guard, session/logout behavior and the local login-lockout UX) is considered **COMPLETE for the current TV1 acceptance scope**. The owner reports extensive manual testing and explicitly asked to move on rather than hold the project on the remaining checklist.
+- The five persistence/lockout Emulator scenarios are individually recorded in Session 26 as passed by the owner.
+- First-login mandatory password-change enforcement and account-wide/server-side failed-login throttling are retained as **deferred security-hardening follow-ups**, not blockers to the owner's current T10 acceptance. Their eventual implementation still needs an approved profile contract and trusted Firebase/backend enforcement; this note does not claim those server-side capabilities exist.
+- T16 root Firestore account/transaction/installment read integration is implemented in source; the owner has previously reported successful account/customer data checks and successful Android builds/tests.
+- T17 mortgage schedule/formula follow-up remains **DEFERRED BY OWNER**. Do not regenerate 120-period or fortnightly schedules as part of the next task.
+- T18 has FinancialCalculatorTest.java; the owner previously reported testDebugUnitTest successful. The calculator's mortgage schedule currently uses equal-principal/decreasing-balance math; do not silently re-label it as annuity math.
+
+**Next task selection**
+- T23 (transaction OTP 2FA) and T24 (atomic financial transaction execution) are the next dependency-linked workstream, but implementation of real transaction OTP and money mutations is blocked until a trusted backend/API contract is available.
+- The checked-in Firestore Rules intentionally deny all Android client access to /otp and deny client writes to accounts, transactions, orders and privileged KYC/audit/rate data. No weaker client-side OTP verifier or client-side balance mutation is permitted.
+- A separate backend deployment may exist outside this repository, but no runtime backend source was found in the accessible repo branches during prior audits. Treat backend availability as unknown, not as implemented.
+
+### 2026-11-29 – Session 27: Start T29 CameraX + ML Kit face interaction flow
+
+**Scope**
+- Start T29 with a limited on-device face capture and interaction flow.
+- This implementation detects a single visible face and observes a simple sequence (eyes open, blink, head turn, look forward). It is explicitly **not** identity verification, CCCD matching, robust liveness detection or anti-spoof protection.
+
+**Implementation**
+- Added CameraX dependencies using stable 1.6.2 artifacts and bundled ML Kit face detection com.google.mlkit:face-detection:16.1.7.
+- Added the Android CAMERA permission and declared front-camera hardware as optional; runtime permission is requested only when the customer opens the eKYC capture screen.
+- Added CUSTOMER-protected CustomerEkycFaceActivity, registered it in the Manifest and wired the Customer Profile camera action to open it.
+- Camera screen now creates a front-camera PreviewView inside the existing face-camera viewport, runs ML Kit face detection through CameraX ImageAnalysis, requires exactly one face, and checks that the detected face is approximately centered and within a usable frame size.
+- Added pure-Java FaceChallengeState to sequence baseline eye-open frames, blink-close, eye re-open, head turn, and return-to-forward. Added four JUnit test cases for the completed sequence, face-loss reset, missing eye classifications and insufficient head turn.
+- The capture action becomes available only after the local interaction sequence reaches READY. ImageCapture writes a temporary JPEG to the app's private cache directory; the temporary image is deleted when the Activity exits or when the user retakes.
+- No Firebase Storage upload, KYC document write, identity-match claim or Officer approval is performed by this T29 slice.
+- Replaced the former static “98% pass”, CCCD match, 3D liveness and anti-spoof success placeholders on this screen with live status fields and explicit limitations. Customer display name is loaded from the signed-in user's Firestore profile; CCCD is shown as unavailable because the current schema does not provide verified CCCD data.
+
+**Files changed / added**
+- Updated: gradle/libs.versions.toml
+- Updated: app/build.gradle.kts
+- Updated: app/src/main/AndroidManifest.xml
+- Updated: app/src/main/java/com/example/ck_mobile/ui/customer/CustomerProfileActivity.java
+- Added: app/src/main/java/com/example/ck_mobile/ui/customer/CustomerEkycFaceActivity.java
+- Added: app/src/main/java/com/example/ck_mobile/utils/FaceChallengeState.java
+- Added: app/src/test/java/com/example/ck_mobile/utils/FaceChallengeStateTest.java
+- Updated: app/src/main/res/layout/activity_customer_ekyc_face.xml
+- Updated: app/src/main/res/values/strings.xml
+- Updated: docs/TV1_PROGRESS.md
+
+**Source-level checks**
+- Confirmed the new Activity is registered and extends BaseSecureActivity with required role CUSTOMER.
+- Confirmed the Profile camera button opens the new Activity.
+- Confirmed camera permission, PreviewView host ID, dynamic status IDs, capture/retake IDs and corresponding Activity lookups are present.
+- Confirmed the former static “98%” and “Liveness Detection PASS” values are no longer rendered in the modified capture layout.
+- Confirmed four pure-Java state-machine tests are present.
+- No Gradle build, JUnit execution or physical/Emulator camera test was run by this agent. Dependency resolution, CameraX binding, ML Kit model startup, camera permission behavior and the movement thresholds remain pending owner validation.
+
+**T29 limitations / next validation**
+- The eye-blink/head-turn sequence is a basic interaction heuristic only. A replayed video or other spoof may still pass; do not use it to authorize high-value financial operations.
+- The captured image remains local to app cache and is not submitted as a KYC application. Secure Storage upload, backend verification, CCCD comparison, review state and audit trail are separate work.
+- T29 remains **IN PROGRESS** until the owner pulls, builds, runs unit tests, and verifies preview, single-face detection, blink/head-turn progression, capture, retake, permission denied and app-exit cleanup on an Emulator/device.
+
+**Owner validation commands**
+1. git pull origin feature/tv1-phase-1
+2. ./gradlew :app:assembleDebug
+3. ./gradlew :app:testDebugUnitTest
+4. Install and open Customer Profile → camera action; test permission allow/deny, face centering, blink, head turn, looking forward, capture and retake.
+
+**Dependency references checked on 2026-11-29**
+- CameraX stable release notes: https://developer.android.com/jetpack/androidx/releases/camera
+- ML Kit Android face detection setup and artifact versions: https://developers.google.com/ml-kit/vision/face-detection/android
