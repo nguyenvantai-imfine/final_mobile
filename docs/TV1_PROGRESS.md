@@ -2361,3 +2361,21 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - T29: **IN PROGRESS**; owner confirmed laptop webcam works through the Emulator, but the full face interaction/capture sequence still needs validation.
 - T30: **BLOCKED ON TRUSTED VERIFICATION/BACKEND CONTRACT**; do not use the local face interaction heuristic to authorize a high-value transaction.
 - T48: **IN PROGRESS**; automated Rules suite added, awaiting local execution and result review.
+
+
+### 2026-11-30 – Session 30: First owner execution attempt for T48 blocked by local Java runtime
+
+**Owner-provided command results**
+- Owner entered `firestore-tests` and ran `npm install`; npm installed 686 packages and completed the dependency audit.
+- npm reported 20 dependency vulnerabilities (15 moderate, 5 high), several deprecation notices, and install-script approval warnings. These are recorded for a separate dependency review; do not run `npm audit fix --force` without reviewing the proposed breaking changes.
+- Owner then ran `npm test`. Firebase CLI stopped before starting the Firestore Emulator with: `firebase-tools no longer supports Java version before 21. Please install a JDK at version 21 or above to get a compatible runtime.`
+- Consequently, **none of the 12 Firestore Rules tests executed** in this attempt. No Rules pass/fail result can be inferred.
+
+**Blocker / next action**
+- The test environment requires JDK 21 or newer. Check the active Git Bash Java runtime with `java -version`, `where.exe java` and `echo "$JAVA_HOME"`.
+- Prefer a verified JDK 21+ runtime (Android Studio bundled JBR if it reports 21+, otherwise install a JDK 21 distribution) and set `JAVA_HOME` / `PATH` for the current shell before rerunning `npm test`.
+- Do not change application Gradle/JVM configuration solely to work around this Firebase CLI prerequisite.
+- After Java is corrected, rerun `npm test` from `firestore-tests` and record the actual individual test results.
+
+**T48 status**
+- Emulator test suite is implemented but remains **AWAITING EXECUTION**. This attempt is an environment prerequisite failure, not a Firestore Rules test failure.
