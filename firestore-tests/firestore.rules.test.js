@@ -214,6 +214,9 @@ describe("Customer ownership and least privilege", () => {
     await assertSucceeds(getDocs(collection(db, "config")));
     await assertSucceeds(getDoc(doc(db, "kyc/alice")));
     await assertFails(getDoc(doc(db, "kyc/bob")));
+
+    await assertSucceeds(getDoc(doc(db, "orders/order-alice")));
+    await assertFails(getDoc(doc(db, "orders/order-bob")));
     await assertFails(getDocs(collection(db, "audit_logs")));
   });
 
@@ -248,6 +251,10 @@ describe("Customer ownership and least privilege", () => {
   it("denies all client mutations to financial, KYC, OTP and audit collections", async () => {
     const db = customerDb("alice");
 
+    await assertFails(setDoc(doc(db, "users/new-customer"), {
+      role: "CUSTOMER", status: "ACTIVE"
+    }));
+    await assertFails(updateDoc(doc(db, "users/alice"), { role: "OFFICER" }));
     await assertFails(setDoc(doc(db, "accounts/new-account"), {
       ownerUid: "alice", type: "CHECKING", balance: 999999999
     }));
