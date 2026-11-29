@@ -518,3 +518,16 @@ T08 design is accepted; T09/T10 source inspection is documented. The Coordinator
 - T11 status: **FUNCTIONAL IMPLEMENTATION PRESENT — ARCHITECTURE ACCEPTANCE REQUIRED**. No Java/XML changes, build or tests were run during this audit. Do not mark complete until Owner accepts the current custom navigation/Activity architecture or authorizes a refactor to Fragment + BottomNavigationView.
 - T12 definition: Customer profile view/edit for full name, phone, address and password change; edits must persist to Firestore. T12 is not started and must wait until T11 is resolved.
 - Continue to update `docs/TV1_PROGRESS.md` and this roadmap after each task. Keep all integration on `feature/tv1-phase-1`; do not merge to `main`.
+
+
+### 10.7 T11 owner acceptance and T12 implementation gate (2026-11-30)
+
+- Owner accepted the existing `CustomerMainActivity` + custom `LinearLayout` bottom navigation. T11 is **COMPLETE — OWNER ACCEPTED CURRENT IMPLEMENTATION**; do not refactor to Fragment/Material BottomNavigationView.
+- T12 source audit inspected CustomerProfileActivity, BankDataRepository, profile/edit/password XML layouts, Manifest and Firestore Rules.
+- Profile read/display is implemented. Edit-profile and change-password XML layouts exist, but corresponding Customer Activities and Manifest registrations are missing; no profile update repository method or wired entry points exist.
+- Firestore Rules explicitly deny all client writes to `users/{uid}`. Do not weaken this rule to permit arbitrary self-updates.
+- Phone is a login alias; a safe phone update must validate uniqueness and synchronize the normalized login lookup record with the user profile. No trusted Cloud Functions/backend implementation was found in the repository root.
+- Password change can use Firebase Auth reauthentication followed by updatePassword; never store passwords in Firestore.
+- T12 status: **NOT COMPLETE — BLOCKED ON TRUSTED PROFILE UPDATE CONTRACT**. Recommended contract: callable Cloud Function or authenticated backend endpoint that verifies caller UID, validates allowed fields and phone uniqueness, atomically updates users/{uid} + login lookup aliases, writes updatedAt/audit log, and refuses client-supplied role/status/kycStatus.
+- No application source, Firestore Rules, build or tests were changed/run during this audit. Documentation only.
+- Before implementing T12, Owner must approve the trusted profile update mechanism (Cloud Functions or an existing backend/API). Keep all integration on `feature/tv1-phase-1`.
