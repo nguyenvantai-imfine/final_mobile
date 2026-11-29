@@ -2050,3 +2050,13 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - Firestore source bindings implemented for the screens described above.
 - Runtime sync, Rules behavior under the actual Firebase accounts, Gradle build and unit tests remain pending owner validation.
 - T10 remains **IN PROGRESS** until the owner reports successful build, tests and emulator checks.
+
+
+**Final review follow-up for Session 22**
+- Replaced the remaining hard-coded customer filter counts with counts computed from the Firestore customer records.
+- Replaced Officer dashboard's fixed KYC queue/quick-action badge counts with the actual pending KYC count.
+- Removed the unsupported Officer "on shift" badge and set the shift field to an unavailable state because the current profile schema does not store shifts.
+- Added Firestore effective-date/product/status text to the interest-rate table and hid the stale sample rate-edit proposal form.
+- Initialized branch distance/open-status fields to unavailable before data loads, so an empty/error result cannot leave sample "650m/open now" text behind.
+- Latest review commits: `82d14aa6af98059e129c93aff070d5e41facb1ac` (branch-map empty/loading state) and `217e9225e4dc9edd12cf8176d2554c32ebbd1f0f` (interest-rate loading error state).
+- Final checks remain source-level. No Android SDK is configured in this execution environment; local Gradle build, unit tests and live Firestore runtime checks are still pending owner validation.
