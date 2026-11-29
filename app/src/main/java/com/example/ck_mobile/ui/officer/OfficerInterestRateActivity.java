@@ -127,6 +127,9 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
+                for (TextView view : termViews.values()) {
+                    if (view != null) view.setText("Không tải được");
+                }
                 for (TextView view : rateViews.values()) {
                     if (view != null) view.setText("—");
                 }
