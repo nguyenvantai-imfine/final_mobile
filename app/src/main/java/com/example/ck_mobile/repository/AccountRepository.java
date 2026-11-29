@@ -2,6 +2,7 @@ package com.example.ck_mobile.repository;
 
 import com.example.ck_mobile.model.AccountTransaction;
 import com.example.ck_mobile.model.BankAccount;
+import com.example.ck_mobile.model.MortgageInstallment;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -41,6 +42,11 @@ public class AccountRepository {
 
     public interface ActionCallback {
         void onSuccess(String message);
+        void onError(String message);
+    }
+
+    public interface InstallmentsCallback {
+        void onSuccess(List<MortgageInstallment> installments);
         void onError(String message);
     }
 
@@ -132,6 +138,62 @@ public class AccountRepository {
                 })
                 .addOnFailureListener(e ->
                         callback.onError("Lỗi tải biến động số dư: " + readableError(e)));
+    }
+
+    /** Read persisted mortgage schedule rows from the root /loan_installments collection. */
+    public void getMortgageInstallments(String uid, String accountId, double initialPrincipal,
+                                        InstallmentsCallback callback) {
+        if (uid == null || uid.trim().isEmpty() || accountId == null || accountId.trim().isEmpty()) {
+            callback.onError("Thiếu thông tin người dùng hoặc khoản vay.");
+            return;
+        }
+
+        db.collection("loan_installments")
+                .whereEqualTo("accountId", accountId)
+                .orderBy("installmentNumber")
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    List<MortgageInstallment> installments = new ArrayList<>();
+                    double principalScheduled = 0;
+                    if (snapshot != null) {
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            MortgageInstallment item = mapInstallment(document, initialPrincipal, principalScheduled);
+                            if (item != null) {
+                                principalScheduled += item.getPrincipalAmount();
+                                installments.add(item);
+                            }
+                        }
+                    }
+                    callback.onSuccess(installments);
+                })
+                .addOnFailureListener(e ->
+                        callback.onError("Lỗi tải lịch trả nợ: " + readableError(e)));
+    }
+
+    private MortgageInstallment mapInstallment(DocumentSnapshot document, double initialPrincipal,
+                                               double principalScheduledBefore) {
+        if (document == null || !document.exists()) return null;
+        Integer installmentNumber = integer(document, "installmentNumber");
+        Double principal = number(document, "principalAmount");
+        Double interest = number(document, "interestAmount");
+        if (installmentNumber == null || principal == null || interest == null) return null;
+
+        Date dueDate = toDate(document.get("dueDate"));
+        MortgageInstallment item = new MortgageInstallment();
+        item.setPeriodNumber(installmentNumber);
+        item.setTotalPeriods(0);
+        item.setYear(dueDate != null ? Integer.parseInt(
+                new SimpleDateFormat("yyyy", Locale.US).format(dueDate)) : 0);
+        item.setDueDate(formatDate(document.get("dueDate"), "dd/MM/yyyy"));
+        item.setPrincipalAmount(principal);
+        item.setInterestAmount(interest);
+        Double totalDue = number(document, "totalDue");
+        item.setTotalAmount(totalDue != null ? totalDue : principal + interest);
+        item.setRemainingBalance(Math.max(0, initialPrincipal - principalScheduledBefore - principal));
+        item.setStatus(document.getString("status"));
+        item.setReceiptCode(document.getString("transactionId") != null
+                ? document.getString("transactionId") : "MTG-" + number);
+        return item;
     }
 
     /**
