@@ -1118,7 +1118,7 @@
 
         <!-- Tab 4: Bản đồ / Trợ lý -->
         <LinearLayout
-            android:id="@+id/nav_cust_chatbot"
+            android:id="@+id/nav_cust_map"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
