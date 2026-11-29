@@ -1,6 +1,7 @@
 package com.example.ck_mobile.ui.customer;
 
 import android.os.Bundle;
+import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -87,7 +88,8 @@ public class CustomerProfileActivity extends BaseSecureActivity {
 
         View camera = findViewById(R.id.btn_camera);
         if (camera != null) {
-            camera.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
+            camera.setOnClickListener(v ->
+                    startActivity(new Intent(CustomerProfileActivity.this, CustomerEkycFaceActivity.class)));
         }
     }
 
