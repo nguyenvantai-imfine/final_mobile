@@ -2,7 +2,7 @@ import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { normalizeVietnamPhone, validateCustomerProfilePayload } from "./profile";
+import { CustomerProfileInput, normalizeVietnamPhone, validateCustomerProfilePayload } from "./profile";
 
 initializeApp();
 
@@ -14,7 +14,7 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
     throw new HttpsError("unauthenticated", "Vui lòng đăng nhập lại.");
   }
 
-  let input;
+  let input: CustomerProfileInput;
   try {
     input = validateCustomerProfilePayload(request.data);
   } catch (error) {
@@ -29,6 +29,9 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
   }
 
   const authUser = await getAuth().getUser(uid);
+  if (authUser.disabled) {
+    throw new HttpsError("permission-denied", "Tài khoản Firebase Authentication đã bị vô hiệu hóa.");
+  }
   if (!authUser.email) {
     throw new HttpsError("failed-precondition", "Tài khoản chưa có email đăng nhập hợp lệ.");
   }
