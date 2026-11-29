@@ -2392,3 +2392,48 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - The owner's first `npm test` attempt did not start the Firestore Emulator because Firebase CLI 15.37.0 requires JDK 21+, while the active Java runtime was older.
 - Therefore, the 12 test cases have **not been executed and have no pass/fail result**. T48 acceptance is the owner's scope decision, not evidence of a passing Emulator test run.
 - Keep the JDK 21+ execution and npm dependency vulnerability review as deferred validation/hardening items. Do not claim 12/12 tests passed.
+
+
+### 2026-11-30 — Session 32: Project Owner confirms scope and authoritative Firestore ERD (T07)
+
+**Project Owner scope decisions**
+- T01–T04: Owner confirms COMPLETE. Reporting/template work is out of the execution scope; do not request or prepare report deliverables for these tasks.
+- T05: Owner confirms the application flows have been designed. Treat flow design as completed input; implementation verification remains part of the relevant code tasks.
+- T06: Owner explicitly skips the QR/link distribution task variant and will distribute/install the app using an APK link. Do not implement a QR-code distribution feature unless the Owner later reopens it.
+- Work from T07 onward is focused on application code, data model, Firestore logic, security, integrations and tests. Ignore report-writing tasks within T01–T68.
+
+**Authoritative schema decision**
+- Owner supplied the diagram image and exact Mermaid source titled “TDT BANK — COMPLETE DEMO DATABASE ERD”.
+- The ERD is now the authoritative logical Firestore model: exactly 16 collections; CHAT_MESSAGES is stored under users/{uid}/chat_messages/{messageId}.
+- Canonical root collections: users, login_lookup, kyc, otp, accounts, account_lookup, rates, transactions, loan_installments, service_catalog, orders, banks, audit_logs, branches and config.
+- No separate bills collection exists in this ERD. Bill payment documents are ORDERS with type=BILL and bill-specific fields customerCode, period and dueDate.
+- ACCOUNTS and TRANSACTIONS are root-level collections. Do not use users/{uid}/accounts or accounts/{accountId}/transactions as canonical paths.
+- Firebase Authentication owns passwords. LOGIN_LOOKUP stores UID and canonical email aliases only.
+- Monetary persistence uses positive integer VND values; TRANSACTIONS uses credit to indicate direction. Rates use annualRateBps. OTP verifier state is trusted-backend-only.
+- Full Mermaid definition, paths, collection dictionary, interpretation, security constraints and source alignment notes are committed in docs/ERD_TDT_BANK_COMPLETE.md.
+
+**Source inspection / alignment findings**
+- AccountRepository reads root-level accounts, transactions, loan_installments and rates and maps the canonical Firestore fields to Android presentation models.
+- BankDataRepository reads root-level users, kyc, accounts, rates, orders, audit_logs, service_catalog and branches.
+- firestore.rules includes root-level collection matches and denies client read/write of OTP verifier documents; rule behavior still requires passing Emulator validation.
+- firestore.indexes.json contains baseline indexes for transactions, orders, accounts, loan_installments, KYC and service_catalog; query/index completeness still needs a separate audit.
+- firebase-seed/seed.js seeds root-level collections and adds isDemo as a demo/security extension not listed in the canonical ERD. Inspect its exact fields/enums before any --apply.
+- FirestoreTestDataSeeder.java is LEGACY/INCOMPATIBLE: it writes users/{uid}/accounts/{accountId} and nested transaction documents, and uses an older banks field shape. Do not run it as a canonical seed path.
+- UserProfile.java, BankAccount.java, AccountTransaction.java and MortgageInstallment.java contain legacy/UI-oriented properties. They must be mapped through explicit repository/DTO adapters; do not serialize these classes directly as canonical Firestore documents.
+- Canonical OTP/backend transaction operations remain blocked until the trusted backend/API contract exists.
+- No live Firebase deployment or database mutation was performed in this session.
+
+**T07 status**
+- T07 — ERD / Firestore schema definition: COMPLETE as a design/documentation deliverable, subject to Owner marking the plan.
+- Acceptance boundary: this confirms the schema definition and handoff documentation, not full migration of all Android models/helpers, Rules Emulator test success, backend availability, or live deployment.
+- Follow-up source-alignment work must be assigned to later code tasks; do not silently change the Owner's ERD.
+
+**Files changed**
+- Added docs/ERD_TDT_BANK_COMPLETE.md.
+- docs/PROJECT_COMPLETION_ROADMAP.md and this progress log are being updated with the Owner's task scope and schema decision.
+
+**Build / test evidence**
+- This session performed remote source inspection only. No Gradle build, Android emulator test, Firestore Emulator test, APK build or live Firebase operation was run.
+
+**Stop condition**
+- Stop after T07. Wait for the Project Owner to mark T07 and authorize the next task. Do not start T08 automatically.
