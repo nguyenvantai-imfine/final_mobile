@@ -2,7 +2,7 @@
 
 ## Scope
 
-Firebase-only setup ported selectively from branch `tai` to a feature branch based on `main`. No UI/business modules from `tai` are merged. No live Firebase deployment is performed by this change.
+Firebase-only setup ported selectively from branch `tai` to a feature branch based on `main`. No UI/business modules from `tai` are merged. **Deployment update (2026-11-30):** the Project Owner later deployed only `firestore.rules` to `ebank-final`; see Deployment status below.
 
 ## Files
 
@@ -34,16 +34,25 @@ The current `main` login flow reads `login_lookup/{lookupId}` and expects fields
 
 - JSON syntax checked for `firebase.json`, `.firebaserc`, `firestore.indexes.json`, and `firebase-seed/package.json`.
 - Node syntax checked with `node --check firebase-seed/seed.js`.
-- Rules have not yet been deployed or tested in the Firebase Emulator Suite in this environment.
+- Owner-reported local Firestore Rules Emulator run passed 19/19 tests using isolated project ID `demo-tdt-bank` (2026-11-30).
 - Firebase Console provider/database/bucket state has not been verified.
+
+## Deployment status — 2026-11-30
+
+- Target project: `ebank-final` (project number `572197436193`).
+- Owner ran `firebase deploy --only firestore:rules --project ebank-final` from `feature/tv1-phase-1`.
+- Firebase CLI reported that `firestore.rules` compiled successfully, was released to Cloud Firestore, and `Deploy complete!`.
+- **Only Firestore Security Rules were deployed.** Firestore indexes, Cloud Functions, Storage Rules and Hosting were not deployed by this command.
+- The 19/19 Emulator result validates the checked-in Rules locally; the CLI deployment output separately confirms that Rules were released to the live project.
+- Android profile edit persistence after deployment remains pending Owner device verification. Do not assume the app flow is fixed until name/address edits are saved and reread successfully.
 
 ## Deployment safeguards
 
 1. Verify that project `ebank-final` is the intended demo project.
 2. Enable Email/Password Authentication and confirm Firestore exists.
 3. Review current live Firestore/Storage Rules before replacing them.
-4. Run Emulator Suite rules tests before deployment.
-5. Deploy Firestore rules/indexes first. Deploy Storage rules only after Storage is enabled and billing requirements are understood.
+4. Run Emulator Suite Rules tests before any future Rules change/deployment.
+5. Deploy only the intended component (for example, `firebase deploy --only firestore:rules --project ebank-final`). Deploy Storage rules only after Storage is enabled and billing requirements are understood.
 6. Run the seed dry-run, review counts, then run `node seed.js --apply` with a local Service Account key.
 
 ## Important compatibility follow-up
