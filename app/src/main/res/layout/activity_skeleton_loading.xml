@@ -113,10 +113,14 @@
                             android:layout_marginStart="8dp"
                             android:background="@drawable/bg_skeleton" />
 
+                        <Space
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
                         <View
                             android:layout_width="24dp"
                             android:layout_height="24dp"
-                            android:layout_marginStart="auto"
                             android:background="@drawable/bg_skeleton_circle" />
                     </LinearLayout>
 
@@ -321,10 +325,14 @@
                         android:layout_height="16dp"
                         android:background="@drawable/bg_skeleton" />
 
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
                     <View
                         android:layout_width="64dp"
                         android:layout_height="12dp"
-                        android:layout_marginStart="auto"
                         android:background="@drawable/bg_skeleton" />
                 </LinearLayout>
 
@@ -360,10 +368,14 @@
                                     android:layout_height="28dp"
                                     android:background="@drawable/bg_skeleton" />
 
+                                <Space
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
                                 <View
                                     android:layout_width="48dp"
                                     android:layout_height="12dp"
-                                    android:layout_marginStart="auto"
                                     android:background="@drawable/bg_skeleton" />
                             </LinearLayout>
 
@@ -404,10 +416,14 @@
                                     android:layout_height="28dp"
                                     android:background="@drawable/bg_skeleton" />
 
+                                <Space
+                                    android:layout_width="0dp"
+                                    android:layout_height="1dp"
+                                    android:layout_weight="1" />
+
                                 <View
                                     android:layout_width="48dp"
                                     android:layout_height="12dp"
-                                    android:layout_marginStart="auto"
                                     android:background="@drawable/bg_skeleton" />
                             </LinearLayout>
 
@@ -449,10 +465,14 @@
                         android:layout_height="16dp"
                         android:background="@drawable/bg_skeleton" />
 
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
                     <View
                         android:layout_width="56dp"
                         android:layout_height="12dp"
-                        android:layout_marginStart="auto"
                         android:background="@drawable/bg_skeleton" />
                 </LinearLayout>
 
@@ -659,10 +679,14 @@
                         android:layout_height="16dp"
                         android:background="@drawable/bg_skeleton" />
 
+                    <Space
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:layout_weight="1" />
+
                     <View
                         android:layout_width="64dp"
                         android:layout_height="12dp"
-                        android:layout_marginStart="auto"
                         android:background="@drawable/bg_skeleton" />
                 </LinearLayout>
 
