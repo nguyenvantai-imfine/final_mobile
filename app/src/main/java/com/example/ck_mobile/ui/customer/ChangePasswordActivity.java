@@ -112,6 +112,6 @@ public class ChangePasswordActivity extends BaseSecureActivity {
 
     private void setSubmitting(boolean submitting) {
         btnSubmit.setEnabled(!submitting);
-        btnSubmit.setText(submitting ? "Đang xác thực..." : getString(R.string.submit_button));
+        btnSubmit.setText(submitting ? "Đang xác thực..." : getString(R.string.change_password_submit_button));
     }
 }
