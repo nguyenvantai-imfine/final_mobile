@@ -1,18 +1,24 @@
 package com.example.ck_mobile.ui.officer;
 
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
+
+import java.util.List;
 
 public class OfficerProfileActivity extends BaseSecureActivity {
     private BankDataRepository repository;
@@ -24,6 +30,9 @@ public class OfficerProfileActivity extends BaseSecureActivity {
     private TextView tvKpi1;
     private TextView tvKpi2;
     private TextView tvKpi3;
+    private LinearLayout auditContainer;
+    private View sectionAudit;
+    private View sectionProfile;
 
     @Override
     protected String getRequiredRole() {
@@ -44,13 +53,48 @@ public class OfficerProfileActivity extends BaseSecureActivity {
         tvKpi1 = findViewById(R.id.tv_officer_profile_kpi_1);
         tvKpi2 = findViewById(R.id.tv_officer_profile_kpi_2);
         tvKpi3 = findViewById(R.id.tv_officer_profile_kpi_3);
+        auditContainer = findViewById(R.id.officer_audit_list_container);
+        sectionAudit = findViewById(R.id.section_audit);
+        sectionProfile = findViewById(R.id.section_profile);
 
+        setText(tvEmployee, "Đang tải...");
+        setText(tvName, "Đang tải...");
+        setText(tvRole, "Nhân viên ngân hàng");
+        setText(tvDepartment, "Chưa cập nhật bộ phận");
+        setText(tvShift, "Chưa có dữ liệu ca làm");
         setText(tvKpi1, "—");
         setText(tvKpi2, "—");
         setText(tvKpi3, "—");
-        loadProfile();
-        OfficerNavigation.bind(this);
+        if (auditContainer != null) auditContainer.removeAllViews();
 
+        bindTabs();
+        OfficerNavigation.bind(this);
+        bindActions();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (repository != null) {
+            loadProfile();
+            loadAuditLogs();
+        }
+    }
+
+    private void bindTabs() {
+        View auditTab = findViewById(R.id.btn_tab_audit);
+        View profileTab = findViewById(R.id.btn_tab_profile);
+        if (auditTab != null) auditTab.setOnClickListener(v -> showSection(true));
+        if (profileTab != null) profileTab.setOnClickListener(v -> showSection(false));
+        showSection(true);
+    }
+
+    private void showSection(boolean showAudit) {
+        if (sectionAudit != null) sectionAudit.setVisibility(showAudit ? View.VISIBLE : View.GONE);
+        if (sectionProfile != null) sectionProfile.setVisibility(showAudit ? View.GONE : View.VISIBLE);
+    }
+
+    private void bindActions() {
         View handover = findViewById(R.id.btn_handover);
         View overlay = findViewById(R.id.modal_handover_overlay);
         View confirm = findViewById(R.id.btn_modal_handover_confirm);
@@ -73,12 +117,6 @@ public class OfficerProfileActivity extends BaseSecureActivity {
         View changePassword = findViewById(R.id.btn_change_password);
         if (changePassword != null) changePassword.setOnClickListener(v ->
                 AuthSessionHelper.showDevelopingToast(this));
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (repository != null) loadProfile();
     }
 
     private void loadProfile() {
@@ -105,6 +143,88 @@ public class OfficerProfileActivity extends BaseSecureActivity {
                 }
             }
         });
+    }
+
+    private void loadAuditLogs() {
+        repository.getRecentAuditLogs(20, new BankDataRepository.AuditCallback() {
+            @Override
+            public void onSuccess(List<BankDataRepository.AuditRecord> records) {
+                if (isFinishing() || isDestroyed() || auditContainer == null) return;
+                auditContainer.removeAllViews();
+                if (records == null || records.isEmpty()) {
+                    addAuditMessage("Firestore chưa có nhật ký kiểm toán.");
+                    return;
+                }
+                for (BankDataRepository.AuditRecord record : records) {
+                    MaterialCardView card = new MaterialCardView(OfficerProfileActivity.this);
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                    params.bottomMargin = dp(8);
+                    card.setLayoutParams(params);
+                    card.setRadius(dp(10));
+                    card.setCardElevation(dp(1));
+                    card.setCardBackgroundColor(ContextCompat.getColor(
+                            OfficerProfileActivity.this, R.color.tdt_surface_container_lowest));
+
+                    LinearLayout content = new LinearLayout(OfficerProfileActivity.this);
+                    content.setOrientation(LinearLayout.VERTICAL);
+                    content.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+                    TextView title = new TextView(OfficerProfileActivity.this);
+                    title.setText(actionLabel(record.action) + " • " + record.targetType);
+                    title.setTextColor(ContextCompat.getColor(
+                            OfficerProfileActivity.this, R.color.tdt_text_primary));
+                    title.setTextSize(14);
+                    title.setTypeface(null, android.graphics.Typeface.BOLD);
+                    content.addView(title);
+
+                    addDetail(content, record.detail);
+                    addDetail(content, "Mã đối tượng: " + record.targetId);
+                    addDetail(content, "Thời gian: " + record.createdAt);
+                    card.addView(content);
+                    auditContainer.addView(card);
+                }
+            }
+
+            @Override
+            public void onError(String message) {
+                if (auditContainer != null) {
+                    auditContainer.removeAllViews();
+                    addAuditMessage("Không thể tải nhật ký: " + message);
+                }
+            }
+        });
+    }
+
+    private String actionLabel(String action) {
+        if ("CREATE_CUSTOMER".equalsIgnoreCase(action)) return "Tạo hồ sơ khách hàng";
+        if ("APPROVE_KYC".equalsIgnoreCase(action)) return "Duyệt eKYC";
+        if ("REJECT_KYC".equalsIgnoreCase(action)) return "Từ chối eKYC";
+        if ("UPDATE_RATES".equalsIgnoreCase(action)) return "Cập nhật lãi suất";
+        return action == null ? "Hoạt động" : action;
+    }
+
+    private void addDetail(LinearLayout parent, String value) {
+        TextView text = new TextView(this);
+        text.setText(value == null || value.trim().isEmpty() ? "—" : value);
+        text.setTextColor(ContextCompat.getColor(this, R.color.tdt_text_secondary));
+        text.setTextSize(12);
+        text.setPadding(0, dp(3), 0, 0);
+        parent.addView(text);
+    }
+
+    private void addAuditMessage(String value) {
+        TextView text = new TextView(this);
+        text.setText(value);
+        text.setTextColor(ContextCompat.getColor(this, R.color.tdt_text_secondary));
+        text.setTextSize(13);
+        text.setGravity(Gravity.CENTER_VERTICAL);
+        text.setPadding(dp(10), dp(16), dp(10), dp(16));
+        auditContainer.addView(text);
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private void setText(TextView view, String value) {
