@@ -8,15 +8,22 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.model.BankAccount;
+import com.example.ck_mobile.repository.AccountRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.auth.FirebaseUser;
+
+import android.widget.Toast;
+
+import java.util.List;
 
 public class CustomerMainActivity extends BaseSecureActivity {
 
     private TextView tvCustomerName;
     private TextView tvTotalBalance;
     private boolean isBalanceVisible = true;
+    private AccountRepository accountRepository;
 
     @Override
     protected String getRequiredRole() {
@@ -30,6 +37,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
         tvCustomerName = findViewById(R.id.tv_customer_name);
         tvTotalBalance = findViewById(R.id.tv_total_balance);
+        accountRepository = new AccountRepository();
 
         loadCustomerInfoFromFirestore();
         bindCustomerActions();
@@ -61,6 +69,47 @@ public class CustomerMainActivity extends BaseSecureActivity {
                         }
                     }
                 });
+    }
+
+    private void openMortgageAccount() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        accountRepository.getCustomerAccounts(user.getUid(), new AccountRepository.AccountsCallback() {
+            @Override
+            public void onSuccess(List<BankAccount> accounts) {
+                BankAccount mortgage = null;
+                BankAccount checking = null;
+                for (BankAccount account : accounts) {
+                    if (BankAccount.TYPE_MORTGAGE.equalsIgnoreCase(account.getAccountType())) {
+                        mortgage = account;
+                    } else if (BankAccount.TYPE_CHECKING.equalsIgnoreCase(account.getAccountType())) {
+                        checking = account;
+                    }
+                }
+
+                if (mortgage == null) {
+                    Toast.makeText(CustomerMainActivity.this,
+                            "Không tìm thấy tài khoản vay thế chấp.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
+                Intent intent = new Intent(CustomerMainActivity.this, MortgageDetailActivity.class);
+                intent.putExtra(CustomerAccountsActivity.EXTRA_ACCOUNT_DATA, mortgage);
+                if (checking != null) {
+                    intent.putExtra(CustomerAccountsActivity.EXTRA_CHECKING_ACCOUNT, checking);
+                }
+                startActivity(intent);
+            }
+
+            @Override
+            public void onError(String message) {
+                Toast.makeText(CustomerMainActivity.this, message, Toast.LENGTH_LONG).show();
+            }
+        });
     }
 
     private void bindCustomerActions() {
@@ -99,8 +148,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
         View cardMortgage = findViewById(R.id.card_acc_mortgage);
         if (cardMortgage != null) {
-            cardMortgage.setOnClickListener(v ->
-                    startActivity(new Intent(this, MortgageDetailActivity.class)));
+            cardMortgage.setOnClickListener(v -> openMortgageAccount()));
         }
 
         int[] developingIds = {
