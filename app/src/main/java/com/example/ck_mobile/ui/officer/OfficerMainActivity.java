@@ -62,6 +62,13 @@ public class OfficerMainActivity extends BaseSecureActivity {
         kycQueueContainer = findViewById(R.id.officer_kyc_queue_container);
 
         // These indicators are not stored in the current Firestore schema; do not show fabricated timers.
+        setText(tvOfficerName, "Đang tải hồ sơ...");
+        setText(tvOfficerEmail, "Đang tải...");
+        setText(tvOfficerBranch, "Chưa có thông tin chi nhánh trong Firestore");
+        setText(tvCustomerCount, "Đang tải...");
+        setText(tvPendingKycCount, "Đang tải...");
+        setText(tvAccountCount, "Đang tải...");
+        setText(tvInterestRate, "Đang tải...");
         setText(tvSessionTimer, "Chưa có dữ liệu phiên");
         setText(tvTicketTimer, "Chưa có dữ liệu hàng chờ");
         setText(tvTicketNumber, "—");
@@ -69,8 +76,6 @@ public class OfficerMainActivity extends BaseSecureActivity {
 
         OfficerNavigation.bind(this);
         bindOfficerActions();
-        loadOfficerProfile();
-        loadDashboardData();
     }
 
     @Override
