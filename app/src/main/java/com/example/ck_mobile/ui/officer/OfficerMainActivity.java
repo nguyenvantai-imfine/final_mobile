@@ -118,7 +118,7 @@ public class OfficerMainActivity extends BaseSecureActivity {
                 if (isFinishing() || isDestroyed()) return;
                 setText(tvCustomerCount, String.valueOf(data.customerCount));
                 setText(tvPendingKycCount, String.valueOf(data.pendingKycCount));
-                setText(tvAccountCount, String.valueOf(data.accountCount));
+                setText(tvAccountCount, String.valueOf(data.newAccountsThisMonth));
                 if (tvInterestRate != null) {
                     tvInterestRate.setText(data.highestTermMonths == 0 ? "—"
                             : String.format(Locale.US, "%.2f%%", data.highestTermRate));
