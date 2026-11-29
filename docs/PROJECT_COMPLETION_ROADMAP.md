@@ -1,0 +1,376 @@
+# TDT BANK MOBILE BANKING — PROJECT COMPLETION ROADMAP & AGENT HANDOFF
+
+> **Mục đích:** Kế hoạch điều phối để hoàn thiện toàn bộ ứng dụng Android TDT Bank từ source hiện có đến bản demo/release có thể nghiệm thu. Tài liệu dành cho Project Owner, ChatGPT Coordinator và mọi IDE/Coding Agent tiếp quản sau này.
+>
+> **Nguyên tắc:** Không viết lại dự án từ đầu. Tận dụng code đã có ở nhánh tích hợp và hai nhánh thành viên `huy`, `duc`; chỉ port có chọn lọc, review, chuẩn hóa và điều chỉnh theo Design System, danh sách màn hình/luồng đã được Project Owner duyệt.
+>
+> **Trạng thái ban đầu:** ROADMAP CREATED — các phase bên dưới là kế hoạch, không phải xác nhận rằng code đã hoàn thành.
+
+- Repository: https://github.com/nguyenvantai-imfine/final_mobile
+- Nhánh làm việc hiện tại: `feature/tv1-phase-1`
+- Package: `com.example.ck_mobile`
+- Android: Java 17 + Native XML Views + ViewBinding
+- Backend/data hiện thấy trong source: Firebase Authentication + Cloud Firestore; backend giao dịch tin cậy chưa được xác minh.
+- Tài liệu tiến độ: `docs/TV1_PROGRESS.md`
+- Design baseline: `docs/android-ui/ANDROID_DESIGN_SYSTEM.md`
+- Screen/navigation baseline: `docs/android-ui/Mobile_Banking_Screens_and_Navigation.md`
+- Shared resources: `docs/android-ui/SHARED_COMPONENT_SPECIFICATION.md`
+
+---
+
+## 1. Quy tắc làm việc bắt buộc
+
+### 1.1. Git và tích hợp source
+
+1. Chỉ thực hiện thay đổi trên `feature/tv1-phase-1`, hoặc branch task được Project Owner chỉ định và tạo từ branch này.
+2. Không commit/push trực tiếp lên `main`; không force-push; không xóa hoặc ghi đè branch thành viên.
+3. **Không merge nguyên branch `huy` hoặc `duc` vào branch tích hợp.** Hai nhánh khác package, model, repository, manifest, Gradle và có thể khác schema/Firestore Rules. Port theo nhóm file/tính năng sau khi kiểm tra dependency và hành vi.
+4. Trước mỗi đợt port: ghi nhận SHA nguồn và SHA đích; so sánh diff; xác định file trùng tên, model trùng trách nhiệm, dependency, resource ID, Manifest, Firestore path và Rules.
+5. Không lấy file cấu hình Firebase, `google-services.json`, API key, token, service-account hoặc secrets từ nhánh khác một cách mù quáng. Xác minh project ID và môi trường trước khi sử dụng.
+6. Không xóa code cũ chỉ vì có implementation mới. Giữ implementation hiện tại cho tới khi thay thế đã build/test và được nghiệm thu.
+7. Mỗi task có phạm vi file rõ ràng, commit riêng hoặc nhóm commit nhỏ có thể review, cập nhật tiến độ sau khi có bằng chứng.
+
+### 1.2. Thiết kế và giao diện
+
+- Giữ nguyên Design System đã được Project Owner duyệt; không tự đổi palette, typography, radius, spacing, theme hoặc quy tắc component.
+- Android Native XML + Java 17; Light Mode only. Không chuyển sang Compose.
+- Thiết kế Stitch là chuẩn tham chiếu màn hình; dữ liệu Stitch chỉ là mock/placeholder. Dữ liệu hiển thị thực tế phải đến từ Repository/API/Database.
+- Duy trì screen ID, registry và shared-resource registry hiện có; không tạo ID màn hình trùng hoặc component dùng chung trùng chức năng.
+- Được phép chỉnh XML và Java binding tương ứng trong giai đoạn tích hợp toàn dự án; mọi ID thay đổi phải được đồng bộ với ViewBinding/findViewById, Adapter, navigation và test.
+- Không coi layout XML tồn tại là màn hình đã hoàn thành. Cần Activity/Fragment, Manifest, event, navigation, data, loading/error/empty state và kiểm thử.
+
+### 1.3. Bảo mật và nghiệp vụ ngân hàng
+
+- Android client không được tự quyết định hoặc ghi trực tiếp số dư, ledger, trạng thái thanh toán, giao dịch tài chính, OTP verifier state, kết quả duyệt KYC, audit log hoặc quyền/role.
+- Không giả lập giao dịch thành công bằng cách cập nhật số dư cục bộ/Firestore client.
+- Giao dịch phải được xác minh số dư, hạn mức, chống xử lý lặp, ghi ledger nguyên tử và xác thực OTP phía trusted backend.
+- Giao dịch giá trị cao cần quy trình xác minh danh tính/khuôn mặt có độ tin cậy phù hợp; ML Kit face detection trên thiết bị chỉ phát hiện khuôn mặt, không tự chứng minh danh tính.
+- Nếu backend/API chưa tồn tại hoặc chưa có hợp đồng được duyệt, đánh dấu BLOCKED — BACKEND CONTRACT REQUIRED; hoàn thiện UI/state/client contract an toàn nhưng không tuyên bố tính năng bảo mật đã chạy thật.
+- Không deploy Firebase Rules, seed dữ liệu live, thay project Firebase hoặc ghi dữ liệu thật nếu chưa có xác nhận riêng.
+
+### 1.4. Quy trình nghiệm thu task
+
+Mỗi task đi theo: **Inspect → Plan → Implement → Build → Test → Visual/Flow QA → Review → Document → Commit → Owner acceptance**.
+
+Một task chỉ được báo COMPLETE khi:
+- Phạm vi thay đổi đúng yêu cầu.
+- Build/test đã chạy hoặc giới hạn môi trường được ghi rõ.
+- Có bằng chứng kết quả thực tế; phân biệt test đã chạy với test đề xuất.
+- Không còn lỗi blocker trong phạm vi task.
+- Cập nhật tài liệu và commit SHA.
+- Project Owner được thông báo để cập nhật bảng kế hoạch.
+
+**Quy tắc giao tiếp của Coordinator:** Sau mỗi task hoàn thành, dừng lại, báo mã task, kết quả, file/commit, test và việc còn tồn đọng; chờ Project Owner đánh dấu bảng kế hoạch/ra lệnh task tiếp theo. Không tự chuyển sang task khác.
+
+---
+
+## 2. Snapshot branch tại lúc lập kế hoạch
+
+Branch list được đọc từ GitHub ở thời điểm tạo tài liệu:
+
+| Branch | HEAD SHA | Vai trò / ghi chú |
+|---|---|---|
+| `feature/tv1-phase-1` | `1e225ec2a87171f6370681e8a897d5327f13692a` | Branch tích hợp đang làm việc |
+| `huy` | `520aabe2147879b1afc852203f32d29df2982e49` | Nguồn feature Customer/Officer, KYC, rates, services, chat, transaction history |
+| `duc` | `b2616a6137561ef09cf94041c0429e8e3c63edf8` | Nguồn prototype transfer/deposit-withdraw/receipt/branches/utilities |
+| `layout` | `19df98351c408b951926e865e98c551e180c948f` | Branch UI cũ; lịch sử/tiến độ khác branch hiện tại |
+| `tai` | `dc14e0280f1bc7dd882920e4a2be03baa4237772` | Branch thành viên; không port nếu chưa có task cụ thể |
+| `main` | `3e66515ff971ea9509ff20160b08702a0d29192a` | Release/default branch; không sửa trực tiếp |
+| `feature/firebase-phase-2` | `21dd1e6ad23304ade6ea476e5e5c2af11ea5bb5b` | Firebase setup/handoff; kiểm tra trước khi tái sử dụng |
+
+### 2.1. Kết quả so sánh sơ bộ
+
+- `huy` và `feature/tv1-phase-1` đã diverged; compare tại thời điểm lập kế hoạch ghi nhận 4 commit riêng phía branch tích hợp và 243 commit phía `huy`, với khoảng 107 file khác biệt trong compare response. Các nhóm file nổi bật: Customer/Officer activities, repositories, models, ViewModels, chatbot, KYC, rates, services, transaction history, layouts, tests, Firebase rules/config.
+- `duc` và branch tích hợp đã diverged; compare ghi nhận 1 commit riêng phía branch tích hợp và 247 commit phía `duc`, khoảng 39 file khác biệt. Các nhóm nổi bật: transfer, deposit/withdraw, receipt, nearby branches, utilities, customer repository/model, main dashboard, Gradle/Manifest/resources.
+- `layout` và `tai` không được xem là nguồn merge tự động. Cần đọc lịch sử và diff theo task trước khi lấy file.
+- Đây là snapshot tại thời điểm tạo roadmap; trước mỗi task phải fetch branch heads mới nhất và so sánh lại.
+- Compare branch chỉ cho biết file khác nhau, **không chứng minh code chạy tốt hoặc phù hợp nghiệp vụ**.
+
+---
+
+## 3. Các giai đoạn hoàn thiện dự án
+
+### PHASE 0 — PROJECT BASELINE & INVENTORY
+
+**Mục tiêu:** Xác lập một baseline đáng tin cậy trước khi tích hợp.
+
+| Task | Nội dung | Deliverable | Trạng thái |
+|---|---|---|---|
+| P0-01 | Fetch toàn bộ branch heads, xác nhận working branch và working tree | Branch/SHA snapshot | PARTIALLY DONE — snapshot GitHub đã lấy; cần kiểm tra local |
+| P0-02 | Inventory Java, XML, drawable, values, Manifest, Gradle, Firebase Rules | Source inventory + dependency map | PLANNED |
+| P0-03 | Map 56+ màn hình/screen IDs với XML, Activity, navigation, data source, test | Screen implementation matrix | PLANNED |
+| P0-04 | So sánh `huy` / `duc` theo từng feature và xung đột model/schema | Selective port matrix | PARTIALLY DONE — sơ bộ |
+| P0-05 | Chạy baseline build và test hiện tại, ghi lỗi trước tích hợp | Baseline validation report | PLANNED |
+| P0-06 | Chốt source-of-truth cho Design System, screen registry, data schema và branch | Baseline decision log | PLANNED |
+
+**Exit criteria:** Biết rõ code nào đang có, code nào thiếu, file nào trùng/xung đột, build baseline có trạng thái gì. Không bắt đầu merge hàng loạt trước khi hoàn thành.
+
+### PHASE 1 — SELECTIVE INTEGRATION FROM BRANCH HUY
+
+**Mục tiêu:** Tận dụng phần code Huy đã làm mà không phá kiến trúc/Design System hiện tại.
+
+| Task | Nội dung |
+|---|---|
+| P1-01 | Audit từng feature trên `huy`: Customer management, Officer management, eKYC, interest rates, service catalog/orders, chatbot, transaction history, audit |
+| P1-02 | So sánh model `UserProfile`, `Account`, `Transaction`, KYC và các model hiện tại; chọn canonical model |
+| P1-03 | So sánh repositories và Firestore collection/path/field; lập mapping, không tự đổi schema |
+| P1-04 | Port customer/profile/list/detail feature theo từng lát nhỏ |
+| P1-05 | Port Officer customer management và KYC workflow |
+| P1-06 | Port interest rate management và rate display |
+| P1-07 | Port service catalog/order và transaction history nếu chưa có bản tương đương tốt hơn |
+| P1-08 | Port chatbot, intent matching và deep-link router; rà soát API key/Gemini privacy/cost |
+| P1-09 | Port audit feature chỉ khi có trusted write path và Rules phù hợp |
+| P1-10 | Resolve Manifest, Gradle, resources, adapters, tests; build/test sau từng nhóm |
+
+**Exit criteria:** Feature được port có navigation, repository/data mapping, UI state và test cơ bản; không có duplicate model/repository gây lỗi; không mở quyền Firestore trái chính sách.
+
+### PHASE 2 — SELECTIVE INTEGRATION FROM BRANCH DUC
+
+**Mục tiêu:** Tái sử dụng các màn hình/luồng Duc đã xây dựng và chuyển thành luồng ứng dụng thống nhất.
+
+| Task | Nội dung |
+|---|---|
+| P2-01 | Audit transfer, deposit, withdraw, receipt, nearby branches, utilities từ `duc` |
+| P2-02 | So sánh `Account`, `Transaction`, `Branch`, `CustomerRepository` với canonical model/repository |
+| P2-03 | Port UI và form chuyển khoản nội bộ/liên ngân hàng; không bật financial write giả |
+| P2-04 | Port deposit/withdraw và receipt theo luồng nghiệp vụ được duyệt |
+| P2-05 | Port branch list/map/detail và xác định nguồn Maps/GPS/route |
+| P2-06 | Port utilities hub và từng mini-flow; xác định tích hợp thật hay demo |
+| P2-07 | Đồng bộ MainActivity/Customer navigation/Manifest/IDs với branch tích hợp |
+| P2-08 | Build/test/visual QA và loại bỏ code trùng chỉ sau khi thay thế được xác nhận |
+
+**Exit criteria:** Các màn hình được tái sử dụng đã dùng chung navigation, theme, model và repository; mọi giao dịch thật vẫn bị chặn an toàn nếu backend chưa sẵn sàng.
+
+### PHASE 3 — CANONICAL ARCHITECTURE & DATA CONTRACT
+
+**Mục tiêu:** Thống nhất nền tảng kỹ thuật sau khi đã nhận diện code của hai nhánh.
+
+| Task | Nội dung |
+|---|---|
+| P3-01 | Chốt package structure và ownership giữa Activity, ViewModel, Repository, model/DTO |
+| P3-02 | Chốt canonical Firestore schema root-level theo ERD/Rules đã duyệt |
+| P3-03 | Viết mapping document ↔ model; chuẩn hóa field names, nullability, timestamps, money types |
+| P3-04 | Chuẩn hóa repository callback/state/error; phân biệt offline, permission denied, not found, invalid data |
+| P3-05 | Chuẩn hóa loading/empty/error/retry/offline state dùng chung |
+| P3-06 | Rà soát Firestore Rules, Storage Rules, indexes, emulator tests và môi trường Firebase |
+| P3-07 | Chuẩn hóa logging, input validation, lifecycle, listener cleanup và duplicate request handling |
+| P3-08 | Cập nhật ERD/API/data contract docs |
+
+**Exit criteria:** Một nguồn sự thật cho model/schema, không truy cập chéo database ngoài repository, không còn đọc nhầm nested/root collection, mọi error được phân loại.
+
+### PHASE 4 — DESIGN SYSTEM & SCREEN-BY-SCREEN UI ALIGNMENT
+
+**Mục tiêu:** Chỉnh toàn bộ giao diện theo Stitch và Design System đã duyệt, không thiết kế lại tùy tiện.
+
+| Task | Nội dung |
+|---|---|
+| P4-01 | Audit toàn bộ 56+ screen IDs: Stitch reference ↔ XML ↔ Java ↔ navigation |
+| P4-02 | Rà soát theme, colors, typography, dimens, shapes, status/navigation bars |
+| P4-03 | Chuẩn hóa shared components: app bars, buttons, fields, cards, bottom nav, dialogs, badges |
+| P4-04 | Nhóm màn Auth/Onboarding/Login/OTP/Reset/Lockout |
+| P4-05 | Nhóm Customer Home/Accounts/Checking/Saving/Mortgage |
+| P4-06 | Nhóm Transfer/Deposit/Withdraw/Confirmation/OTP/Face/Result/Receipt |
+| P4-07 | Nhóm Transaction History/Detail/Notifications/Profile/Security |
+| P4-08 | Nhóm Utilities và các mini-flow |
+| P4-09 | Nhóm Map/Branch/Walking Navigation |
+| P4-10 | Nhóm Chatbot |
+| P4-11 | Nhóm Officer Dashboard/Customer Management/eKYC/Interest Rates |
+| P4-12 | Cập nhật screen registry, resource registry, ID binding map sau mỗi batch |
+
+**Exit criteria:** Màn hình khớp Stitch đã duyệt, responsive, không tràn/cắt/chồng, dùng shared resources đúng chuẩn; Java bindings và navigation không bị gãy. Mỗi batch 5–8 màn hình, review và nghiệm thu riêng.
+
+### PHASE 5 — CUSTOMER END-TO-END JOURNEYS
+
+**Mục tiêu:** Hoàn thiện các luồng khách hàng theo thứ tự phụ thuộc.
+
+| Task | Luồng |
+|---|---|
+| P5-01 | Splash → Onboarding → Login → Role routing → Customer Home |
+| P5-02 | Forgot password → OTP → Reset password → Login |
+| P5-03 | First-login password change nếu schema/backend hỗ trợ |
+| P5-04 | Customer Home → Account list → Checking/Saving/Mortgage detail |
+| P5-05 | Account detail → Transaction history → Transaction detail/receipt |
+| P5-06 | Customer profile → Edit profile → Security settings → Logout |
+| P5-07 | eKYC registration/status/retry |
+| P5-08 | Notification list/detail/read state |
+| P5-09 | Session timeout, offline recovery, app process recreation, deep links |
+
+### PHASE 6 — OFFICER END-TO-END JOURNEYS
+
+**Mục tiêu:** Hoàn thiện nghiệp vụ nhân viên ngân hàng.
+
+| Task | Luồng |
+|---|---|
+| P6-01 | Officer Login → Officer Dashboard → Role guard |
+| P6-02 | Customer list/search/filter/detail |
+| P6-03 | Create customer → identity/KYC capture → validation |
+| P6-04 | Create/link bank account → result/credential handoff theo chính sách an toàn |
+| P6-05 | Edit customer profile và kiểm soát quyền |
+| P6-06 | Customer accounts/transactions read-only hoặc quyền được duyệt |
+| P6-07 | KYC review/approve/reject qua trusted backend |
+| P6-08 | Interest rate list/edit với Officer authorization |
+| P6-09 | Officer profile/change password/logout/audit trail |
+
+### PHASE 7 — TRANSACTION, OTP & TRUSTED SECURITY
+
+**Mục tiêu:** Chỉ đưa giao dịch tài chính vào hoạt động thật khi có backend đáng tin cậy.
+
+| Task | Nội dung |
+|---|---|
+| P7-01 | Xác nhận backend owner, môi trường, API contract, authentication và deployment |
+| P7-02 | Định nghĩa transaction state machine và idempotency contract |
+| P7-03 | Implement server-side balance/limit validation và atomic ledger writes |
+| P7-04 | OTP challenge/verify/expiry/rate limit/resend/replay protection server-side |
+| P7-05 | Face verification cho giao dịch giá trị cao bằng giải pháp identity verification được duyệt |
+| P7-06 | Internal transfer end-to-end |
+| P7-07 | Interbank transfer và provider integration |
+| P7-08 | Deposit/withdraw/payment gateway (VNPay/Stripe) theo credentials sandbox/live được duyệt |
+| P7-09 | Shared confirmation/result/receipt và transaction history consistency |
+| P7-10 | Security tests: unauthorized access, duplicate requests, race conditions, replay, timeout, tampering |
+
+**BLOCKING RULE:** Nếu chưa có backend contract hoặc trusted service, các task tương ứng phải ở trạng thái BLOCKED; chỉ hoàn thiện UI, validation phía client và error state. Không được tự tạo giải pháp client-only rồi gọi là bảo mật hoàn chỉnh.
+
+### PHASE 8 — UTILITIES, MAPS & CHATBOT INTEGRATIONS
+
+| Task | Nội dung |
+|---|---|
+| P8-01 | Electricity bill lookup/payment contract |
+| P8-02 | Water bill lookup/payment contract |
+| P8-03 | Mobile top-up provider contract |
+| P8-04 | Flight search/booking flow and provider |
+| P8-05 | Movie ticket flow and provider |
+| P8-06 | Hotel booking flow and provider |
+| P8-07 | E-commerce catalog/cart/checkout contract |
+| P8-08 | Maps SDK/API key restrictions, location permission and branch data |
+| P8-09 | Nearest branch and shortest walking route implementation |
+| P8-10 | Chatbot response quality, privacy, API key protection, cost limits and deep-link tests |
+
+Mỗi tiện ích phải ghi rõ: real provider integration, sandbox, mock/demo, hoặc unavailable. Không mô tả mock flow là tích hợp thật.
+
+### PHASE 9 — QUALITY, TESTING & HARDENING
+
+| Task | Nội dung |
+|---|---|
+| P9-01 | Unit tests cho validators, calculators, mappers, state machines, lockout |
+| P9-02 | Repository tests với Firebase Emulator hoặc test doubles |
+| P9-03 | Firestore/Storage Rules tests và chạy bằng JDK phù hợp |
+| P9-04 | UI/instrumentation tests cho auth, role, navigation và critical journeys |
+| P9-05 | Regression matrix cho Customer và Officer |
+| P9-06 | Accessibility, touch target, font scaling, keyboard, screen sizes |
+| P9-07 | Offline/slow network/permission denied/empty/error/retry testing |
+| P9-08 | Security/privacy review, dependency audit và secrets scan |
+| P9-09 | Performance, memory, lifecycle, crash and log review |
+| P9-10 | Full clean build, test report and defect closure |
+
+**Không ghi PASS** nếu test chưa chạy. Ghi rõ NOT RUN / BLOCKED / FAILED / PASSED và môi trường chạy.
+
+### PHASE 10 — RELEASE, DEMO & PROJECT DOCUMENTATION
+
+| Task | Nội dung |
+|---|---|
+| P10-01 | Chốt feature matrix: implemented / demo-only / blocked / not in scope |
+| P10-02 | Chuẩn bị Firebase/backend demo environment và seed data giả lập |
+| P10-03 | Rà soát manifest permissions, app label/icon, version, signing và build variants |
+| P10-04 | Tạo release APK/AAB theo cấu hình được duyệt |
+| P10-05 | Viết test evidence, known limitations, setup/run guide |
+| P10-06 | Cập nhật kiến trúc, ERD, screen map, API/data contract |
+| P10-07 | Chuẩn bị báo cáo môn học, slide/demo script và phân công đóng góp |
+| P10-08 | Owner acceptance, tag/release và kế hoạch bảo trì |
+
+---
+
+## 4. Task status convention
+
+Dùng thống nhất các trạng thái:
+
+- `NOT STARTED`: chưa bắt đầu.
+- `IN PROGRESS`: đang thực hiện.
+- `REVIEW REQUIRED`: đã có implementation, đang review.
+- `BLOCKED`: bị chặn bởi dependency hoặc quyết định chưa có.
+- `ACCEPTED / COMPLETE FOR CURRENT SCOPE`: Project Owner chấp nhận trong phạm vi hiện tại; có thể còn hardening/deferred validation.
+- `COMPLETE`: đạt exit criteria và đã được nghiệm thu.
+- `DEFERRED`: Project Owner chủ động hoãn.
+- `NOT APPLICABLE`: xác nhận không áp dụng.
+
+Không tự chuyển task từ BLOCKED/DEFERRED sang COMPLETE nếu không có bằng chứng hoặc quyết định của Project Owner.
+
+---
+
+## 5. Existing work carried forward (không được làm lại nếu không có lý do)
+
+Các mục dưới đây là trạng thái từ tiến độ/hội thoại trước; agent phải xác minh trong source và giữ lịch sử:
+
+| Task / Area | Trạng thái mang sang | Lưu ý |
+|---|---|---|
+| T10 Authentication/Role/Navigation | ACCEPTED / COMPLETE FOR CURRENT SCOPE | Không đồng nghĩa đã hoàn thành mọi hardening bảo mật |
+| T25 Login lockout UX | Owner reported 5 emulator scenarios passed | Local UX lockout; không thay thế server-side brute-force protection |
+| T29 CameraX + ML Kit face detection | Owner accepted recognition stability | Face detection không phải trusted identity verification |
+| T48 Firestore Rules test setup | ACCEPTED / COMPLETE FOR CURRENT SCOPE | 12 test cases đã tạo; chưa chạy thành công do Firebase CLI yêu cầu JDK 21+; tuyệt đối không ghi là 12 tests passed |
+| T49 Loading/offline/network error handling | NEXT TASK / NOT STARTED | Đã phát hiện nguy cơ transient Firestore failure bị xử lý như sign-out; cần xử lý an toàn, fail-closed khi chưa xác minh role |
+| T17 Mortgage schedule enhancement | DEFERRED | Chủ dự án đã yêu cầu bỏ qua phần 120 kỳ/2 tuần; không tự khởi động lại |
+| T23/T24 OTP + atomic transaction backend | BLOCKED pending trusted backend contract | Không fake bằng client |
+| T30 High-value face verification | BLOCKED pending trusted verification backend | Không gọi ML Kit face detection là identity verification |
+
+Các trạng thái này là context handoff, không thay thế bằng chứng build/test mới.
+
+---
+
+## 6. Quy tắc cập nhật tài liệu sau mỗi task
+
+Khi hoàn thành một task, agent phải cập nhật:
+1. Task ID, tên và trạng thái.
+2. Những file đã đọc/sửa/thêm/xóa.
+3. Quyết định kỹ thuật và lý do.
+4. Những phần được port từ branch nào, source SHA nào.
+5. Build/test command đã chạy và kết quả thực tế.
+6. Visual/device checks đã thực hiện; nếu không có emulator thì ghi rõ.
+7. Known issues, deferred items và dependency.
+8. Commit SHA + branch.
+9. Task tiếp theo được đề xuất, nhưng **không tự triển khai task kế tiếp**.
+
+Cập nhật `docs/TV1_PROGRESS.md` cho work log kỹ thuật chi tiết. Cập nhật roadmap này khi task status/phase thay đổi. Không xóa lịch sử.
+
+---
+
+## 7. IDE Agent task handoff template
+
+Mỗi lần giao việc cho IDE Agent, tạo handoff với cấu trúc:
+
+```text
+PROJECT: TDT Bank Mobile Banking — Sovereign Elite
+REPOSITORY: nguyenvantai-imfine/final_mobile
+BASE BRANCH: feature/tv1-phase-1
+TASK ID:
+TASK NAME:
+OBJECTIVE:
+SOURCE BRANCH / SOURCE SHA (if porting):
+FILES TO INSPECT:
+FILES ALLOWED TO MODIFY:
+FILES OUT OF SCOPE:
+APPROVED DESIGN REFERENCES:
+EXPECTED USER FLOW:
+DATA / API CONTRACT:
+SECURITY CONSTRAINTS:
+IMPLEMENTATION STEPS:
+ACCEPTANCE CRITERIA:
+BUILD / TEST COMMANDS:
+REQUIRED EVIDENCE:
+DOCUMENTATION TO UPDATE:
+STOP CONDITION:
+Do not start another task without Project Owner authorization.
+```
+
+---
+
+## 8. First execution sequence
+
+Sau khi Project Owner chấp thuận roadmap, thứ tự bắt đầu:
+
+1. **P0-02 + P0-03:** Hoàn thiện inventory và screen implementation matrix.
+2. **P0-04:** Lập selective port matrix cho `huy` và `duc`, xác định overlap/conflicts.
+3. **P0-05:** Xác nhận baseline build/test.
+4. Chọn một feature nhỏ, ít phụ thuộc để thử quy trình port end-to-end; chỉ mở rộng sau khi review thành công.
+5. Chuyển sang PHASE 1, rồi PHASE 2; không merge nguyên branch.
+6. Tiếp tục architecture/data alignment và UI/flow integration theo dependency.
+
+**Current next action:** Project Owner review/approve roadmap. Sau khi được duyệt, Coordinator chỉ bắt đầu task P0-02/P0-03 theo chỉ đạo và báo hoàn thành từng task để Owner cập nhật bảng kế hoạch.
