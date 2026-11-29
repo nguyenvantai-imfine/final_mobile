@@ -42,8 +42,13 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
         rateViews.put(6, findViewById(R.id.tv_rate_value_6));
         rateViews.put(12, findViewById(R.id.tv_rate_value_12));
 
+        for (TextView view : termViews.values()) {
+            if (view != null) view.setText("Đang tải...");
+        }
+        for (TextView view : rateViews.values()) {
+            if (view != null) view.setText("—");
+        }
         OfficerNavigation.bind(this);
-        loadRates();
 
         View notifications = findViewById(R.id.btn_notifications);
         if (notifications != null) notifications.setOnClickListener(v ->
