@@ -288,6 +288,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_term_1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_term_none"
@@ -331,6 +332,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_value_1"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_rate_050"
@@ -391,6 +393,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_term_3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_term_3m"
@@ -434,6 +437,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_value_3"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_rate_420"
@@ -494,6 +498,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_term_6"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_term_6m"
@@ -537,6 +542,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_value_6"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_rate_500"
@@ -603,6 +609,7 @@
                                 android:orientation="horizontal">
 
                                 <TextView
+                                    android:id="@+id/tv_rate_term_12"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/interest_rate_term_12m"
@@ -653,6 +660,7 @@
                             android:orientation="vertical">
 
                             <TextView
+                                    android:id="@+id/tv_rate_value_12"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_rate_580"
