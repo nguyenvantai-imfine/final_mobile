@@ -27,6 +27,10 @@ public class CustomerProfileActivity extends BaseSecureActivity {
     private TextView tvMemberSince;
     private TextView tvCccd;
     private TextView tvBirthDate;
+    private TextView tvTierLabel;
+    private TextView tvTierBadge;
+    private TextView tvSmartOtp;
+    private TextView tvBiometricStatus;
     private BankDataRepository repository;
 
     @Override
@@ -48,6 +52,10 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         tvMemberSince = findViewById(R.id.tv_profile_member_since);
         tvCccd = findViewById(R.id.tv_profile_cccd);
         tvBirthDate = findViewById(R.id.tv_profile_birth_date);
+        tvTierLabel = findViewById(R.id.tv_profile_tier_label);
+        tvTierBadge = findViewById(R.id.tv_profile_tier_badge);
+        tvSmartOtp = findViewById(R.id.tv_profile_smart_otp);
+        tvBiometricStatus = findViewById(R.id.tv_profile_biometric_status);
 
         setText(tvName, "Đang tải hồ sơ...");
         setText(tvEmail, "Đang tải...");
@@ -57,6 +65,10 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         setText(tvMemberSince, "Đang tải...");
         setText(tvCccd, "Chưa có dữ liệu CCCD trên Firestore");
         setText(tvBirthDate, "Chưa có dữ liệu ngày sinh trên Firestore");
+        setText(tvTierLabel, "Hạng thành viên chưa được lưu trên Firestore");
+        setText(tvTierBadge, "Chưa xếp hạng");
+        setText(tvSmartOtp, "Chưa có dữ liệu Smart OTP trên Firestore");
+        setText(tvBiometricStatus, "Chưa có trạng thái sinh trắc học trên Firestore");
         CustomerNavigation.bind(this);
 
         View logout = findViewById(R.id.btn_logout);
