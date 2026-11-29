@@ -1691,3 +1691,46 @@ After modifying code:
 
 **Commit**
 - See the commit created by this update in GitHub; the exact SHA is to be verified after the write completes.
+
+
+### 2026-11-29 – Session 14: Triage user-reported mortgage controls no-op on emulator
+
+**User-reported device result**
+- User pulled `feature/tv1-phase-1`; terminal output fast-forwarded local branch from `0c5f126` to `40ba889`.
+- User reports the mortgage detail screen opens on the emulator, but tapping **Mỗi 2 tuần** and **Xem tất cả 120 kỳ** appears to do nothing.
+- The pasted Git Bash commands `\\.\\gradlew.bat ...` both returned `bash: .gradlew.bat: command not found`. Those two commands did not run Gradle; the pasted output therefore does not establish a successful CLI build or unit-test run. A separate Android Studio build/run is user-reported, but the exact APK/source revision used is not independently verified.
+
+**Source-level checks on `feature/tv1-phase-1`**
+- `MortgageDetailActivity.java` binds `tv_mortgage_frequency_monthly`, `tv_mortgage_frequency_fortnightly`, and `btn_view_amortization_schedule`.
+- The fortnightly listener currently opens an AlertDialog explaining that the current verified contract/Firestore data does not contain a biweekly schedule. It deliberately does **not** switch the displayed schedule or calculate synthetic amounts/dates. Thus this is a limitation of feature scope, not a complete fortnightly implementation.
+- `activity_mortgage_detail.xml` contains both frequency-selector IDs and marks the TextViews clickable/focusable; it also contains `btn_view_amortization_schedule`.
+- The schedule button listener launches `MortgageScheduleActivity`, passing `EXTRA_MORTGAGE_ACCOUNT` and the optional checking-account extra.
+- `AndroidManifest.xml` registers `.ui.customer.MortgageScheduleActivity`.
+- `MortgageScheduleActivity.java` loads `activity_loan_detail.xml`; every `R.id` referenced by the Java class exists in that layout. The layout IDs used by both mortgage Activities were statically compared with their Java references; no missing IDs were found.
+- The schedule screen queries persisted root `loan_installments` records through `AccountRepository.getMortgageInstallments()`. The prior source audit/seed review found 12 stored records per mortgage, not 120. Even after navigation works, the screen cannot truthfully display 120 real persisted rows until the remaining rows exist or an owner-approved contract rule permits schedule generation.
+
+**Diagnosis and limits**
+- The checked-in source contains the expected listeners, matching view IDs, schedule Intent, and manifest registration. Static inspection alone does not explain why the user's running app shows no visible response.
+- A runtime exception during Activity launch, a stale/different installed APK, access redirect, or a tap/overlay issue cannot be distinguished without device Logcat and confirmation that the app was rebuilt from this branch.
+- No Android source code was changed in this triage. No Gradle build, unit test, Firebase query, or emulator interaction could be run from the GitHub connector.
+- Keep all mortgage financial mutations fail-closed until a trusted backend is available. Do not invent biweekly schedule data.
+
+**Correct Git Bash Gradle commands**
+Use the POSIX wrapper script from Git Bash (forward slashes):
+```bash
+./gradlew clean
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+If the wrapper is not executable in the local checkout, use `bash ./gradlew :app:assembleDebug` and `bash ./gradlew :app:testDebugUnitTest`. Alternatively, from Windows CMD/PowerShell use `gradlew.bat :app:assembleDebug` and `gradlew.bat :app:testDebugUnitTest`.
+
+**Next exact diagnostic action**
+1. Rebuild the current checkout with the Git Bash commands above and launch that build on the emulator.
+2. In Android Studio Logcat, clear the log, tap **Mỗi 2 tuần**, then tap **Xem tất cả 120 kỳ**; capture the app's red exception/stack trace if any. Also note whether the app navigates briefly and immediately returns/redirects.
+3. If there is no exception and the schedule Activity opens, verify the actual number of persisted Firestore installment rows; do not equate the label “120 kỳ” with 120 available records.
+4. Confirm the contract's biweekly frequency, formula, due-date rule, interest conversion, rounding and authoritative 120-period schedule with the project owner before implementing a real biweekly selector.
+
+**Validation status**
+- Source-level checks: completed for the two controls, associated XML IDs, schedule Activity registration, and the schedule screen's queried data source.
+- Local Gradle build / unit tests: **NOT VERIFIED**; the pasted commands failed in Git Bash before Gradle launched.
+- Emulator issue: **USER-REPORTED, ROOT CAUSE NOT YET CONFIRMED**; Logcat is required to determine the runtime failure.
