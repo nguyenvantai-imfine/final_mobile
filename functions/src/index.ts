@@ -49,6 +49,10 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
       if (profile.role !== "CUSTOMER" || profile.status !== "ACTIVE") {
         throw new HttpsError("permission-denied", "Chỉ khách hàng đang hoạt động mới được sửa hồ sơ.");
       }
+      if (typeof profile.email !== "string" ||
+          profile.email.toLowerCase() !== authUser.email!.toLowerCase()) {
+        throw new HttpsError("failed-precondition", "Email hồ sơ không khớp với tài khoản Firebase Authentication.");
+      }
 
       const oldPhone = normalizeVietnamPhone(profile.phone);
       const oldLookupRef = oldPhone
