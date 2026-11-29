@@ -40,7 +40,6 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         if (clearSearch != null && search != null) {
             clearSearch.setOnClickListener(v -> search.setText(""));
         }
-        loadServiceCatalog();
     }
 
     @Override
