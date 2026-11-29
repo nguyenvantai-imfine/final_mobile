@@ -158,6 +158,7 @@
                                     app:tint="@color/tdt_primary_container" />
 
                                 <TextView
+                                android:id="@+id/tv_rate_effective_subtitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/interest_rate_banner_subtitle"
@@ -198,6 +199,7 @@
                             app:tint="@color/tdt_primary_container" />
 
                         <TextView
+                                android:id="@+id/tv_rate_data_source_label"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -318,6 +320,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                android:id="@+id/tv_rate_product_1"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
@@ -424,6 +427,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                android:id="@+id/tv_rate_product_3"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
@@ -530,6 +534,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                android:id="@+id/tv_rate_product_6"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
@@ -649,6 +654,7 @@
                                     android:textSize="11sp" />
 
                                 <TextView
+                                android:id="@+id/tv_rate_product_12"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
