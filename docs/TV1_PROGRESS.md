@@ -1910,3 +1910,30 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Latest code commit**
 - `e1bc7fd74bc9cf8baebf0eec272c6f3b025a599a` – adds focused JUnit tests for Customer/Officer role policy.
 - Earlier commits in this sequence: `6c895c5dbba17ac0ad78d595b7ed589267c2eda0` (policy extraction) and `febdd93fe942be2a43aee09b30aad8bd09c53812` (BaseSecureActivity integration).
+
+
+### 2026-11-29 – Session 20: Fix T10 compilation error reported by project owner
+
+**Owner-provided validation**
+- Owner successfully pulled the branch and ran both `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+- Both tasks failed at Java compilation in `BaseSecureActivity.java` because `AuthSessionHelper` was referenced without importing its actual package.
+- Exact missing symbols: `AuthSessionHelper.STATUS_LOCKED` and `AuthSessionHelper.applySystemBarInsets(contentView)`.
+- The source file exists at `app/src/main/java/com/example/ck_mobile/utils/AuthSessionHelper.java`, package `com.example.ck_mobile.utils`.
+
+**Fix**
+- Added the missing import `com.example.ck_mobile.utils.AuthSessionHelper` to `BaseSecureActivity.java`.
+- No behavior changes; this is a compile-only import correction.
+
+**Verification**
+- Re-fetched the source and confirmed the missing import is now present in the latest branch commit.
+- Owner must rerun build and tests; this agent cannot execute the owner's local Windows Android SDK/Gradle environment.
+- T10 remains **IN PROGRESS** until the owner reports successful build, unit tests and emulator checks.
+
+**Next exact owner action**
+1. Run `git pull origin feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. Run `./gradlew :app:testDebugUnitTest`.
+4. Send the complete output, especially any new compiler/test failures.
+
+**Latest fix commit**
+- `ea8b1c911c8fcf79a430be1b233d5a31b342a38a` – imports AuthSessionHelper in BaseSecureActivity.
