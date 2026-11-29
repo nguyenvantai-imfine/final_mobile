@@ -329,7 +329,8 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:id="@+id/officer_audit_list_container">
 
                     <!-- Item 1 -->
                     <LinearLayout
