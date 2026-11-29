@@ -176,6 +176,7 @@
                                 android:orientation="horizontal">
 
                                 <TextView
+                                    android:id="@+id/tv_officer_dashboard_name"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/officer_name"
@@ -202,6 +203,7 @@
                                         app:tint="@color/tdt_on_primary" />
 
                                     <TextView
+                                    android:id="@+id/tv_officer_dashboard_email"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="4dp"
@@ -226,6 +228,7 @@
                                     app:tint="@color/tdt_on_primary" />
 
                                 <TextView
+                                    android:id="@+id/tv_officer_dashboard_branch"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="4dp"
@@ -414,6 +417,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                    android:id="@+id/tv_kpi_customer_count"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
@@ -497,6 +501,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                    android:id="@+id/tv_kpi_pending_count"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
@@ -587,6 +592,7 @@
                                 </LinearLayout>
 
                                 <TextView
+                                    android:id="@+id/tv_kpi_accounts_count"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="8dp"
@@ -677,6 +683,7 @@
                                     android:orientation="horizontal">
 
                                     <TextView
+                                    android:id="@+id/tv_kpi_interest_rate"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/interest_rate"
@@ -975,7 +982,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                android:id="@+id/officer_kyc_queue_container">
 
                     <!-- Item 1 -->
                     <com.google.android.material.card.MaterialCardView
