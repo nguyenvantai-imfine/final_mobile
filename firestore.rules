@@ -35,8 +35,8 @@ service cloud.firestore {
     function customerProfileUpdate(uid) {
       let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
       return self(uid)
-        && activeUser()
-        && currentUser().role == 'CUSTOMER'
+        && resource.data.status == 'ACTIVE'
+        && resource.data.role == 'CUSTOMER'
         && changedKeys.size() > 0
         && changedKeys.hasOnly(['fullName', 'address'])
         && (!changedKeys.hasAny(['fullName'])
