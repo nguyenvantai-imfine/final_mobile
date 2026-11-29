@@ -283,6 +283,8 @@
                                 android:id="@+id/et_phone"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:enabled="false"
+                                android:focusable="false"
                                 android:hint="@string/phone_format_hint"
                                 android:inputType="phone"
                                 android:text="@string/phone_number_value"
@@ -317,7 +319,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
-                                android:text="@string/vietnam_phone_format"
+                                android:text="@string/phone_change_unavailable_hint"
                                 android:textColor="@color/tdt_text_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
