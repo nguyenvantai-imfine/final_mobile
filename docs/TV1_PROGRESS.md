@@ -2199,3 +2199,32 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL** (25 actionable tasks; 4 executed, 21 up-to-date).
 - This confirms Android compilation and the local JUnit suite pass for the pulled source. It does not yet prove lockout behavior across Activity recreation/process restart on an Emulator.
 - Remaining validation: test four failed attempts across Activity recreation, fifth-attempt 30-second lock, process restart countdown restoration, expiry reset, and successful-login state reset.
+
+
+### 2026-11-29 – Session 26: Owner confirms all five T10 login-lockout Emulator scenarios pass
+
+**Owner-reported runtime validation**
+- Owner completed all five manual Emulator scenarios for the persisted five-failure / 30-second login lockout behavior.
+- Four incorrect passwords: the failed-attempt count remains at four after closing and reopening the app.
+- Fifth incorrect password: the 30-second lockout is activated.
+- App force-closed/reopened while locked: the remaining countdown is restored.
+- Lock duration expires: the lock is cleared and the counter resets.
+- Successful login: the persisted local failed-attempt state is cleared.
+
+**Result**
+- The owner reports all five scenarios passed. Mark the local lockout UX persistence and its five-scenario Emulator validation as **COMPLETE**.
+- Together with the previously reported successful `assembleDebug` and `testDebugUnitTest` runs, the implementation, JUnit suite and the reported manual lockout scenarios have all passed.
+- This remains a client-side UX lockout. It is not server-side brute-force protection; local app data can be cleared and the device clock can be changed.
+
+**Remaining T10 acceptance items**
+- The mandatory first-login password-change gate remains blocked until the owner confirms the canonical Firestore profile field/value and an approved secure password-change API/flow. Do not invent a field or mutate credentials through an insecure client-side Firestore write.
+- Server-side failed-login throttling/abuse controls still require Firebase Identity Platform configuration or a trusted backend control.
+- The T10 role-navigation acceptance evidence still needs to cover Customer five-tab navigation, Officer four-tab navigation, cancel/confirm logout, timeout/logout behavior, and direct cross-role Activity access. This session only confirms the five login-lockout scenarios; it does not claim those separate scenarios were tested.
+- Therefore, T10 as a whole remains **IN PROGRESS**, while the lockout UX subtask is complete.
+
+**Files changed**
+- Updated: `docs/TV1_PROGRESS.md` only.
+
+**Owner-reported test evidence**
+- Manual Emulator validation: all five login-lockout scenarios passed (reported 2026-11-29).
+- Gradle compilation and JUnit results are recorded in the preceding Session 25 validation entry.
