@@ -321,6 +321,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
+                                android:id="@+id/tv_face_customer_name"
                                 android:text="@string/ekyc_face_customer_name"
                                 android:textColor="@color/tdt_text_primary"
                                 android:textSize="16sp"
@@ -331,6 +332,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
+                            android:id="@+id/tv_face_customer_cccd"
                             android:text="@string/ekyc_face_cccd"
                             android:textColor="@color/tdt_text_secondary"
                             android:textSize="12sp" />
@@ -366,6 +368,7 @@
 
                 <!-- Camera Viewport -->
                 <FrameLayout
+                    android:id="@+id/frame_customer_face_preview"
                     android:layout_width="match_parent"
                     android:layout_height="380dp"
                     android:layout_marginBottom="12dp"
@@ -474,6 +477,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:id="@+id/tv_face_camera_badge"
                                 android:text="@string/ekyc_face_located"
                                 android:textColor="@color/tdt_success"
                                 android:textSize="11sp"
@@ -533,7 +537,7 @@
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <!-- Quality Card -->
+                <!-- Real-time ML Kit status; never present sample identity/liveness scores. -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -548,131 +552,86 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Trạng thái phân tích khuôn mặt"
+                            android:textColor="@color/tdt_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tv_face_detection_status"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="Đang khởi tạo camera..."
+                            android:textColor="@color/tdt_text_secondary"
+                            android:textSize="13sp" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="12dp"
+                            android:layout_marginBottom="12dp"
+                            android:background="@color/tdt_outline_variant" />
+
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_marginEnd="6dp"
-                                android:src="@drawable/ic_verified"
-                                app:tint="@color/tdt_success" />
-
                             <TextView
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
-                                android:text="@string/ekyc_face_quality_score"
-                                android:textColor="@color/tdt_success"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
+                                android:text="Chuỗi thao tác chớp mắt / quay đầu"
+                                android:textColor="@color/tdt_text_secondary"
+                                android:textSize="12sp" />
 
                             <TextView
+                                android:id="@+id/tv_face_challenge_result"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/ekyc_face_cccd_match"
-                                android:textColor="@color/tdt_text_secondary"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="8dp"
-                            android:layout_marginTop="12dp"
-                            android:background="@drawable/bg_step_track"
-                            android:orientation="horizontal">
-
-                            <View
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="0.98"
-                                android:background="@drawable/bg_step_fill_success" />
-
-                            <View
-                                android:layout_width="0dp"
-                                android:layout_height="match_parent"
-                                android:layout_weight="0.02" />
+                                android:text="Chưa hoàn thành"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
+                            android:layout_marginTop="10dp"
+                            android:gravity="center_vertical"
                             android:orientation="horizontal">
 
-                            <LinearLayout
+                            <TextView
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
                                 android:layout_weight="1"
-                                android:background="@drawable/bg_pass_row"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingStart="12dp"
-                                android:paddingTop="8dp"
-                                android:paddingEnd="12dp"
-                                android:paddingBottom="8dp">
+                                android:text="Đối chiếu danh tính / CCCD"
+                                android:textColor="@color/tdt_text_secondary"
+                                android:textSize="12sp" />
 
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/ekyc_face_liveness_detection"
-                                    android:textColor="@color/tdt_text_secondary"
-                                    android:textSize="11sp" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_pass_badge"
-                                    android:paddingStart="6dp"
-                                    android:paddingTop="2dp"
-                                    android:paddingEnd="6dp"
-                                    android:paddingBottom="2dp"
-                                    android:text="@string/ekyc_face_pass"
-                                    android:textColor="@color/tdt_surface_container_lowest"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
+                            <TextView
+                                android:id="@+id/tv_face_identity_result"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_pass_row"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingStart="12dp"
-                                android:paddingTop="8dp"
-                                android:paddingEnd="12dp"
-                                android:paddingBottom="8dp">
-
-                                <TextView
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:text="@string/ekyc_face_anti_spoof"
-                                    android:textColor="@color/tdt_text_secondary"
-                                    android:textSize="11sp" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_pass_badge"
-                                    android:paddingStart="6dp"
-                                    android:paddingTop="2dp"
-                                    android:paddingEnd="6dp"
-                                    android:paddingBottom="2dp"
-                                    android:text="@string/ekyc_face_pass"
-                                    android:textColor="@color/tdt_surface_container_lowest"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
+                                android:text="Chưa thực hiện"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Lưu ý: Đây chỉ là phát hiện khuôn mặt và nhận biết thao tác cơ bản trên thiết bị; không xác minh danh tính, không đối chiếu CCCD và không bảo đảm chống giả mạo."
+                            android:textColor="@color/tdt_text_secondary"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
