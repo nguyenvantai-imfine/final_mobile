@@ -34,6 +34,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
     private TextView tvPendingKycCount;
     private TextView tvAccountCount;
     private TextView tvInterestRate;
+    private TextView tvWorkShift;
+    private TextView tvPendingQueueCount;
     private LinearLayout kycQueueContainer;
 
     private BankDataRepository repository;
@@ -59,6 +61,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
         tvPendingKycCount = findViewById(R.id.tv_kpi_pending_count);
         tvAccountCount = findViewById(R.id.tv_kpi_accounts_count);
         tvInterestRate = findViewById(R.id.tv_kpi_interest_rate);
+        tvWorkShift = findViewById(R.id.tv_officer_work_shift);
+        tvPendingQueueCount = findViewById(R.id.tv_officer_pending_queue_count);
         kycQueueContainer = findViewById(R.id.officer_kyc_queue_container);
 
         // These indicators are not stored in the current Firestore schema; do not show fabricated timers.
@@ -72,6 +76,8 @@ public class OfficerMainActivity extends BaseSecureActivity {
         setText(tvSessionTimer, "Chưa có dữ liệu phiên");
         setText(tvTicketTimer, "Chưa có dữ liệu hàng chờ");
         setText(tvTicketNumber, "—");
+        setText(tvWorkShift, "Ca làm chưa được lưu trên Firestore");
+        setText(tvPendingQueueCount, "0");
         if (kycQueueContainer != null) kycQueueContainer.removeAllViews();
 
         OfficerNavigation.bind(this);
@@ -118,6 +124,7 @@ public class OfficerMainActivity extends BaseSecureActivity {
                 if (isFinishing() || isDestroyed()) return;
                 setText(tvCustomerCount, String.valueOf(data.customerCount));
                 setText(tvPendingKycCount, String.valueOf(data.pendingKycCount));
+                setText(tvPendingQueueCount, String.valueOf(data.pendingKycCount));
                 setText(tvAccountCount, String.valueOf(data.newAccountsThisMonth));
                 if (tvInterestRate != null) {
                     tvInterestRate.setText(data.highestTermMonths == 0 ? "—"
