@@ -148,7 +148,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
         View cardMortgage = findViewById(R.id.card_acc_mortgage);
         if (cardMortgage != null) {
-            cardMortgage.setOnClickListener(v -> openMortgageAccount()));
+            cardMortgage.setOnClickListener(v -> openMortgageAccount());
         }
 
         int[] developingIds = {
