@@ -1,258 +1,1240 @@
-# TV1 – Engineering Progress & Handoff
+# TDT Bank – TV1 Project Context, Architecture, Flows & Agent Handoff
 
-> Tài liệu bàn giao liên tục cho thành viên TV1 và người tiếp quản. Mỗi phiên làm việc phải bổ sung một mục mới trong **Work log**, cập nhật trạng thái và ghi rõ bước tiếp theo. Không xóa lịch sử cũ.
+> **Mục đích:** Đây là tài liệu ngữ cảnh chính cho agent/IDE tiếp nhận repo. Đọc file này trước khi sửa code. Tài liệu ghi rõ điều gì đã được xác minh từ source, điều gì là yêu cầu nghiệp vụ do chủ dự án cung cấp, điều gì chưa xác minh, và thứ tự công việc đề xuất.  
+> **Quy tắc cập nhật:** Mỗi phiên làm việc phải cập nhật trạng thái hiện tại, thêm Work Log mới ở cuối file, ghi file đã đọc/sửa, lệnh/test đã chạy, kết quả thực tế, commit SHA và việc tiếp theo. Không xóa lịch sử cũ.
 
-## 1. Project context
+---
 
-- Repository: [nguyenvantai-imfine/final_mobile](https://github.com/nguyenvantai-imfine/final_mobile)
-- Working branch: `feature/tv1-phase-1`
-- Android stack: Java 17, XML layouts, ViewBinding, Firebase Authentication, Cloud Firestore.
-- User-confirmed Firestore direction: **root-level collections**.
-- User-confirmed current app state: UI and sample data already exist; Firebase rules and sample data are present.
-- Backend status: **unknown / not yet verified**. Do not assume a Cloud Functions or other trusted API backend exists.
-- This document is the durable handoff log for TV1. Append after every work session.
+## 0. Agent quick start – đọc trước khi làm bất cứ điều gì
 
-## 2. Working agreements
+### Dự án và nhánh làm việc
 
-1. Preserve the existing Android UI and working flows unless a change is required and explained.
-2. Do not rewrite the app from scratch.
-3. Do not merge another member's branch wholesale. Inspect and cherry-pick/port only reviewed changes.
-4. Treat Firestore rules and the approved root-level schema as the source of truth for client data access.
-5. Android clients must not write financial balances, ledger transactions, OTP verifier state, KYC review state, or audit logs.
-6. Never commit Firebase service-account keys, local secrets, real customer data, signing keys, or API keys.
-7. Do not deploy Firebase rules, seed production data, change live Firebase configuration, or alter another branch without explicit review.
-8. After each work session, append date, files inspected/changed, tests, findings, unresolved questions, and next action here.
+- Repository: https://github.com/nguyenvantai-imfine/final_mobile
+- Nhánh TV1 đang làm: `feature/tv1-phase-1`
+- Package / namespace: `com.example.ck_mobile`
+- App module: `:app`
+- Ngôn ngữ: **Java**, layout **XML**, Gradle Kotlin DSL.
+- Backend/data: Firebase Authentication + Cloud Firestore; Firebase Storage Rules đã có trong repo.
+- Hướng Firestore đã được chủ dự án xác nhận: **root-level collections** (ví dụ `accounts/{accountId}`, `transactions/{txId}`), không dùng schema lồng `users/{uid}/accounts` cho account ledger.
+- Trạng thái theo chủ dự án: app đã tồn tại, UI và dữ liệu mẫu đã có; Firebase Rules và sample data đã có.
+- Backend runtime: **UNKNOWN**. Chưa xác nhận Cloud Functions, Cloud Run, callable Functions hay API backend đang triển khai/chạy. Không được tự suy luận rằng seeder là backend.
+- Nhánh nguồn để sửa: `feature/tv1-phase-1`. Không commit lên `main`, không sửa nhánh thành viên khác, không merge nhánh khác nếu chưa review và được yêu cầu.
 
-## 3. Current architecture and confirmed facts
+### Quy tắc an toàn không được vi phạm
 
-### Android project
+1. Đọc source và tài liệu liên quan trước khi sửa. Giữ lại UI/flow hiện tại nếu không có lý do cụ thể để thay đổi.
+2. Không viết lại app từ đầu. Ưu tiên thay đổi nhỏ, có thể review, tránh làm hỏng màn hình đang chạy.
+3. Không port nguyên feature từ nhánh khác khi chưa so sánh schema, Rules, package, dependencies và hành vi bảo mật.
+4. Android client **không được** tự ghi số dư, ledger transaction, order thanh toán, OTP verifier state, quyết định duyệt KYC, audit log hoặc quyền/role. Các thao tác đó cần trusted backend/Admin SDK.
+5. Firestore Rules là ranh giới bảo mật, không phải UI ẩn nút. Luôn kiểm tra quyền ở backend/Rules.
+6. Không lưu plaintext OTP, password, service-account key, signing keystore, API secret hoặc dữ liệu khách hàng thật trong repo/log.
+7. Không chạy seed `--apply`, deploy Rules/Storage, đổi Firebase project hoặc ghi dữ liệu live khi chưa có xác nhận rõ ràng. Người dùng nói dữ liệu mẫu đã có; mặc định chỉ đọc.
+8. Không khẳng định một tính năng đã hoàn thành chỉ vì XML layout tồn tại. Phải kiểm tra Activity/Fragment, Manifest, listener/navigation, repository, backend và test.
+9. Không tự ý đổi yêu cầu nghiệp vụ do chủ dự án đưa ra. Nếu yêu cầu mâu thuẫn với bảo mật/khả năng kỹ thuật, giữ nguyên yêu cầu gốc và ghi rõ vấn đề + phương án cần xác nhận.
+10. Mỗi phiên phải cập nhật file này. Handoff phải đủ để agent mới tiếp tục mà không cần đọc toàn bộ chat.
 
-- Package / namespace: `com.example.ck_mobile`.
-- App Gradle file: `app/build.gradle.kts`.
-- Java compatibility: Java 17.
-- ViewBinding: enabled.
-- Firebase BoM: 35.2.0.
-- Firebase Authentication and Firestore dependencies are present.
-- Lifecycle ViewModel and LiveData dependencies are present.
-- Existing source includes account models, `AccountRepository`, login/logout, customer account screens, officer screen, session helpers, and financial calculator.
-- The `viewmodel` package was not visible in the inspected source tree as a populated implementation package; verify before adding classes.
+### Phân biệt nguồn thông tin
 
-### Firestore schema
+- **[CODE VERIFIED]**: xác minh trực tiếp từ source/manifest/gradle/rules hiện tại của nhánh TV1.
+- **[OWNER SPEC]**: yêu cầu/luồng do chủ dự án cung cấp trong hội thoại. Đây là expected behavior, không có nghĩa code đã triển khai.
+- **[UNVERIFIED]**: chưa thể kiểm tra, ví dụ dữ liệu live trong Firebase Console hoặc backend deploy bên ngoài GitHub.
+- **[PROPOSED]**: kế hoạch/kỹ thuật đề xuất cho bước tiếp theo; không được coi là quyết định đã được duyệt nếu chưa xác nhận.
 
-The checked-in `firestore.rules` explicitly describes root-level collections, including:
+---
 
-- `users/{uid}`
-- `accounts/{accountId}`
-- `transactions/{txId}`
-- `orders/{orderId}`
-- `kyc/{uid}`
-- `otp/{otpId}`
-- `loan_installments/{installmentId}`
-- `rates/{rateId}`
-- `service_catalog/{serviceId}`
-- `branches/{branchId}`
-- `banks/{bankCode}`
-- `config/{configId}`
-- `audit_logs/{logId}`
-- `login_lookup/{lookupId}`
-- `account_lookup/{accountNumber}`
-- `users/{uid}/chat_messages/{messageId}`
+## 1. Project snapshot – trạng thái repo đã kiểm tra
 
-The Firestore rules currently deny client create/update/delete for root-level financial accounts and transactions. OTP documents are entirely inaccessible to clients. The rules describe backend/Admin SDK as the trusted writer for financial mutations and immutable ledger entries.
+### 1.1 Repository và branches
 
-### Firebase seed
+Các branch nhìn thấy qua GitHub tại lần kiểm tra gần nhất:
 
-The checked-in `firebase-seed/README.md` and `firebase-seed/seed.js` describe a demo-only Admin SDK seed process. The documented dry-run is default; `--apply` writes data. The script expects project `ebank-final` by default and a local Service Account key. The README explicitly says never commit that key and that the data is fabricated demo data.
+- `main`
+- `feature/tv1-phase-1` – branch làm việc TV1
+- `feature/firebase-phase-2`
+- `tai`
+- `duc`
+- `huy`
+- `layout`
 
-Do not run `node seed.js --apply` as part of routine Android work. The user says Firebase already has sample data; preserve it.
+So sánh branch trước đây cho thấy:
+- `feature/firebase-phase-2` chứa phần Firebase setup/configuration, Rules, indexes, seed tool và handoff. Các thay đổi này đã có các file liên quan trong TV1 branch; vẫn cần kiểm tra diff mới nhất trước khi cherry-pick bất cứ thứ gì.
+- `huy` có nhiều màn hình/repository/ViewModel cho customer, KYC, rates, service orders, chat và transaction history. Có các đoạn code ghi Firestore trực tiếp không tương thích với Rules hiện tại. Chỉ port từng phần sau khi review.
+- `duc` có feature UI cũ cho transfer/deposit/withdraw/branch/utilities nhưng model/architecture khác. Không merge toàn nhánh.
+- `tai`, `main`, `layout` đã được so sánh trước đó; không có bằng chứng trong lần audit này rằng cần merge chúng vào TV1.
+- **Không có merge/cherry-pick nào được thực hiện trong các phiên audit được ghi ở đây.**
 
-## 4. Initial audit – confirmed integration risks
+Branch status thay đổi theo thời gian. Agent tiếp nhận cần chạy `git branch -a` và `git log --oneline --decorate -n 20` trước khi làm việc.
 
-### P0 – Android AccountRepository does not match the root schema
+### 1.2 Android build configuration [CODE VERIFIED]
 
-Inspected file:
-`app/src/main/java/com/example/ck_mobile/repository/AccountRepository.java`
+File: `app/build.gradle.kts`
 
-The current repository reads nested paths such as:
+- Android namespace/applicationId: `com.example.ck_mobile`
+- compileSdk: 37
+- minSdk: 24
+- targetSdk: 37
+- versionCode: 1
+- versionName: 1.0
+- Java source/target compatibility: Java 17
+- ViewBinding: enabled
+- Firebase BoM: 35.2.0
+- Firebase dependencies: `firebase-auth`, `firebase-firestore`
+- Lifecycle dependencies: ViewModel 2.8.7, LiveData 2.8.7
+- UI dependencies: AppCompat, Material, ConstraintLayout, Activity KTX
+- Tests declared: JUnit 4.13.2, AndroidX JUnit 1.3.0, Espresso 3.7.0
+- Release build config currently sets optimization disabled; no release signing config was verified.
 
-- `users/{uid}/accounts/{accountId}`
-- `users/{uid}/accounts/{accountId}/transactions/{txId}`
+File: `gradle/libs.versions.toml`
+- AGP: 9.4.1
+- Material: 1.14.0
+- AppCompat: 1.8.0
+- ConstraintLayout: 2.2.2
+- Activity KTX: 1.13.0
+- JUnit: 4.13.2
+- Espresso Core: 3.7.0
 
-But the checked-in rules and Firebase handoff describe root-level:
+File: `settings.gradle.kts`
+- Root project name: `ck_mobile`
+- Includes `:app`
+- Uses Google, Maven Central and Gradle Plugin Portal repositories.
 
-- `accounts/{accountId}` with `ownerUid`
-- `transactions/{txId}` with `ownerUid` and account references/ledger fields
+**Build has not been run in this documentation-only audit.** Do not claim build success until actually running it in a configured Android environment.
 
-This is a confirmed schema mismatch. A seeded root-level account will not be returned by the current nested query.
+### 1.3 Current Java source inventory [CODE VERIFIED]
 
-The current repository also contains methods that:
-- seed demo accounts from the Android client when the nested account query is empty;
-- update account settings directly from Android;
-- use Firestore `WriteBatch` for balance-changing flows such as saving top-up and mortgage installment payment.
+Package root: `app/src/main/java/com/example/ck_mobile`
 
-Those client-side balance mutations conflict with the checked-in Firestore rules, which deny client writes to root-level accounts and transactions. A batch write is not a substitute for trusted authorization, server-side validation, or transaction-safe ledger processing.
+| Package | Files currently present | Interpretation |
+|---|---|---|
+| root | `MainActivity.java` | Splash/startup router |
+| `model` | `AccountTransaction.java`, `BankAccount.java`, `MortgageInstallment.java`, `UserProfile.java` | Existing model classes |
+| `repository` | `AccountRepository.java` (+ .gitkeep) | Only one concrete repository on TV1 |
+| `ui/auth` | `LoginActivity.java`, `LogoutConfirmDialogFragment.java` | Login/logout UI |
+| `ui/base` | `BaseSecureActivity.java` | Base role/session guard |
+| `ui/customer` | `CheckingDetailActivity.java`, `CheckingTransactionAdapter.java`, `CustomerAccountsActivity.java`, `CustomerMainActivity.java`, `MortgageDetailActivity.java`, `MortgageInstallmentAdapter.java`, `MortgagePaymentAdapter.java`, `MortgageScheduleActivity.java`, `SavingDetailActivity.java` | Account/customer feature subset |
+| `ui/officer` | `OfficerMainActivity.java` | Officer dashboard subset |
+| `utils` | `AuthSessionHelper.java`, `FinancialCalculator.java`, `FirestoreTestDataSeeder.java`, `SessionManager.java`, `SessionWatchService.java` | Auth/session/calculation/helpers |
+| `viewmodel` | `.gitkeep` only | No concrete ViewModel implementation in this branch at audit time |
 
-**Required direction:** migrate read/query methods to the approved root-level schema; remove client-side automatic financial seeding; route balance-changing actions through a trusted backend endpoint. Keep non-financial client updates only if the schema and rules explicitly permit them.
+Implications:
+- Existing codebase is currently Activity-centric; dependencies for ViewModel/LiveData exist but package is empty.
+- There is no dedicated root-level persistence DTO/mapper package yet.
+- There is no dedicated backend client/service package verified in TV1.
+- There are no Java Activity implementations on TV1 yet for most of the flow screens listed below, even though many XML layouts exist.
 
-### P0 – Backend presence is unverified
+### 1.4 XML layout inventory [CODE VERIFIED]
 
-The Android Gradle dependencies inspected contain Firebase Auth and Firestore but no evidence of an Android-to-backend API integration. The inspected root tree contains a demo Admin SDK seed utility, which is a developer seeding tool, not a transaction backend.
+The following files exist in `app/src/main/res/layout` at audit time:
 
-No Cloud Functions/backend implementation has yet been confirmed. Before implementing transfer/top-up/payment, inspect all branches and repository paths for Functions, API server, callable functions, Cloud Run, or an existing endpoint. If none exists, propose a minimal trusted backend design and obtain agreement before implementation.
+```text
+activity_account_detail.xml
+activity_ai_chatbot.xml
+activity_audit_log_profile.xml
+activity_beneficiary_list.xml
+activity_branch_detail.xml
+activity_branch_list.xml
+activity_branch_map.xml
+activity_change_password.xml
+activity_checking_detail.xml
+activity_counter_deposit_receipt.xml
+activity_create_account_result.xml
+activity_create_customer_info.xml
+activity_customer_detail.xml
+activity_customer_ekyc_face.xml
+activity_customer_management.xml
+activity_customer_profile.xml
+activity_customer_transactions_ekyc.xml
+activity_deposit_money.xml
+activity_ecommerce.xml
+activity_edit_profile.xml
+activity_ekyc_failed.xml
+activity_ekyc_scan.xml
+activity_ekyc_success.xml
+activity_electric_bill_payment.xml
+activity_error.xml
+activity_flight_booking.xml
+activity_home_customer.xml
+activity_hotel_booking.xml
+activity_interbank_transfer.xml
+activity_interest_rate_management.xml
+activity_internal_transfer.xml
+activity_loan_detail.xml
+activity_login.xml
+activity_login_error.xml
+activity_login_locked.xml
+activity_logout_dialog.xml
+activity_mobile_topup.xml
+activity_mortgage_detail.xml
+activity_movie_ticket.xml
+activity_notifications.xml
+activity_officer_counter_deposit_form.xml
+activity_officer_dashboard.xml
+activity_offline.xml
+activity_onboarding.xml
+activity_otp_2fa.xml
+activity_otp_2fa_error.xml
+activity_otp_2fa_expired.xml
+activity_payment_gateway.xml
+activity_reset_password.xml
+activity_security_ekyc.xml
+activity_select_transfer_method.xml
+activity_set_new_password.xml
+activity_skeleton_loading.xml
+activity_splash.xml
+activity_transaction_confirmation.xml
+activity_transaction_detail.xml
+activity_transaction_history.xml
+activity_transaction_result_failure.xml
+activity_transaction_result_success.xml
+activity_utilities_hub.xml
+activity_walking_navigation.xml
+activity_water_bill_payment.xml
+activity_withdraw_money.xml
+dialog_counter_deposit_confirm.xml
+fragment_customer_accounts.xml
+```
 
-### P1 – Demo login lookup has a deliberate pre-auth exception
+**Important:** layout presence does not prove flow implementation. Compare every layout with Java class registration in Manifest and actual navigation. Current Manifest only registers a subset.
 
-The checked-in rules permit direct `get` on `login_lookup/{lookupId}` only for fabricated demo records with a `@tdtbank.demo` email and ACTIVE/LOCKED status. This supports the current pre-auth identifier resolution flow. Do not expand this pattern to real phone numbers, email addresses, or customer account numbers.
+### 1.5 AndroidManifest [CODE VERIFIED]
 
-### P1 – Existing ViewModel dependencies need actual usage review
+File: `app/src/main/AndroidManifest.xml`
 
-Lifecycle dependencies exist, but the initial tree review did not establish a complete ViewModel layer. Inspect Activities and repositories before introducing ViewModels to avoid duplicating existing state handling.
+Registered activities:
+- `.MainActivity` (launcher)
+- `.ui.auth.LoginActivity`
+- `.ui.customer.CustomerMainActivity`
+- `.ui.officer.OfficerMainActivity`
+- `.ui.customer.CustomerAccountsActivity`
+- `.ui.customer.CheckingDetailActivity`
+- `.ui.customer.SavingDetailActivity`
+- `.ui.customer.MortgageDetailActivity`
+- `.ui.customer.MortgageScheduleActivity`
 
-## 5. TV1 task register
+Registered service:
+- `.utils.SessionWatchService`
 
-Task IDs below are from the user's work plan. Statuses here must be updated based on source evidence and tests, not merely copied from the spreadsheet.
+Permissions:
+- INTERNET
+- ACCESS_NETWORK_STATE
 
-| ID | Work item | Initial status | Dependency / note |
+Not yet present in the manifest at audit time: Camera/biometric-related runtime permissions, location permissions, Maps-specific Activities, transaction/OTP/payment/utility Activities, counter-deposit Activities, and most other flow screens. Add permissions only with actual feature implementation and runtime permission handling.
+
+### 1.6 UI theme and brand colors [CODE VERIFIED + OWNER SPEC]
+
+Theme file: `app/src/main/res/values/themes.xml`
+- Theme: `Theme.TDTBankSovereign`, parent `Theme.Material3.Light.NoActionBar`
+- Reusable primary/outlined button, text input, card, bottom sheet and currency text styles exist.
+
+Color resource file: `app/src/main/res/values/colors.xml` contains aliases matching the requested TDT palette:
+- Primary brand: `#A50064`
+- Accent active: `#D82D8B`
+- Soft highlight: `#FCE4F1`
+- Neutral background: `#F5F5F7`
+- Neutral surface: `#FFFFFF`
+- Success: `#2E9E5B`
+- Error alert: `#D93025`
+- Warning: `#F5A623`
+
+Some Material semantic aliases in the same colors file use other legacy values (e.g. generic `primary_container`, `secondary`, `error`). When touching UI, inspect actual referenced color names and avoid accidental blue/legacy aliases. Prefer the TDT-specific tokens above.
+
+Owner design target for screen diagrams: 360x800 px, palette as listed above. Actual Android layout dimensions should use dp and adapt to screen density; do not hardcode 360 px as Android dp.
+
+---
+
+## 2. Firebase architecture and data contract
+
+### 2.1 Files present [CODE VERIFIED]
+
+- `firebase.json`
+- `.firebaserc`
+- `firestore.rules`
+- `firestore.indexes.json`
+- `storage.rules`
+- `firebase-seed/README.md`
+- `firebase-seed/seed.js`
+- `firebase-seed/package.json`
+- `firebase-seed/package-lock.json`
+- `firebase-seed/.env.example`
+- `docs/FIREBASE_PHASE_2_HANDOFF.md`
+
+`firebase.json` points to Firestore rules/indexes and Storage Rules. It configures local emulator ports:
+- Auth 9099
+- Firestore 8080
+- Storage 9199
+- Emulator UI 4000
+- singleProjectMode true
+
+`docs/FIREBASE_PHASE_2_HANDOFF.md` says:
+- Firebase setup was prepared without deploying to live Firebase.
+- Root-level accounts and transactions follow the approved ERD.
+- The older Android nested AccountRepository is a separate migration task.
+- The seed tool is a demo Admin SDK utility, not a runtime backend.
+- Rules had not yet been tested in Emulator Suite at the time that handoff was authored.
+- Verify Firebase project alias `ebank-final` before any deployment.
+
+### 2.2 Root-level collections in Firestore Rules [CODE VERIFIED]
+
+The checked-in `firestore.rules` contains explicit matches for:
+
+| Collection/path | Client access defined in Rules |
+|---|---|
+| `users/{uid}` | owner may get own profile; Officer may get/list; client create/update/delete denied |
+| `users/{uid}/chat_messages/{messageId}` | owner can read; owner can create constrained user-authored messages; update/delete denied |
+| `login_lookup/{lookupId}` | unauthenticated direct get only for demo records with `@tdtbank.demo` email and status ACTIVE/LOCKED; list/write denied |
+| `accounts/{accountId}` | active owner or Officer can get/list; all client writes denied |
+| `account_lookup/{accountNumber}` | active user direct get for demo lookup only; list/write denied |
+| `transactions/{txId}` | active owner or Officer can get/list; all client writes denied |
+| `orders/{orderId}` | active owner or Officer can get/list; all client writes denied |
+| `kyc/{uid}` | owner or Officer get; Officer list; all client writes denied |
+| `otp/{otpId}` | all client read/write denied |
+| `loan_installments/{installmentId}` | Officer or account owner read; all client writes denied |
+| `rates/{rateId}` | active users read; all client writes denied |
+| `service_catalog/{serviceId}` | active users read; all client writes denied |
+| `branches/{branchId}` | active users read; all client writes denied |
+| `banks/{bankCode}` | active users read; all client writes denied |
+| `config/{configId}` | active users read; all client writes denied |
+| `audit_logs/{logId}` | Officer read; all client writes denied |
+| catch-all | deny read/write |
+
+Rules helper concepts:
+- `signedIn()`, `hasProfile()`, `currentUser()`, `activeUser()`, `officer()`, `self(uid)`, `ownsAccount(accountId)`.
+- Role/status is read from `users/{auth.uid}`, not trusted from a client preference or navigation argument.
+- Firestore Rules do not automatically filter query results; queries must be constrained compatibly with Rules.
+
+### 2.3 Storage Rules [CODE VERIFIED]
+
+Path `kyc/{uid}/{fileName}`:
+- Read permitted for active owner or active Officer.
+- Create/update permitted for active owner or active Officer, under 5 MiB, MIME image/jpeg, image/png or image/webp.
+- Delete denied.
+- Other paths denied.
+- Rules call Firestore to inspect the user profile. Storage must be configured and Rules behavior tested before relying on it.
+
+### 2.4 Seed data [CODE VERIFIED, live state UNVERIFIED]
+
+The checked-in `firebase-seed/seed.js` is a Node + Firebase Admin SDK demo seeder:
+- Dry-run is default; `--apply` performs writes.
+- Default project ID is `ebank-final`.
+- Demo email domain defaults to `tdtbank.demo`.
+- Requires local service-account JSON; never commit it.
+- Seed file lists 12 demo customers and 2 demo Officers.
+- Expected counts printed by script: users 14, accounts 28, transactions 396, orders 72, KYC 12, user chat messages 96, loan_installments 48, login_lookup 42, account_lookup 24, service_catalog 12, branches 8, banks 8, rates 4, audit_logs 16, config 1.
+- Script reports 781 Firestore documents + 14 Auth users as expected demo seed counts.
+- These are **expected script counts**, not proof that the live Firebase project currently contains those records.
+- Branches and service catalogue include demo locations/services. The seed source marks branch addresses as simulated.
+- Seed rates include 1, 3, 6, 12-month entries with values in basis points (e.g. 320, 400, 450, 500); UI display conversion must be checked, not assumed.
+- Demo accounts/transactions/loan installments are stored in root-level collections.
+
+**Never run `node seed.js --apply` in routine work.** The user says Firebase already contains sample data. Use read-only inspection if a properly authorized Firebase connector is available; otherwise rely on checked-in seed schema and ask user to verify live project fields when necessary.
+
+### 2.5 Known root schema vs Android model mismatch [CODE VERIFIED]
+
+Current Android model files:
+- `BankAccount.java`
+- `AccountTransaction.java`
+- `MortgageInstallment.java`
+- `UserProfile.java`
+
+Known mismatch:
+- `BankAccount.java` has fields like `userId`, `accountType`, `accountNumber`.
+- Seed root documents use `ownerUid`, `type`, `number` and type-specific fields.
+- Direct `DocumentSnapshot.toObject(BankAccount.class)` cannot map differently named properties automatically without explicit mapping/custom DTO.
+- `AccountTransaction.java` is a UI/presentation model with `title`, `dateTimeLabel`, `groupHeader`, signed `amount`, `status`, `category`, `timestamp`; persisted transaction docs have ledger fields such as ownerUid, accountId, accountNumber, balanceBefore, balanceAfter, transaction type/amount/credit/description/timestamps.
+- Introduce Firestore DTOs/mappers or explicit snapshot mapping. Preserve UI-facing model/API where possible to avoid breaking Activities/Adapters.
+- `MortgageInstallment.java` is presentation-oriented and contains periodNumber, totalPeriods, year, dueDate, principalAmount, interestAmount, totalAmount, remainingBalance, status, receiptCode. Compare to seed's root `loan_installments` fields before mapping.
+
+### 2.6 Backend status and transaction trust boundary [UNVERIFIED]
+
+- No deployed backend has been verified.
+- A Firebase Admin seeder is not a transaction backend.
+- The checked-in Rules explicitly prohibit Android writes to accounts, transactions, orders, OTP, KYC review, audit logs and user profiles.
+- A client-side Firestore WriteBatch or client-side Firestore transaction does **not** make financial writes safe and cannot bypass Rules.
+- Any transfer, counter deposit, cash withdrawal, bill payment, mortgage repayment, OTP verification, Officer customer creation, KYC decision, rate update or audit logging that mutates protected data needs a trusted server-side endpoint/service.
+- **Do not implement fake-success financial UI** that locally increments balances or creates a client-only transaction record.
+- **Backend discovery is a P0 blocker:** check every branch and ask project owner/team whether there is a deployed callable Function/HTTP Function/Cloud Run/API and obtain endpoint/API contract. If absent, propose a minimal trusted backend plan and request approval before implementation.
+- Backend design candidate [PROPOSED]: Firebase callable/HTTPS Functions or an existing authenticated API. Require Firebase Auth token verification, role/ownership checks, server-side amount/limit/account status validation, idempotency key, atomic ledger/balance mutation, server timestamps, immutable audit trail, and gateway callback verification. Do not choose/deploy without owner approval and billing/deployment constraints.
+
+---
+
+## 3. Current implementation status – code vs expected flow
+
+### 3.1 Splash and role routing [CODE VERIFIED]
+
+File: `MainActivity.java`
+- Displays `activity_splash`.
+- Waits **1,000 ms** before routing (owner's intended flow says **2 seconds**; mismatch to resolve).
+- If no Firebase Auth user: goes to LoginActivity.
+- If user exists: checks local SessionManager flags/timeout, then fetches `users/{uid}`.
+- Rejects missing profile, LOCKED status, missing role, unknown role.
+- CUSTOMER -> CustomerMainActivity.
+- OFFICER -> OfficerMainActivity.
+- Starts session when role is accepted.
+- This is the current startup path. Onboarding is not currently part of MainActivity's no-session route.
+
+### 3.2 Login and logout [CODE VERIFIED]
+
+File: `LoginActivity.java`
+- Uses FirebaseAuth and Firestore.
+- Constants in source: max failed attempts = 5; lock duration = 30,000 ms.
+- Login lookup resolves email/phone/account alias via Firestore `login_lookup` before Firebase Auth sign-in.
+- Failed attempt counter and temporary lock state are currently held in Activity memory; not a server-side lockout guarantee and may reset after process/activity recreation.
+- Lockout UI/countdown exists in source and matching layouts exist.
+- Do not treat client-side 30-second lockout as protection against brute force. Need server-side/Identity Platform controls or trusted rate-limit strategy for production-grade enforcement.
+- Role/profile lookup follows Auth sign-in.
+- Existing LoginActivity should be fully read before changing; do not duplicate login implementation in another Activity.
+- `LogoutConfirmDialogFragment.java` is current logout confirmation implementation. Layout `activity_logout_dialog.xml` exists.
+- SessionManager defines a 10-minute inactivity timeout and task-removed handling.
+
+### 3.3 Session and role enforcement [CODE VERIFIED]
+
+Files:
+- `utils/SessionManager.java`
+- `utils/SessionWatchService.java`
+- `ui/base/BaseSecureActivity.java`
+- `utils/AuthSessionHelper.java`
+
+- `BaseSecureActivity` is the common base for customer/officer screens; inspect full class before extending.
+- CustomerMainActivity requires CUSTOMER.
+- OfficerMainActivity requires OFFICER.
+- SessionManager uses SharedPreferences for local activity timestamp and session-active marker, signs out on timeout/task removal.
+- Client-side role routing improves UX but Firestore Rules/backend must still enforce role and ownership.
+- Audit whether session timers behave correctly under Android process death/background restrictions.
+
+### 3.4 Customer home and account screens [CODE VERIFIED]
+
+Files:
+- `CustomerMainActivity.java`
+- `CustomerAccountsActivity.java`
+- `CheckingDetailActivity.java`
+- `SavingDetailActivity.java`
+- `MortgageDetailActivity.java`
+- `MortgageScheduleActivity.java`
+- adapters in `ui/customer`
+- layouts include `activity_home_customer.xml`, `fragment_customer_accounts.xml`, checking/saving/mortgage layouts.
+
+Observed CustomerMainActivity:
+- Loads name/email from `users/{uid}`.
+- Has account navigation to CustomerAccountsActivity and detail Activities.
+- Many home shortcuts (utilities, transaction history, notifications, chatbot, branch, etc.) currently use developing/toast placeholders in the inspected implementation.
+- Total balance displayed in home is currently initialized from layout text and toggled visible/hidden; it is not proven to be a live aggregate from Firestore.
+- Existing UI must be retained and wired to repositories in later tasks.
+
+### 3.5 Officer dashboard [CODE VERIFIED]
+
+File: `OfficerMainActivity.java`
+- Requires OFFICER through BaseSecureActivity.
+- Contains dashboard timers and logout dialog.
+- Several dashboard/KPI/navigation actions are explicitly wired to `AuthSessionHelper.showDevelopingToast()`, including customer, eKYC, interest rates, profile/navigation actions.
+- This is a dashboard shell, not proof that Officer customer/KYC/rate workflows are complete.
+
+### 3.6 AccountRepository and financial operations [CODE VERIFIED]
+
+File: `repository/AccountRepository.java`
+- Existing implementation queries nested user account paths and nested transaction paths, inconsistent with selected root schema.
+- It contains demo-account seeding from Android when nested query is empty.
+- It contains direct account settings updates and balance-changing WriteBatch logic for saving top-up/mortgage payment.
+- These paths conflict with current Rules/server-only financial write model.
+- Next implementation should first split **read-only root data loading** from **trusted financial commands**.
+- Do not simply replace nested path strings and leave model field mismatch/client writes in place.
+
+### 3.7 FinancialCalculator and mortgage ambiguity [CODE VERIFIED + OWNER SPEC]
+
+File: `utils/FinancialCalculator.java`
+- Saving projected/accrued interest functions use simple prorating: principal × annualRatePercent/100 × months/12.
+- Monthly profit uses principal × annualRatePercent/100 / 12.
+- Premature withdrawal helper uses demand-deposit rate constant 0.2%/year and elapsedDays/365.
+- Mortgage schedule currently uses equal principal per period and interest on opening balance (declining-balance / equal-principal method).
+- Owner's task plan mentions annuity. The owner flow text says monthly/biweekly payment selection and 120 installments, but does not yet specify the exact amortization formula in this message.
+- Do not silently change formula. Confirm rubric/business requirement, define monthly and biweekly rate conversion, rounding, first due date, final-period remainder and expected examples. Add unit tests for known values before changing UI.
+- Seed rate values may be in basis points; confirm conversion before display.
+
+---
+
+## 4. Owner-authored product requirements – canonical user flows
+
+> This section records the flows supplied by the project owner. These are **requirements**, not proof of implementation. When implementing, use the latest revised transaction/history/counter-deposit descriptions below where they supersede earlier numbering.
+
+### 4.1 Authentication & authorization flow [OWNER SPEC]
+
+Screen IDs/names:
+- [01_Splash]
+- [02_Onboarding]
+- [04_Login_Default]
+- [05_Login_Error_And_Lock]
+- [06_Forgot_Password]
+- [07_Reset_Password]
+- [08_First_Time_Change_Password]
+- [09_OTP_2FA]
+- [10_Face_Verification]
+- [11_Logout_Dialog]
+- [12_Customer_Home]
+- [48_Officer_Home_Dashboard]
+- [44_Customer_Profile]
+- [56_Officer_Audit_Log_And_Profile]
+
+Expected routing:
+1. [01_Splash] automatically advances after **2 seconds**.
+2. If not signed in: [01_Splash] -> [02_Onboarding] -> [04_Login_Default].
+3. If session exists: validate Auth session and fetch trusted user profile/role; CUSTOMER -> [12_Customer_Home], OFFICER -> [48_Officer_Home_Dashboard].
+4. At [04_Login_Default]:
+   - Wrong password -> show error state [05_Login_Error_And_Lock].
+   - More than 5 failed attempts -> temporary lock for 30 seconds.
+   - “Quên mật khẩu?” -> [06_Forgot_Password] -> enter email/phone -> shared [09_OTP_2FA] -> [07_Reset_Password] -> return to [04_Login_Default].
+5. Successful CUSTOMER login:
+   - Check first-login flag.
+   - First login -> mandatory [08_First_Time_Change_Password] -> [12_Customer_Home].
+   - Otherwise -> [12_Customer_Home].
+6. Successful OFFICER login -> [48_Officer_Home_Dashboard].
+7. Logout from [44_Customer_Profile] or [56_Officer_Audit_Log_And_Profile] -> [11_Logout_Dialog] -> confirm logout -> [04_Login_Default].
+
+Implementation notes:
+- Splash currently waits 1 second and sends unauthenticated users directly to LoginActivity; onboarding and first-login change password are not implemented in current registered Activities.
+- Current LoginActivity has client-local 5-attempt/30s lock state; persistence and server enforcement remain open.
+- OTP and password reset must use a trusted verification flow; do not store OTP secrets in readable Firestore.
+- Define canonical profile fields (role, status, mustChangePassword/firstLogin) from seed/schema before wiring first-login gate.
+
+### 4.2 Customer main navigation [OWNER SPEC]
+
+Persistent Customer bottom navigation has **5 tabs**:
+1. [12_Customer_Home]
+2. [15_Account_List]
+3. [31_Utilities_Hub]
+4. [39_Branch_Map]
+5. [44_Customer_Profile]
+
+Floating [43_AI_Chatbot] action should be available on every tab.
+
+#### Account branch
+
+- [15_Account_List] -> choose Checking -> [16_Checking_Detail].
+  - From Checking detail: [20_Deposit], [21_Withdraw], [22_Transfer_Type_Select], [14_Transaction_History] (latest history screen numbering; earlier draft said [29]).
+- Choose Saving -> [17_Saving_Detail].
+  - Display interest rate 5.8%/year, monthly interest, top-up/withdraw saving actions.
+- Choose Mortgage -> [18_Mortgage_Detail].
+  - Switch monthly / biweekly repayment display.
+  - “Xem tất cả 120 kỳ” -> [19_Mortgage_Schedule_120].
+  - Pay a due installment -> shared transaction pipeline [26_Transaction_Confirm].
+
+#### Utilities branch
+
+[31_Utilities_Hub] fans out to:
+- [32_Electricity_Bill]
+- [33_Water_Bill]
+- [34_Mobile_Topup]
+- [35_Movie_Tickets]
+- [36_Hotel_Booking]
+- [37_Flight_Tickets]
+- [38_Ecommerce_Shopping]
+
+Each selected/entered service should converge on [26_Transaction_Confirm].
+
+#### Branch/map branch
+
+- [39_Branch_Map] <-> [40_Branch_List].
+- Select branch -> [41_Branch_Detail].
+- “Chỉ đường đi bộ” -> [42_Walking_Navigation].
+
+#### Chatbot branch
+
+- [43_AI_Chatbot] is reachable from every Customer tab.
+- Bot action/deep links navigate directly to:
+  - [32_Electricity_Bill]
+  - [34_Mobile_Topup]
+  - [14_Transaction_History] (earlier draft called [29_Transaction_History])
+  - [22_Transfer_Type_Select]
+
+Implementation notes:
+- Existing home screen has some placeholder listeners. Bottom navigation and chatbot global affordance need a deliberate shared implementation rather than duplicating inconsistent navigation on each Activity.
+- Deep links must validate destination and input parameters; do not let chatbot-generated free text execute financial actions without user review/confirmation.
+
+### 4.3 Shared transaction pipeline – Customer financial flows [OWNER SPEC – revised version is canonical]
+
+Applies to:
+- Internal transfer [23]
+- Interbank transfer [24]
+- Online top-up [20]
+- Withdraw [21]
+- Mortgage repayment [18]/[19]
+- Utilities/services [32]–[38]
+
+Expected pipeline:
+1. Every transaction form -> [26_Transaction_Confirm].
+2. Validate account status, available balance, amount, daily/transaction limits, destination/service details and eligibility.
+3. If invalid:
+   - [27_Transaction_Result] with FAILED state and clear error code/message.
+   - “Thử lại” returns to the originating input form.
+   - “Về trang chủ” -> [12_Customer_Home].
+4. If valid, check high-value threshold:
+   - High value -> [10_Face_Verification] -> [09_OTP_2FA].
+   - Normal value -> [09_OTP_2FA].
+5. OTP/required verification success -> trusted server commits transaction -> [27_Transaction_Result] SUCCESS.
+6. Success actions:
+   - “Xem biên lai” -> [15_Transaction_Detail].
+   - “Về trang chủ” -> [12_Customer_Home].
+7. Online top-up special route:
+   - [20_Deposit] -> [26_Transaction_Confirm] -> [28_Payment_Gateway_VNPay_Stripe] -> gateway result/callback -> [27_Transaction_Result].
+   - Gateway success must be verified server-side; never trust only the Android return intent/deep link.
+
+Important version resolution:
+- The initial draft called transaction history [29] and detail [30].
+- The later revised flow explicitly uses history [14_Transaction_History] and receipt/detail [15_Transaction_Detail]. **Use [14]/[15] as canonical latest IDs** unless owner updates the spec.
+- The revised customer receipt button is “Xem biên lai”.
+- Transaction result failure retry returns to original input form, not a generic home.
+
+### 4.4 Shared transaction pipeline – Officer counter deposit [OWNER SPEC – revised version]
+
+Feature: [Officer_Counter_Deposit], Officer-only. Customer must not be able to access it.
+
+Entry points:
+1. [48_Officer_Home_Dashboard] shortcut “Nạp tiền tại quầy” -> open blank form.
+2. [50_Officer_Customer_Detail_And_Accounts] “Nạp tiền” -> open form with customer prefilled read-only and their accounts loaded.
+3. From a specific account row in [50_Officer_Customer_Detail_And_Accounts], “Nạp tiền” -> prefill customer and preselect destination Checking/Saving account.
+
+Form requirements:
+- Search/select customer by name, phone, national ID or account number.
+- Customer summary card: full name, phone, eKYC status.
+- Destination account options: Checking or Saving only; hide Mortgage.
+- Show current balance read-only.
+- Cash amount in VND: minimum 10,000; maximum 100,000,000 per transaction; maximum 300,000,000 per day.
+- Note defaults to “Nạp tiền mặt tại quầy”.
+- Officer password confirmation required.
+- “Xác nhận nạp tiền” enabled only when required fields are valid.
+
+Confirmation dialog:
+- Show customer name, account number, deposit amount, authentication level and acting Officer.
+- “Kiểm tra lại” closes dialog and returns to editable form.
+- “Huỷ” returns to previous screen (Dashboard or Customer Detail).
+- “Đồng ý nạp” begins validation and authorization.
+
+Validation failure:
+- Missing customer/account, locked account, invalid/over-limit amount, Officer password invalid/attempt limit -> clear error; remain on form.
+- Do not write any financial record on validation failure.
+
+High-value/authentication:
+- Threshold for counter deposit: **>= 50,000,000 VND**.
+- If >= threshold: customer physically present at counter must complete [10_Face_Verification] -> [09_OTP_2FA].
+- If below threshold: [09_OTP_2FA].
+- Officer password is an additional factor/reauthentication; define how it is verified securely. Never store or compare raw Officer password in Android.
+
+Commit/receipt:
+- Only after trusted authorization and backend commit, add money to account and write immutable transaction with type `COUNTER_DEPOSIT`.
+- Required receipt/ledger fields include: `officerId`, `customerId`, `accountId`, `amount`, `timestamp`, `balanceBefore`, `balanceAfter`.
+- [15_Transaction_Detail] receipt must clearly show “Nạp tiền mặt tại quầy”, acting Officer and transaction details.
+- Receipt actions: “In / Lưu PDF / Chia sẻ”.
+- “Về Dashboard” -> [48_Officer_Home_Dashboard].
+
+Security note:
+- Counter deposit is a financial mutation. Must be executed by trusted backend with verified Officer role, customer/account ownership/status, limits, Officer reauthentication, face/OTP verification tokens, idempotency and atomic balance+ledger commit. UI-only password check is not sufficient.
+
+### 4.5 Officer navigation and workflows [OWNER SPEC]
+
+Officer dashboard [48_Officer_Home_Dashboard] has 4 bottom tabs:
+- Tổng quan
+- Khách hàng
+- Lãi suất
+- Cá nhân
+
+#### Create customer – three-step flow
+
+- From [48_Officer_Home_Dashboard] or [49_Officer_Customer_List], tap “+ Tạo mới”.
+- [51_Officer_Create_Customer_Step1_Info]
+- [52_Officer_Create_Customer_Step2_Face_eKYC]
+- [53_Officer_Create_Customer_Step3_Account_And_Result]
+- Show credentials issued to customer, then [50_Officer_Customer_Detail_And_Accounts].
+
+Credentials must be delivered securely. Avoid displaying/storing a reusable plaintext password in logs, screenshots or persisted app state. Prefer a one-time activation/password setup flow.
+
+#### Manage existing customers
+
+- [49_Officer_Customer_List] supports search/filter.
+- Select customer -> [50_Officer_Customer_Detail_And_Accounts].
+- Edit profile, lock/unlock customer (confirmation dialog).
+- Support biometric registration/update at counter -> [52_Officer_Create_Customer_Step2_Face_eKYC].
+- View customer transactions -> [54a_Officer_Customer_Transactions].
+
+#### eKYC review
+
+- [48_Officer_Home_Dashboard] “Duyệt eKYC (14)” -> [54b_Officer_eKYC_Review_Detail].
+- Review both sides of ID card, selfie and AI match score (example 96% in design).
+- Approve or reject with reason.
+- Record action in [56a_Officer_Audit_Log].
+- The 96% is illustrative design content, not a verified ML threshold. Do not invent an AI match score or represent face detection as identity verification.
+
+#### Interest rate management
+
+- Officer tab “Lãi suất” -> [55_Officer_Interest_Rate_Management].
+- Select term, enter new rate, confirm in dialog.
+- Update rate for the system and record audit entry in [56a_Officer_Audit_Log].
+- Current Rules deny client rate/audit writes; use trusted backend.
+
+### 4.6 Customer profile, privacy and eKYC [OWNER SPEC]
+
+From [44_Customer_Profile]:
+- “Chỉnh sửa thông tin” -> [45_Edit_Profile] -> save -> return [44_Customer_Profile].
+- “Đổi mật khẩu” -> [46_Change_Password] -> shared [09_OTP_2FA] -> success message -> return [44_Customer_Profile].
+- “Bảo mật & Xác thực eKYC” -> [47_Security_And_eKYC_Status].
+  - If status NOT_REGISTERED or REJECTED: “Bắt đầu xác thực / Đăng ký lại” -> shared [10_Face_Verification] -> submit -> status PENDING awaiting Officer review.
+
+### 4.7 Transaction history and electronic receipt [OWNER SPEC – latest numbering]
+
+Canonical screen IDs:
+- [14_Transaction_History]
+- [15_Transaction_Detail]
+
+Entry points to [14_Transaction_History]:
+- [12_Customer_Home] “Xem tất cả” in recent transactions.
+- Any account detail (Checking/Saving/Mortgage).
+- [43_AI_Chatbot] transaction history deep link.
+
+History controls:
+- Account selector: All accounts, Checking, Saving, Mortgage.
+- Month/date-range selection.
+- Quick chips: All, Money in (+), Money out (-), Transfer, Deposit/Withdraw, Bills.
+- Search icon.
+- Advanced filter bottom sheet: amount range + status SUCCESS/FAILED.
+- “Áp dụng bộ lọc” applies filters; “Đặt lại” resets.
+- No results -> empty state + “Xóa bộ lọc”.
+
+Tap a row -> [15_Transaction_Detail] electronic receipt:
+- transaction ID
+- time
+- balance after transaction
+- transaction type
+- distinguish online deposit from `COUNTER_DEPOSIT`
+- receipt actions: save receipt image, print/save PDF, share receipt
+- “Báo cáo sự cố” opens support/dispute flow
+- “Thực hiện lại” pre-fills original recipient/service and opens corresponding transaction form
+- Back returns to [14_Transaction_History] or the calling screen.
+
+Implementation notes:
+- Owner's earlier draft had [29] history and [30] detail; revised latest spec overrides these with [14] and [15].
+- Do not assume failed transactions always have a balanceAfter; display only values returned by trusted ledger schema.
+- Repeated transaction action must revalidate all data and cannot blindly resubmit a previous payment.
+
+---
+
+## 5. Screen registry – owner requirements vs repo evidence
+
+This registry is a planning map. Screen IDs are owner-facing design identifiers; XML file names and Android Activity class names may differ. Map them explicitly during implementation.
+
+| Owner screen ID | Intended purpose | Current repo evidence / gap |
+|---|---|---|
+| 01 Splash | Startup router | MainActivity + activity_splash.xml exist; delay currently 1s, owner says 2s |
+| 02 Onboarding | Intro before login | XML exists; Activity/Manifest not verified |
+| 04 Login | Login | LoginActivity + activity_login.xml exist |
+| 05 Login Error/Lock | Error/lock state | login error/locked layouts exist; state currently in LoginActivity |
+| 06 Forgot Password | Recovery identifier | no registered Activity verified |
+| 07 Reset Password | Set reset password | reset layout exists; Activity not verified |
+| 08 First-time Change Password | Mandatory first login | change/set password layouts exist; first-login gate not verified |
+| 09 OTP 2FA | Shared OTP | OTP layouts exist; no OTP Activity/backend verified |
+| 10 Face Verification | Face/liveness | face/eKYC layouts exist; actual CameraX/ML Kit integration not verified |
+| 11 Logout Dialog | Logout confirm | LogoutConfirmDialogFragment exists |
+| 12 Customer Home | Customer home | CustomerMainActivity exists |
+| 14 Transaction History | History | XML exists; Activity/repository not verified |
+| 15 Transaction Detail | Receipt/detail | XML exists; Activity/receipt actions not verified |
+| 15 Account List (owner navigation ID) | Account list | CustomerAccountsActivity exists; note ID overlap with revised Transaction Detail is a design-ID collision |
+| 16 Checking Detail | Checking detail | CheckingDetailActivity exists |
+| 17 Saving Detail | Saving detail | SavingDetailActivity exists |
+| 18 Mortgage Detail | Mortgage detail | MortgageDetailActivity exists |
+| 19 Mortgage Schedule 120 | Schedule | MortgageScheduleActivity exists |
+| 20 Deposit | Online deposit | XML exists; Activity not verified |
+| 21 Withdraw | Withdraw | XML exists; Activity not verified |
+| 22 Transfer Type Select | Transfer type | XML exists; Activity not verified |
+| 23 Internal transfer | Internal transfer | XML exists; Activity not verified |
+| 24 Interbank transfer | Interbank transfer | XML exists; Activity not verified |
+| 26 Transaction Confirm | Shared confirmation | XML exists; Activity/service not verified |
+| 27 Transaction Result | Result | success/failure layouts exist; Activity/backend not verified |
+| 28 VNPay/Stripe Gateway | Online payment gateway | XML exists; actual provider/backend not verified |
+| 31 Utilities Hub | Utility hub | XML exists; Activity not verified |
+| 32 Electricity | Bill | XML exists; Activity not verified |
+| 33 Water | Bill | XML exists; Activity not verified |
+| 34 Mobile top-up | Top-up | XML exists; Activity not verified |
+| 35 Movie tickets | Tickets | XML exists; Activity not verified |
+| 36 Hotel booking | Hotel | XML exists; Activity not verified |
+| 37 Flight tickets | Flight | XML exists; Activity not verified |
+| 38 Ecommerce | Shopping | XML exists; Activity not verified |
+| 39 Branch Map | Map | XML exists; Maps implementation/API key not verified |
+| 40 Branch List | List | XML exists; Activity not verified |
+| 41 Branch Detail | Branch detail | XML exists; Activity not verified |
+| 42 Walking Navigation | Directions | XML exists; Directions API not verified |
+| 43 AI Chatbot | Chatbot | XML exists; Activity/backend not verified |
+| 44 Customer Profile | Profile | customer profile layout exists; Activity not verified |
+| 45 Edit Profile | Edit | XML exists; Activity not verified |
+| 46 Change Password | Change password | XML exists; Activity not verified |
+| 47 Security/eKYC Status | Security | XML exists; Activity not verified |
+| 48 Officer Dashboard | Officer home | OfficerMainActivity exists |
+| 49 Officer Customer List | Customer list | customer management layout exists; Activity not verified |
+| 50 Officer Customer Detail | Detail/accounts | customer detail layout exists; Activity not verified |
+| 51 Create Customer Step 1 | Customer info | XML exists; Activity not verified |
+| 52 Face/eKYC capture | Capture | XML exists; actual camera pipeline not verified |
+| 53 Create Customer Step 3 | Account/result | XML exists; Activity/backend not verified |
+| 54a Officer transactions | Customer transaction history | shared customer transactions/eKYC layout exists; Activity not verified |
+| 54b Officer eKYC review | Review | layout may be shared; exact Activity not verified |
+| 55 Interest rate management | Rate management | XML exists; Activity/backend not verified |
+| 56/56a Officer profile/audit | Profile and audit | audit/profile layout exists; Activity not verified |
+| Officer_Counter_Deposit | Counter deposit form | XML `activity_officer_counter_deposit_form.xml` exists; Java Activity not verified |
+| Officer_Counter_Deposit_Confirm | Confirmation dialog | XML `dialog_counter_deposit_confirm.xml` exists; Dialog implementation not verified |
+| Counter Deposit Receipt | Receipt | XML `activity_counter_deposit_receipt.xml` exists; Java Activity not verified |
+
+**Important screen ID collision:** owner initially used [15_Account_List] in Customer bottom navigation, then revised transaction history flow uses [15_Transaction_Detail]. These identifiers collide. Do not rename UI screens based only on numeric IDs. Use stable internal names/classes (e.g. CustomerAccountsActivity and TransactionDetailActivity) and ask owner to confirm final screen numbering convention if diagrams or documentation require unique IDs. Also [14] is the latest Transaction History ID, replacing older [29].
+
+---
+
+## 6. Work plan – execution order and acceptance criteria
+
+This is the recommended execution plan for TV1. It is ordered by dependency and safety, not simply by screen number. A task is complete only when code, build/test and documented acceptance criteria pass.
+
+### Phase 0 – Handoff and environment audit (now)
+
+**Goal:** establish reproducible baseline and avoid editing blind.
+
+Actions:
+1. Check current branch and clean/dirty worktree.
+2. Read README, project Gradle, version catalog, Manifest, Rules, seed and this file.
+3. List all Activities/layouts and map layout -> class -> Manifest -> entry point.
+4. Run Gradle build/test if Android SDK/Gradle environment is available; capture exact output.
+5. Inspect all branches for backend/function/API source and recent changes.
+6. Ask project owner/team whether there is a deployed backend and how to access it read-only.
+
+Acceptance:
+- Baseline build outcome documented.
+- Activity/layout/Manifest matrix documented.
+- Backend discovery outcome documented as verified present / verified absent in repo / external deployment unknown.
+- No source mutation or Firebase writes required in this phase.
+
+### Phase 1 – Authentication, role and navigation (T02/T03/T09/T10)
+
+Actions:
+1. Reconcile [01] splash 2s, [02] onboarding, [04] login and role routing.
+2. Implement first-time customer password-change gate from canonical user profile field.
+3. Review login lookup fields and pre-auth security assumptions.
+4. Make 5-failure/30s lock UX robust across Activity recreation; backend rate limit required for real security.
+5. Verify customer/officer role guard in BaseSecureActivity and Firestore Rules.
+6. Wire logout dialog from customer and officer profile screens.
+7. Build shared navigation shell for Customer 5 tabs + floating chatbot; Officer 4 tabs.
+8. Confirm screen-ID collision and document class mapping.
+
+Acceptance:
+- Unauthenticated -> onboarding -> login.
+- Authenticated active CUSTOMER -> customer home; OFFICER -> officer dashboard.
+- Missing profile, disabled/locked user, invalid role, network failure handled safely.
+- First-login customer cannot bypass password change.
+- Customer cannot open Officer Activities, and vice versa.
+- Logout clears session and returns login.
+- Automated/manual navigation tests documented.
+
+### Phase 2 – Root Firestore schema and account read migration (T16)
+
+Actions:
+1. Read complete seed object builders and ERD source; verify exact field names/types.
+2. Create explicit persistence DTOs/mappers for root-level accounts, transactions and loan installments.
+3. Refactor AccountRepository read methods to root collections:
+   - accounts filtered by `ownerUid == uid`
+   - transactions filtered by `ownerUid == uid` and/or `accountId`
+   - loan_installments filtered by `ownerUid` or owned account reference, according to index/Rules.
+4. Remove Android auto-seeding of account documents.
+5. Remove or isolate all client writes to protected account/transaction collections.
+6. Preserve existing UI model/adapters by mapping DTO -> UI model.
+7. Add loading, empty, permission-denied and network-error states.
+8. Verify account ownership queries and required composite indexes.
+
+Acceptance:
+- Customer with root-level seeded accounts sees Checking/Saving/Mortgage.
+- Customer A cannot query Customer B accounts/transactions.
+- Model fields map correctly (ownerUid/type/number etc.).
+- No client balance write or demo seeding occurs.
+- Firestore Rules allow intended reads and reject writes.
+- Build and tests pass.
+
+### Phase 3 – Account calculations and mortgage schedule (T17/T18)
+
+Actions:
+1. Confirm required mortgage formula (annuity vs equal principal / declining balance) from rubric/owner.
+2. Define monthly vs biweekly payment convention and interest conversion.
+3. Define rounding and final installment behavior.
+4. Confirm saving annual rates and seed units (basis points vs percent); reconcile 5.8% design statement with seeded rate table.
+5. Add JUnit tests for saving monthly/accrued/projected interest, early withdrawal and mortgage schedule.
+6. Keep calculation logic pure Java and deterministic.
+
+Acceptance:
+- Tests cover zero/negative input, boundary values, 120 periods, final balance approximately zero, paid periods and due dates.
+- UI figures match calculator output.
+- Formula and assumptions are documented.
+
+### Phase 4 – Shared transaction pipeline and OTP (T23/T24/T36)
+
+Actions:
+1. Define transaction request/response contract and backend discovery/approval.
+2. Build reusable TransactionConfirm -> validation -> face gate if required -> OTP -> backend commit -> result -> receipt state machine.
+3. Define OTP issuance, expiry (owner task plan says 60s), attempt limit, resend cooldown and one-time consumption.
+4. Never read/write OTP verifier documents from Android; current Rules deny all client access.
+5. Implement trusted backend idempotent transaction commit with account/role/limit/status checks and immutable ledger.
+6. Map result error codes to user-facing retry behavior.
+7. Utilities share this pipeline rather than each implementing balance mutation independently.
+8. Add emulator/backend tests for concurrent requests, replay, duplicate submit and insufficient funds.
+
+Acceptance:
+- Invalid request cannot reach OTP/commit.
+- High-value transaction requires face verification then OTP.
+- OTP expired/replayed/wrong/attempt limit rejected server-side.
+- Double tap/network retry does not duplicate financial operation.
+- Balance and ledger update atomically on trusted backend.
+- Failed transaction never changes balance.
+- Receipt shows authoritative transaction ID and server timestamps.
+
+### Phase 5 – Officer counter deposit (new owner-defined feature)
+
+Actions:
+1. Implement Officer-only entry points from dashboard/customer detail/account row.
+2. Implement customer search and Checking/Saving-only destination list; Mortgage hidden.
+3. Implement form validation: 10k–100m per transaction, 300m/day, note default, Officer reauthentication.
+4. Confirmation dialog with review/cancel/confirm.
+5. Threshold >=50m -> customer face verification then OTP; below -> OTP.
+6. Backend endpoint verifies Officer role, selected customer/account, active status, daily limit, password reauth and verification evidence.
+7. Backend writes COUNTER_DEPOSIT ledger and updates balance atomically with idempotency.
+8. Receipt [15_Transaction_Detail] with officerId and PDF/print/share.
+
+Acceptance:
+- Customer role cannot access counter deposit screen or endpoint.
+- Mortgage cannot be selected.
+- All amount boundaries and daily cumulative limit tested.
+- Wrong Officer password lockout enforced securely.
+- High-value and normal flows enforce correct factors.
+- Only one ledger event per idempotency key.
+- Receipt matches backend ledger.
+
+### Phase 6 – Face/eKYC and high-value transaction step (T29/T30)
+
+Actions:
+1. Decide camera/ML Kit dependencies and permission UX.
+2. Distinguish face detection, liveness, face matching and legal identity verification. ML Kit face detection alone does not prove identity.
+3. Implement capture UX, blink/head-turn liveness only if supported and approved; use secure server-side verification where identity matching is claimed.
+4. Customer eKYC upload to Storage `kyc/{uid}/...`; respect file type/size Rules.
+5. Create pending submission through trusted backend; Officer review/approve/reject through trusted backend and audit log.
+6. Reuse face verification component for high-value customer transaction and counter deposit.
+7. Keep face templates/biometric secrets out of Firestore/client logs.
+
+Acceptance:
+- Permissions denied/camera unavailable handled.
+- Upload only allowed file types and size.
+- KYC state cannot be changed by client.
+- Officer review requires Officer role and creates audit trail.
+- High-value transaction backend refuses missing/expired verification evidence.
+
+### Phase 7 – Payment gateway and utility services (T35/T36)
+
+Actions:
+1. Confirm provider selection (VNPay, Stripe test mode or other) and backend ownership.
+2. Create payment intent/order server-side.
+3. Launch provider SDK/web flow from [28].
+4. Verify provider callback/webhook on backend; never trust client success return.
+5. Implement service catalog mapping for electricity, water, mobile top-up, movie, hotel, flight, ecommerce.
+6. Route all service requests through [26] and shared pipeline.
+7. Handle pending/failed/cancelled/success status and reconciliation.
+
+Acceptance:
+- Test-mode only until owner authorizes production.
+- Gateway callback signature verified server-side.
+- Duplicate callbacks idempotent.
+- Order/transaction status reconciled.
+- No balance debit on failed/cancelled provider transaction.
+
+### Phase 8 – Customer profile, history, receipt and chatbot
+
+Actions:
+1. Customer profile read/edit with fields explicitly allowed by backend; current Rules deny direct user profile writes.
+2. Password change with Firebase Auth reauthentication and approved OTP flow.
+3. Transaction History filters: account, date, category, status, amount range, search.
+4. Transaction Detail receipt with online vs counter deposit distinction, share/PDF/print, dispute and safe repeat.
+5. Chatbot navigation/deep-link actions; validate destination and require explicit user confirmation for financial operations.
+6. Ensure shared Customer bottom navigation and chatbot affordance persist across tabs.
+
+Acceptance:
+- Profile cannot modify role/status/privileged fields.
+- History is scoped to signed-in owner.
+- Filters compose correctly and empty state reset works.
+- Receipt values come from persisted server ledger.
+- “Thực hiện lại” pre-fills only, does not execute automatically.
+- Chatbot cannot bypass confirmation/OTP/authorization.
+
+### Phase 9 – Officer workflows (T10 plus feature completion)
+
+Actions:
+1. Customer list/search/filter.
+2. Customer create 3-step flow; Auth user creation/profile/account provisioning must be trusted backend.
+3. Customer detail, edit, lock/unlock with server-side role enforcement.
+4. eKYC review with approve/reject reason and audit.
+5. Interest rate management with server-side update and audit.
+6. Officer audit/profile screen.
+7. Wire 4-tab Officer navigation.
+
+Acceptance:
+- Only active Officer can invoke privileged operations.
+- New customer credential activation is secure; no password exposed in logs.
+- Lock/unlock state enforced by Rules/backend and session re-check.
+- KYC/rate/customer changes create immutable audit events.
+
+### Phase 10 – Maps, branches and walking directions (T42/T43)
+
+Actions:
+1. Request foreground location permission only when map/location feature is opened.
+2. Read branch coordinates from `branches`.
+3. Map/list toggle and branch detail.
+4. Walking route via Directions service or supported provider; keep API key in local config/secret manager with key restrictions.
+5. Handle permission denied, no GPS, offline and no-route.
+
+Acceptance:
+- User can use list without location permission.
+- Walking route is actually pedestrian route, not driving route.
+- API keys are not committed.
+- Branch demo coordinates are clearly marked as simulated where relevant.
+
+### Phase 11 – Security, QA and release (T48/T49/T56/T37/T55/T57/T65/T66/T67/T68)
+
+Actions:
+1. Add Firestore Rules tests in Emulator Suite for customer/officer/unauthenticated roles.
+2. Add backend authorization, OTP, idempotency and financial invariants tests.
+3. Mask account numbers and sensitive identifiers in UI/logs.
+4. Verify loading/offline/retry/permission-denied/empty states.
+5. Build debug and release variants.
+6. Configure signing locally; never commit keystore or passwords.
+7. Generate signed AAB/APK and install on clean device.
+8. Internal/closed testing only if Play Console access and policy requirements are available.
+9. Fallback signed APK distribution through approved private release location if Play is unavailable.
+10. Complete implementation report and final demo script.
+
+Acceptance:
+- Security tests deny unauthorized reads/writes.
+- Critical flows pass on clean install.
+- Release signing is reproducible by authorized maintainer.
+- No secrets or real user data in repository.
+- Report accurately lists implemented, partially implemented and deferred features.
+
+---
+
+## 7. Task list from TV1 work plan
+
+The task IDs and estimates below were extracted from the provided `Ke_hoach_Mobile_Banking_18-28_11.xlsx` in an earlier session. Estimates sum to **78 hours** (not 86). Verify against the latest workbook if it changes.
+
+| Task | Est. hours | Description | Planned phase |
+|---|---:|---|---|
+| T02 | 3 | Android architecture / Gradle foundation | 0–1 |
+| T03 | 3 | Material theme / reusable UI | 1 |
+| T09 | 4 | Firebase Auth login/logout | 1 |
+| T10 | 4 | Customer/Officer role navigation and Rules | 1, 9 |
+| T16 | 4 | Account models/repository | 2 |
+| T17 | 3 | Mortgage repayment calculation/schedule | 3 |
+| T18 | 1 | JUnit savings and annuity tests | 3 |
+| T23 | 4 | OTP 2FA | 4 |
+| T24 | 4 | Atomic transaction logic | 4 |
+| T29 | 5 | CameraX + ML Kit face/liveness | 6 |
+| T30 | 3 | High-value face verification | 6 |
+| T35 | 5 | Stripe/VNPay sandbox | 7 |
+| T36 | 2 | OTP/history for utilities | 4, 7 |
+| T37 | 1 | First AAB/Internal Testing | 11 |
+| T42 | 3 | Location + Google Maps | 10 |
+| T43 | 5 | Walking directions | 10 |
+| T48 | 4 | Firestore Rules/security review | 11 |
+| T49 | 4 | Bug fixes/backend/loading/offline | 11 |
+| T55 | 3 | Signed release APK/AAB | 11 |
+| T56 | 2 | Security test cases | 11 |
+| T57 | 3 | Implementation report | 11 |
+| T65 | 2 | Google Play closed testing/review | 11 |
+| T66 | 2 | APK/GitHub Release fallback | 11 |
+| T67 | 3 | Final QA/device bugfix | 11 |
+| T68 | 1 | Clean install and demo login | 11 |
+
+Note: Owner has also introduced counter deposit, transaction receipt/history and Officer navigation flows. Map these to existing task IDs where possible; otherwise track as additional scope instead of pretending they are already covered by the original 25 task IDs.
+
+---
+
+## 8. Immediate next actions – exact handoff for next agent
+
+**Do not begin by implementing all screens. Start with the highest-risk integration boundary.**
+
+### Step A – Establish local baseline
+- `git status --short`
+- `git branch --show-current`
+- `git log --oneline --decorate -n 15`
+- `./gradlew :app:assembleDebug`
+- `./gradlew :app:testDebugUnitTest`
+- Record whether Android SDK/Java/Gradle are configured and capture full failure output if not.
+
+### Step B – Complete source/schema audit
+Read full files (not only snippets):
+- `AccountRepository.java`
+- `BankAccount.java`
+- `AccountTransaction.java`
+- `MortgageInstallment.java`
+- `UserProfile.java`
+- `FinancialCalculator.java`
+- `FirestoreTestDataSeeder.java`
+- `LoginActivity.java`
+- `AuthSessionHelper.java`
+- `BaseSecureActivity.java`
+- `SessionManager.java`
+- `CustomerMainActivity.java`
+- `OfficerMainActivity.java`
+- `firebase-seed/seed.js`
+- `firestore.rules`
+- `firestore.indexes.json`
+- `docs/FIREBASE_PHASE_2_HANDOFF.md`
+
+Produce a field mapping table:
+`Android/UI field -> persisted Firestore field -> type -> collection/path -> read/write actor -> conversion/default`.
+
+### Step C – Verify backend before financial feature implementation
+- Search all branches for `functions/`, `cloudfunctions/`, `functions/src`, `https.onCall`, `onCall`, `onRequest`, `Cloud Run`, API server, and endpoints.
+- Check with project owner/team for deployed functions/API not in this repo.
+- Record backend status precisely:
+  - `PRESENT_IN_REPO`
+  - `DEPLOYED_EXTERNAL_BUT_NOT_IN_REPO`
+  - `NOT_FOUND_AFTER_FULL_BRANCH_AUDIT`
+  - `UNKNOWN_NOT_ACCESSIBLE`
+- Do not build financial mutation code until the backend contract and security boundary are agreed.
+
+### Step D – Implement read-only AccountRepository migration
+- Create Firestore persistence DTO(s)/mapper(s).
+- Query root `accounts`, `transactions`, `loan_installments`.
+- Remove client auto-seeding and balance-changing client writes.
+- Preserve UI-facing models and adapters.
+- Add tests for mapping, owner filtering and error handling.
+- Build and document exact results.
+
+### Step E – Update this handoff
+Append a dated Work Log with:
+- Branch + starting commit SHA.
+- Files inspected.
+- Files changed.
+- Design decisions.
+- Tests/commands and pass/fail output.
+- Known issues.
+- Commit SHA(s).
+- Next exact task and acceptance criteria.
+
+---
+
+## 9. Open decisions / blockers
+
+| ID | Question | Current status | Needed from |
 |---|---|---|---|
-| T02 | Android architecture and Gradle foundation | In progress / audit needed | Existing Java/XML app and ViewBinding |
-| T03 | Shared Material theme and reusable UI states | Audit needed | Preserve current visual design |
-| T09 | Login/logout and Firebase Auth profile/role | Existing implementation; verify | Inspect LoginActivity and profile schema |
-| T10 | Customer/Officer authorization and Firestore rules | Rules exist; runtime tests needed | Client navigation is not authorization |
-| T16 | Checking/Saving/Mortgage models and repository | Needs migration | Root-level schema mismatch confirmed |
-| T17 | Mortgage repayment calculations/schedule | Audit needed | Verify calculator and UI formula consistency |
-| T18 | JUnit tests for savings and annuity | Audit needed | Add tests after formula is agreed |
-| T23 | OTP 2FA | Not verified | Requires trusted verifier/backend |
-| T24 | Atomic transaction processing | Not safe to implement in client | Requires trusted backend transaction |
-| T29 | CameraX + ML Kit face/liveness flow | Not verified | Face detection is not identity verification |
-| T30 | High-value transaction face check | Not verified | Enforce threshold on trusted backend |
-| T35 | Stripe/VNPay sandbox top-up | Not verified | Requires backend and verified callbacks |
-| T36 | OTP and history for utilities | Not verified | Reuse trusted transaction/OTP services |
-| T37 | First AAB / Internal Testing | Not verified | Build/release validation |
-| T42 | Location permission and Maps | Not verified | Keep API keys out of Git |
-| T43 | Walking directions/polyline | Not verified | Depends on T42 and Directions service |
-| T48 | Security review | Partial foundation exists | Rules checked in; emulator tests pending |
-| T49 | Bug fixes/loading/offline/network errors | Audit needed | Record reproducible issues |
-| T55 | Signed release APK/AAB | Not verified | Signing secrets must remain local |
-| T56 | Security test cases | Not verified | Include rules and backend tests |
-| T57 | Implementation report | Not verified | Maintain as implementation evolves |
-| T65 | Google Play release route | Not verified | Depends on Play Console eligibility |
-| T66 | Signed APK/GitHub Release fallback | Not verified | Must test clean-device install |
-| T67 | Final QA/demo stabilization | Not verified | Depends on QA results |
-| T68 | Clean install and demo login check | Not verified | Test on a clean device |
+| B01 | Is there an existing deployed backend / Cloud Functions / Cloud Run? | UNKNOWN | Project owner / backend teammate |
+| B02 | Which branch is canonical for current ERD and latest Firestore data contract? | Rules + Firebase handoff indicate root-level; full ERD location not confirmed in TV1 root | Repo owner |
+| B03 | Does live Firebase project match alias `ebank-final`? | Not checked in Firebase Console | Firebase admin |
+| B04 | Do live Firestore sample docs exactly match current seed script? | User confirms sample data exists; live fields not inspected | Firebase admin |
+| B05 | Which mortgage formula is required: annuity or equal-principal declining balance? | Current code is equal-principal; plan mentions annuity | Product owner / rubric |
+| B06 | Is saving 5.8% a fixed display requirement or should UI use seeded term-specific rates? | Owner flow says 5.8%; seed rates list term rates 3.2%, 4.0%, 4.5%, 5.0% if basis points | Product owner |
+| B07 | What is the exact high-value threshold for Customer transactions? | Owner says high-value but no numeric threshold in latest Customer pipeline | Product owner |
+| B08 | Should Officer counter deposit threshold be exactly >=50,000,000 VND? | Yes, owner explicitly specified | Confirmed requirement |
+| B09 | Screen ID collision: [15_Account_List] vs [15_Transaction_Detail] | Collision exists in owner numbering | Product owner |
+| B10 | Splash delay: 2 seconds owner flow vs 1 second code | Mismatch | Product owner / implement owner spec |
+| B11 | Which payment gateway is final: VNPay or Stripe? | Owner allows VNPay/Stripe; no backend/provider chosen | Product owner |
+| B12 | Are biometric face matching/liveness services available? | Not verified; ML Kit face detection alone insufficient | Product owner / backend |
 
-## 6. Agreed implementation sequence
+Do not silently resolve these blockers. Record any agreed decision in the Work Log and update this table.
 
-1. **Repository and branch audit:** inspect all branches and identify backend ownership/implementation, Firebase ERD, seed schema, and branch deltas. Do not merge branches.
-2. **Schema contract:** document exact field names/types and query patterns for users, accounts, transactions, installments, KYC, OTP, and service collections using the checked-in ERD/rules/seed as evidence.
-3. **Account read migration (T16):** update model mapping and read-only repository queries to root-level collections; remove automatic client-side account seeding. Do not implement financial writes yet.
-4. **Build and data validation:** build Android app, test account queries against existing demo data, and verify customer ownership filtering.
-5. **Backend decision:** establish whether a trusted backend already exists. If not, propose a minimal option (e.g. Firebase callable/HTTP Functions) and agree on API contracts before writing transaction code.
-6. **Financial services:** implement server-authoritative transaction processing, idempotency, OTP, and high-value verification.
-7. **Remaining TV1 features:** eKYC, payment sandbox, utilities, maps, security QA, release and report.
+---
 
-## 7. Open questions / blockers
+## 10. Work log – chronological history
 
-- Is there an existing backend in a teammate's branch or deployed Firebase project? Not yet confirmed.
-- Which branch/file contains the canonical ERD? The Firebase handoff refers to `ERD_TDT_BANK_COMPLETE.mmd`, but it was not found at the repository root on the TV1 branch during the initial lookup.
-- Does the deployed Firebase project match the checked-in `.firebaserc` alias `ebank-final`? Not verified in Firebase Console.
-- The exact live Firestore document fields cannot be inspected from GitHub alone. The repository seed and rules are source evidence, but live database state remains user-reported.
+### 2026-11-29 – Session 1: initial alignment and first repository audit
 
-## 8. Work log
-
-### 2026-11-29 – Session 1: initial alignment and source audit
-
-**User decisions**
-- Firestore schema: root-level collections.
+**Owner decisions**
+- Firestore schema: root-level.
 - Backend: unknown; inspect before deciding.
-- App status: existing UI and sample data.
-- Firebase rules and sample data already exist.
+- App: existing UI and sample data.
+- Firebase Rules and sample data exist.
 
-**Inspected**
+**Inspected in earlier session**
 - Repository and branch list.
-- `feature/tv1-phase-1` source tree.
+- TV1 source tree.
 - `app/build.gradle.kts`.
-- `firestore.rules`.
-- `firebase.json`.
+- `firestore.rules`, `firebase.json`.
 - `AccountRepository.java`.
 - `docs/FIREBASE_PHASE_2_HANDOFF.md`.
-- `firebase-seed/README.md` and beginning of `firebase-seed/seed.js`.
+- `firebase-seed/README.md` and seed code.
+- Model and calculator files.
+- Huy branch repository candidates and branch comparisons.
 
 **Findings**
-- Root-level schema is explicitly described in Firestore Rules and Firebase handoff.
-- Existing Android AccountRepository still queries nested account/transaction collections.
-- Repository has client-side demo seeding and balance-changing WriteBatch flows that conflict with server-only financial write rules.
-- Firebase seed tool is a local Admin SDK data seeder, not proof of a live backend.
-- No live deployment, Firebase data mutation, branch merge, or Android source edit was performed in this session.
+- Root-level schema is explicitly described in Rules and Firebase handoff.
+- TV1 AccountRepository still queries nested accounts/transactions.
+- BankAccount persistence fields do not align with root seed fields.
+- AccountTransaction is UI-oriented and does not directly mirror ledger schema.
+- Current mortgage calculator uses equal principal/decreasing balance, while plan references annuity.
+- Huy branch contains useful feature references but several client-side privileged writes conflict with TV1 Rules.
+- Backend runtime remains unknown.
+- No Java/XML source was modified, no branch merged, and no live Firebase data/Rules deployed or mutated.
 
-**Completed this session**
-- Confirmed root-level schema direction.
-- Recorded the first integration risks and TV1 task register.
-- Created this handoff document.
+**Documentation created/updated**
+- `docs/TV1_PROGRESS.md` created and expanded.
+- Initial commit recorded previously: `4bfe6bc5050d59e2c72fd6ec4d3c0134713d7f72`.
 
-**Next session – exact actions**
-1. Inspect all branches, especially `feature/firebase-phase-2`, `tai`, `main`, and the other member branches, for ERD, backend functions/API, and schema differences.
-2. Read the complete `AccountRepository.java`, `BankAccount.java`, `AccountTransaction.java`, `MortgageInstallment.java`, `FinancialCalculator.java`, login/profile classes, and the seed code that creates account/transaction documents.
-3. Produce a root-schema field mapping table (Android model field → Firestore field → type → collection/document path).
-4. Only after the mapping is confirmed, implement the read-only AccountRepository migration on `feature/tv1-phase-1` and run an Android build/test.
+### 2026-11-29 – Session 2: expanded repo context and owner flow specification
 
+**User request**
+- Review the handoff document in detail.
+- Record whole repo/project status so a future agent/IDE can understand context.
+- Include all planned work.
+- Add owner-designed initial flows and later revised transaction, counter-deposit and transaction history/receipt flows.
 
-### 2026-11-29 – Session 1 (continued): cross-branch comparison
+**Additional source inspection**
+- Root contents and Android source package listings.
+- XML layout inventory.
+- AndroidManifest.
+- Gradle app configuration and version catalog.
+- Theme and color resources.
+- Firestore Rules and Storage Rules.
+- Firebase configuration and Firebase handoff.
+- Seed script.
+- MainActivity, LoginActivity, CustomerMainActivity, OfficerMainActivity, AuthSessionHelper, SessionManager.
+- AccountRepository and account/transaction/mortgage model files.
 
-**Branch comparison results**
-- Repository branch list currently includes `main`, `feature/tv1-phase-1`, `feature/firebase-phase-2`, `tai`, `duc`, `huy`, and `layout`.
-- `feature/firebase-phase-2` is diverged from TV1. Its compared changes are Firebase configuration, Firestore/Storage rules, indexes, seed utility, workflow, and handoff documentation. This is a focused Firebase setup change; it should be reviewed/ported selectively, not merged wholesale.
-- `huy` is diverged and contains a large set of additional app features: chat, KYC screens/repositories, service orders, rates, transaction history, officer customer/KYC workflows, and several ViewModels/tests. The comparison does not establish that these changes are already integrated into TV1.
-- `duc` is diverged and contains an older/different UI feature set (deposit/withdraw, transfer, nearby branches, utilities, profile) plus different model/repository classes. Avoid wholesale merge because package-level architecture and models differ.
-- `tai`, `main`, and `layout` compare as ancestors/behind relative to the current TV1 head in the compare response; no unique file patch was returned for those comparisons.
-- No branch merge, cherry-pick, or source-code mutation was performed.
+**Additional confirmed findings**
+- Current Manifest registers MainActivity, LoginActivity, CustomerMainActivity, OfficerMainActivity, CustomerAccountsActivity, CheckingDetailActivity, SavingDetailActivity, MortgageDetailActivity, MortgageScheduleActivity and SessionWatchService; most XML screen layouts have no registered Activity confirmed in this branch.
+- MainActivity currently waits 1 second, not owner-specified 2 seconds; unauthenticated route goes directly to login rather than onboarding.
+- LoginActivity has max 5 failures and 30-second lock constants, but counter/lock state is local Activity memory.
+- Customer home contains multiple developing/toast placeholders; total balance is not verified as live aggregate.
+- Officer dashboard has several developing/toast placeholders.
+- ViewModel package contains only .gitkeep despite lifecycle dependencies.
+- Current color resources contain requested TDT palette tokens plus legacy generic aliases; use TDT-specific tokens.
+- Firestore Rules deny client writes to protected financial and administrative collections.
+- User-provided revised flow canonicalizes Transaction History to [14] and Transaction Detail/Receipt to [15], superseding earlier [29]/[30]. It creates a numbering collision with Customer Account List [15].
+- Owner's Officer counter-deposit rules are: Checking/Saving only, 10,000–100,000,000 VND per transaction, 300,000,000 VND daily, Officer password reauthentication, customer face verification then OTP at >=50,000,000 VND, immutable COUNTER_DEPOSIT ledger and receipt.
+- No source code, Rules or live Firebase data was modified in this documentation session.
 
-**Integration decisions**
-- Firebase Phase 2 handoff and rules support root-level schema. Keep that as the chosen schema.
-- `firebase-seed/README.md` documents the seed as Admin SDK demo-data setup only, not a runtime backend.
-- The compared Firebase branch changes do not include a Functions/server source directory in the changed-file list. Backend remains **unverified**, not confirmed absent.
-- The `huy` branch has useful feature implementations, but before porting any files inspect their dependencies, schema assumptions, rules compatibility, and overlap with TV1 files.
+**This session's deliverable**
+- Rewrote this file as the central agent/IDE handoff and owner flow specification.
+- Added verified repo snapshot, source inventory, Manifest/layout gap, Firebase schema/security boundary, owner-authored flows, screen registry, phased execution plan, blockers and exact next-agent actions.
 
-**Next action refined**
-1. Inspect `huy` implementations for Account/Transaction/KYC/Service/Rate/ViewModel and identify candidates worth porting.
-2. Inspect full seed document construction to derive exact root-level fields for `users`, `accounts`, `transactions`, and `loan_installments`.
-3. Inspect all current TV1 model/calculator/repository classes and create a field mapping contract before modifying Java code.
-4. Verify whether any backend exists outside this repository (deployed Functions, Cloud Run, or teammate-managed API). Until verified, do not implement balance mutation in Android.
+**Next session exact start**
+1. Establish local git/build/test baseline (Section 8 Step A).
+2. Read full persistence, auth/session and seed files (Section 8 Step B).
+3. Complete backend search and ask owner/team (Section 8 Step C).
+4. Create field mapping table.
+5. Implement only read-only root Firestore AccountRepository migration after schema mapping is confirmed.
+6. Update this file with test results and next handoff.
 
+---
 
-### 2026-11-29 – Session 1 (continued): model and feature-branch compatibility audit
+## 11. Change protocol for future agents
 
-**Root-level seed field evidence**
-- Seeded account documents include `accountId`, `ownerUid`, `type`, `number`, and account-type-specific properties (plus balances and metadata).
-- Seeded transaction documents include `ownerUid`, `accountId`, `accountNumber`, `counterpartyAccountId`, `balanceBefore`, `balanceAfter`, transaction type/amount/credit/description and timestamps.
-- Loan installment documents are stored in root collection `loan_installments` and include `accountId`, `ownerUid`, and `installmentNumber` (plus schedule values).
-- These field names are grounded in `firebase-seed/seed.js`; inspect the complete object builders before finalizing the field mapping.
+Before modifying code:
+1. Read this entire file.
+2. Check branch, git status and recent commits.
+3. Read exact source files and tests affected.
+4. Identify whether the change is UI-only, read-only Firestore, or privileged backend mutation.
+5. Confirm Rules compatibility and owner requirements.
+6. State expected files and acceptance criteria before broad refactoring.
 
-**Additional confirmed model mismatch**
-- TV1 `BankAccount.java` currently uses fields such as `userId`, `accountType`, and `accountNumber`.
-- Seed documents use `ownerUid`, `type`, and `number`.
-- Without explicit Firestore mapping/DTO conversion or matching property names, direct `DocumentSnapshot.toObject(BankAccount.class)` will not populate those differently named fields. This is a second concrete cause of incomplete account display, even after changing the collection path.
-- TV1 `AccountTransaction.java` uses presentation-oriented fields such as `title`, `dateTimeLabel`, `groupHeader`, `amount`, `status`, `category`, and millisecond `timestamp`; the seed ledger uses a different transaction shape. Introduce a persistence DTO or explicit mapper instead of assuming the existing UI model matches the ledger schema.
+After modifying code:
+1. Run relevant unit tests and build.
+2. Inspect `git diff` for accidental changes/secrets.
+3. Do not claim unrun tests passed.
+4. Update task register and blockers.
+5. Append Work Log with exact evidence.
+6. Commit only on `feature/tv1-phase-1` unless owner says otherwise.
+7. Provide the next agent a concrete first action, not a generic “continue development”.
 
-**Mortgage calculation**
-- TV1 `FinancialCalculator.generateAmortizationSchedule()` currently calculates equal principal per period and interest on opening balance (declining-balance/equal-principal method).
-- The work plan wording mentions an annuity formula. These are different repayment methods. Do not silently replace the current formula; confirm the intended method from the assignment/marking and mortgage seed fields, then test against expected examples.
-- Existing saving interest functions use simple annual-rate prorating. Their assumptions (simple interest, day-count, rounding, early withdrawal) should be documented and tested.
-
-**Huy branch compatibility**
-- Huy contains reusable feature candidates (CustomerRepository, TransactionRepository, KycRepository, RateRepository, ServiceOrderRepository, ViewModels, and related screens).
-- The Huy `TransactionRepository` reads root `transactions` filtered by `ownerUid`, which aligns with the root collection direction for read-only history.
-- Huy `ServiceOrderRepository` performs a client-side Firestore transaction that updates account balance and writes transaction/order documents. Its own comment says the implementation avoids Cloud Functions due to Blaze plan concerns. This is **not compatible** with current TV1 Firestore rules, which deny client writes to root `accounts`, `transactions`, and `orders`. Do not port this payment implementation as-is.
-- Huy `CustomerRepository` creates Auth users through a secondary Firebase app and then writes user/account/lookup/audit documents from the client. This also conflicts with current rules that deny client creation of users/accounts/audit logs. Do not port the creation flow as-is.
-- Huy `KycRepository` directly creates/reviews KYC records and updates user KYC status from Android; current rules deny those writes. Its Storage upload path and file-size checks may be useful design references, but KYC state transitions must be performed by a trusted service under the chosen security model.
-- Huy `RateRepository` writes rates and audit logs from the client; current rules deny those writes. Its read mapping may be a candidate after field verification.
-
-**No code implementation yet**
-- No Java/XML source file was changed in this session.
-- No Firebase documents/rules were deployed or mutated.
-- No branch was merged.
-
-**Next session – implementation readiness**
-1. Finish reading seed object builders and compare every persisted field with Android models.
-2. Inspect the remaining `BankAccount` UI consumers and `AccountRepository` methods to identify the smallest compatible read-only migration.
-3. Decide whether to add Firestore DTOs/mappers or rename model persistence fields without breaking Activity/Adapter APIs. Prefer a DTO/mapper boundary to preserve UI model compatibility.
-4. Verify backend availability with the project owner/team. If none exists, agree on a trusted backend approach before financial mutations.
+**Definition of Done for a feature:** source implementation + navigation wiring + Manifest/permissions if required + backend/Rules compatibility + loading/error/empty states + automated/manual test evidence + updated handoff.
