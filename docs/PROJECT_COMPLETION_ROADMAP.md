@@ -426,3 +426,84 @@ Do not combine all these migrations into T07. Assign each code change to its pro
 ### 9.4 Next-task stop condition
 
 T07 has been documented and the Owner-supplied ERD is recorded. The Coordinator must now stop and wait for the Owner to mark T07 and authorize T08. Do not start T08 or another task automatically.
+
+
+---
+
+## 10. Project Owner update — T08 design and T09/T10 source audit
+
+**Updated:** 2026-11-30  
+**Authority:** Project Owner instruction and source inspection of feature/tv1-phase-1.  
+**This section supersedes the older “next task = T08” stop instruction in Section 9.4.**
+
+### 10.1 Latest scope decisions
+
+| Task | Current decision |
+|---|---|
+| T08 | DESIGN COMPLETE — Owner confirms the Customer/Officer flows and Figma screens have already been created. Do not redo design. |
+| T09 | Core implementation is present; REVIEW REQUIRED for explicit current-source login/logout runtime confirmation on both roles. |
+| T10 | ACCEPTED / COMPLETE FOR CURRENT TV1 SCOPE by explicit Owner decision on 2026-11-29. Preserve deferred hardening notes below. |
+| T11 onward | Not authorized by this instruction. Wait for Owner to update the plan and explicitly authorize the next task. |
+
+### 10.2 T09 — Firebase Auth Login / Logout
+
+Source paths inspected:
+- app/src/main/java/com/example/ck_mobile/ui/auth/LoginActivity.java
+- app/src/main/java/com/example/ck_mobile/ui/auth/LogoutConfirmDialogFragment.java
+- app/src/main/java/com/example/ck_mobile/utils/AuthSessionHelper.java
+- app/src/main/java/com/example/ck_mobile/utils/SessionManager.java
+- app/src/main/AndroidManifest.xml
+- app/src/main/java/com/example/ck_mobile/MainActivity.java
+
+Verified in source:
+- Login accepts email, normalized phone or normalized account number.
+- Phone/account identifiers resolve through login_lookup; canonical email is authenticated using FirebaseAuth.
+- After sign-in, the app reads users/{uid}, validates a recognized role and routes Customer/Officer to their corresponding main Activity.
+- Shared logout confirmation is connected from Customer Profile and Officer flows.
+- Logout clears the local session, stops SessionWatchService, signs out Firebase Auth and clears the task stack back to Login.
+- Ten-minute inactivity timeout and the task-removed-from-recents sign-out path exist.
+- Local five-attempt / 30-second lockout state is persisted in app-private SharedPreferences; this is UX behavior, not server-side brute-force protection.
+
+T09 acceptance note:
+- The core implementation meets the task's described code shape.
+- The progress record does not contain a distinct runtime evidence entry explicitly covering both CUSTOMER and OFFICER login plus confirmed/cancelled logout on the latest integrated source.
+- Therefore keep T09 at **CORE IMPLEMENTATION PRESENT — REVIEW REQUIRED** until the Owner confirms those runtime checks. Do not invent test evidence.
+- Forgot-password, biometric and other auxiliary Login controls still have development placeholders; they are not required by the narrow T09 task description, but remain future feature work if the Owner wants them.
+
+### 10.3 T10 — Customer/Officer role navigation and Firestore Rules
+
+Source paths inspected:
+- app/src/main/java/com/example/ck_mobile/ui/base/BaseSecureActivity.java
+- app/src/main/java/com/example/ck_mobile/utils/RoleAccessPolicy.java
+- app/src/main/java/com/example/ck_mobile/ui/customer/
+- app/src/main/java/com/example/ck_mobile/ui/officer/
+- app/src/main/AndroidManifest.xml
+- firestore.rules
+- app/src/test/java/com/example/ck_mobile/utils/RoleAccessPolicyTest.java
+- firestore-tests/firestore.rules.test.js
+
+Verified in source:
+- Role routing allows only CUSTOMER or OFFICER and clears the old Activity task stack.
+- Customer and Officer main Activities and their protected child Activities use BaseSecureActivity and declare a required role.
+- BaseSecureActivity re-reads users/{uid} on Activity start and rejects unauthenticated access, locked profiles and mismatched roles.
+- Internal Login/Customer/Officer Activities are marked exported=false in the Manifest; MainActivity is the launcher.
+- Firestore Rules derive active access from profile status ACTIVE and Officer access from active status + role OFFICER. Customer data reads are ownership-scoped; privileged writes and OTP access are denied to Android clients.
+- RoleAccessPolicyTest includes four unit-test methods for case/whitespace normalization, matching role, cross-role denial and null/blank denial.
+- A dedicated 12-case Firestore Rules Emulator suite exists.
+
+Owner acceptance and test boundary:
+- The Owner explicitly accepted T10 as **COMPLETE FOR CURRENT TV1 ACCEPTANCE SCOPE** on 2026-11-29, covering role navigation, role guard, session/logout and local lockout UX.
+- The Owner-reported Gradle build/test success and five local lockout Emulator scenarios are recorded in docs/TV1_PROGRESS.md.
+- The 12 Firestore Rules Emulator tests have **not executed**: the recorded run stopped before Emulator startup because Firebase CLI 15.37.0 required JDK 21+. Do not describe these Rules tests as passed.
+- First-login mandatory password change and server-side login abuse throttling remain deferred security hardening, per Owner acceptance.
+
+### 10.4 Follow-up findings — record, do not silently change scope
+
+1. LoginActivity.fetchUserProfileAndRoute, MainActivity.routeStartupSession and BaseSecureActivity.verifyUserAccess reject LOCKED but do not explicitly require status == ACTIVE. The Firestore Rules do require ACTIVE for protected data. Recommended follow-up: use one consistent fail-closed profile-state policy across login, startup and protected Activity gates.
+2. Firestore profile-read failures after Auth sign-in/startup/protected Activity currently sign out or redirect. This is fail-closed but can convert a transient network issue into a forced logout. Keep retry/session recovery aligned with the existing T49 loading/offline task rather than claiming that offline recovery is done.
+3. login_lookup allows a narrow unauthenticated direct-get path only for fabricated demo data and the demo email domain. Never store real phone/account identifiers in that collection.
+4. Firestore Rules test execution remains a T48 validation prerequisite; preserve the JDK 21+ blocker in all handoffs.
+
+### 10.5 Stop condition
+
+T08 design is accepted; T09/T10 source inspection is documented. The Coordinator must report the T09/T10 findings and wait for the Owner to update the task tracker. Do not begin T11 or another task without explicit Owner authorization.
