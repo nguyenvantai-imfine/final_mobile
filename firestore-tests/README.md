@@ -23,7 +23,8 @@ The test command starts the Firestore Emulator, loads the repository's `../fires
 ## Coverage
 
 - Unauthenticated reads and the deliberately narrow demo-only `login_lookup` exception
-- Customer profile and root-collection ownership isolation
+- Customer self-profile updates limited to fullName/address, with validation and explicit denials for phone, email, accountNumber, role, status, KYC, account links and financial fields
+- Root-collection ownership isolation
 - Customer reads for accounts, transactions and loan installments
 - Locked-customer restrictions
 - Customer reference-data reads and chat-message append constraints
