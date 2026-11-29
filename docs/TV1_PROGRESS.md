@@ -2186,3 +2186,8 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 - First-login password-change gate: blocked pending owner-approved canonical profile field and secure password-change contract.
 - Server-side failed-login throttling: remains an external/Firebase/backend configuration requirement.
 - T10 remains **IN PROGRESS**; no claim of full T10 acceptance is made.
+
+
+**Session 25 review follow-up**
+- Corrected the restored countdown's initial label/progress value so it starts from the actual remaining seconds rather than briefly displaying a fresh 30-second bar.
+- Latest review commit: `65ba2acbfc285e51ea0c93b0c419cbbf711b9616`.
