@@ -78,7 +78,7 @@ File: `app/build.gradle.kts`
 - Java source/target compatibility: Java 17
 - ViewBinding: enabled
 - Firebase BoM: 35.2.0
-- Firebase dependencies: `firebase-auth`, `firebase-firestore`, `firebase-functions` (Functions SDK remains declared; current Edit Profile Activity no longer invokes a callable).
+- Firebase Android dependencies: `firebase-auth`, `firebase-firestore`. The unused Firebase Functions Android SDK was removed after T12 moved to direct Firestore updates; server-side source remains under `functions/` but is not deployed.
 - Lifecycle dependencies: ViewModel 2.8.7, LiveData 2.8.7
 - UI dependencies: AppCompat, Material, ConstraintLayout, Activity KTX
 - Tests declared: JUnit 4.13.2, AndroidX JUnit 1.3.0, Espresso 3.7.0
@@ -2774,6 +2774,7 @@ Findings:
 - `app/src/main/java/com/example/ck_mobile/ui/customer/EditProfileActivity.java`
 - `app/src/main/res/layout/activity_edit_profile.xml`
 - `app/src/main/res/values/strings.xml`
+- `app/build.gradle.kts` (removed unused Firebase Functions Android SDK)
 - This progress document, `docs/PROJECT_COMPLETION_ROADMAP.md` and `docs/FIREBASE_PHASE_2_HANDOFF.md`.
 
 **Commits**
@@ -2786,6 +2787,7 @@ Findings:
 - Phone read-only layout: `5fc8e2d0287951f4054a60e5f66e3cc832f3af70`
 - Phone restriction string: `b18adc38ebcbaf06350a45a5174112d2327d6df7`
 - Rules test README: `e4597f3ce1aa604720d48a73220f65300d240dc4`
+- Remove unused Firebase Functions Android dependency: `5bbacb7b40b5d959fe70893518b8612390645cb7`
 
 **Validation boundary**
 - Source files were re-fetched from GitHub after updates and checked for the intended implementation, imports, rule conditions, UI state and README coverage.
