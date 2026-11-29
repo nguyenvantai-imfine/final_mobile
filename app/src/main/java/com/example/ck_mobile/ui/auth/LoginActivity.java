@@ -2,6 +2,7 @@ package com.example.ck_mobile.ui.auth;
 
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.content.SharedPreferences;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
@@ -15,6 +16,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.example.ck_mobile.utils.LoginLockoutState;
 import com.example.ck_mobile.utils.SessionManager;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.FirebaseNetworkException;
@@ -31,6 +33,9 @@ public class LoginActivity extends AppCompatActivity {
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCKOUT_DURATION_MS = 30_000L;
+    private static final String PREF_LOGIN_LOCKOUT = "tdt_login_lockout_prefs";
+    private static final String KEY_FAILED_ATTEMPTS = "failed_attempts";
+    private static final String KEY_LOCKED_UNTIL = "locked_until_epoch_ms";
 
     private EditText etEmail;
     private EditText etPassword;
@@ -61,6 +66,8 @@ public class LoginActivity extends AppCompatActivity {
     private boolean isTemporarilyLocked = false;
     private int failedAttempts = 0;
     private CountDownTimer lockCountDownTimer;
+    private SharedPreferences loginLockoutPrefs;
+    private LoginLockoutState lockoutState;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -73,6 +80,7 @@ public class LoginActivity extends AppCompatActivity {
 
         bindViews();
         bindEvents();
+        restoreLockoutState();
         String logoutReason = getIntent().getStringExtra(SessionManager.EXTRA_LOGOUT_REASON);
         if (SessionManager.REASON_TIMEOUT.equals(logoutReason)) {
             showBannerError("Phiên làm việc đã hết hạn sau 10 phút. Vui lòng đăng nhập lại.");
@@ -281,7 +289,7 @@ public class LoginActivity extends AppCompatActivity {
                     }
 
                     // 5. Điều hướng theo role
-                    failedAttempts = 0;
+                    clearFailedAttemptState();
                     setLoading(false);
                     SessionManager.getInstance(this).startSession();
                     AuthSessionHelper.navigateByRole(this, normalizedRole);
@@ -297,15 +305,55 @@ public class LoginActivity extends AppCompatActivity {
                 });
     }
 
+    private void restoreLockoutState() {
+        loginLockoutPrefs = getSharedPreferences(PREF_LOGIN_LOCKOUT, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        lockoutState = LoginLockoutState.restore(
+                loginLockoutPrefs.getInt(KEY_FAILED_ATTEMPTS, 0),
+                loginLockoutPrefs.getLong(KEY_LOCKED_UNTIL, 0L),
+                now,
+                MAX_FAILED_ATTEMPTS,
+                LOCKOUT_DURATION_MS
+        );
+        failedAttempts = lockoutState.getFailedAttempts();
+        persistLockoutState();
+
+        long remainingMs = lockoutState.getRemainingLockMs(now);
+        if (remainingMs > 0L) {
+            startTemporaryLockout(remainingMs);
+        }
+    }
+
+    private void persistLockoutState() {
+        if (loginLockoutPrefs == null || lockoutState == null) return;
+        loginLockoutPrefs.edit()
+                .putInt(KEY_FAILED_ATTEMPTS, lockoutState.getFailedAttempts())
+                .putLong(KEY_LOCKED_UNTIL, lockoutState.getLockedUntilEpochMs())
+                .apply();
+    }
+
+    private void clearFailedAttemptState() {
+        if (lockoutState != null) lockoutState.reset();
+        failedAttempts = 0;
+        persistLockoutState();
+    }
+
     private void recordFailedAttempt(String baseMessage, boolean countTowardsLockout) {
         if (!countTowardsLockout) {
             showBannerError(baseMessage);
             return;
         }
 
-        failedAttempts++;
-        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-            startTemporaryLockout();
+        if (lockoutState == null) {
+            restoreLockoutState();
+        }
+        boolean locked = lockoutState.recordFailure(
+                System.currentTimeMillis(), MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MS);
+        failedAttempts = lockoutState.getFailedAttempts();
+        persistLockoutState();
+
+        if (locked) {
+            startTemporaryLockout(lockoutState.getRemainingLockMs(System.currentTimeMillis()));
             return;
         }
 
@@ -313,7 +361,7 @@ public class LoginActivity extends AppCompatActivity {
         showBannerError(baseMessage + ". Bạn còn " + remaining + " lần thử trước khi tài khoản bị tạm khóa.");
     }
 
-    private void startTemporaryLockout() {
+    private void startTemporaryLockout(long remainingMs) {
         isTemporarilyLocked = true;
         btnLoginSubmit.setVisibility(View.GONE);
         layoutLockoutCountdown.setVisibility(View.VISIBLE);
@@ -348,7 +396,8 @@ public class LoginActivity extends AppCompatActivity {
             lockCountDownTimer.cancel();
         }
 
-        lockCountDownTimer = new CountDownTimer(LOCKOUT_DURATION_MS, 1000L) {
+        long safeRemainingMs = Math.max(1L, remainingMs);
+        lockCountDownTimer = new CountDownTimer(safeRemainingMs, 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
                 int secondsLeft = (int) Math.ceil(millisUntilFinished / 1000.0);
@@ -369,7 +418,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void endTemporaryLockout() {
         isTemporarilyLocked = false;
-        failedAttempts = 0;
+        clearFailedAttemptState();
 
         layoutLockoutCountdown.setVisibility(View.GONE);
         cardLockoutAlert.setVisibility(View.GONE);

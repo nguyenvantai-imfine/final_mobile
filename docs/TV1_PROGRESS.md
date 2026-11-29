@@ -2137,3 +2137,52 @@ If the wrapper is not executable in the local checkout, use `bash ./gradlew :app
 **Status**
 - Transaction history source integration: implemented; awaiting local build and emulator/Firestore verification.
 - T10 remains **IN PROGRESS** until source build/tests and runtime checks pass.
+
+
+### 2026-11-29 – Session 25: Persist T10 login lockout UX across Activity recreation
+
+**Owner request**
+- Continue the next open T10 item and keep implementation history in `docs/TV1_PROGRESS.md`.
+- Customer transaction-history source integration was reported working on the owner's emulator in the preceding session.
+
+**Open-item selection**
+- The first-login mandatory password-change gate remains blocked: current `firebase-seed/seed.js` creates user profiles with `role`, `status`, `kycStatus` and timestamps but no canonical `mustChangePassword`/`firstLogin` field, and the owner has not approved a password-change API/flow. No guessed field or insecure client-side password mutation was introduced.
+- The remaining T10 item that can be safely completed without inventing a backend contract is persistence of the existing five-failure / 30-second login lockout UX across Activity/process recreation.
+
+**Implementation**
+- Added pure-Java `LoginLockoutState` to restore, increment, lock, expire and reset the local login-attempt state.
+- Updated `LoginActivity` to persist failed-attempt count and lock-until epoch timestamp in app-private SharedPreferences.
+- On Activity recreation/app relaunch, the app restores the remaining countdown instead of silently resetting the local counter.
+- Successful authentication followed by a valid active profile/role clears the persisted attempt state; expired lockouts reset the count.
+- Added six JUnit tests for restored counters, fifth-attempt lock, remaining countdown, lock expiry, negative-time clamp and recovery from inconsistent persisted state.
+
+**Security limitation**
+- This is a client-side UX consistency measure only. SharedPreferences can be cleared or the app reinstalled, and device time can be changed; it does not enforce account-wide/server-side throttling and must not be described as brute-force protection.
+- Production-grade enforcement still requires Firebase Identity Platform protection or a trusted backend rate-limit/abuse-control strategy.
+
+**Files changed**
+- Updated: `app/src/main/java/com/example/ck_mobile/ui/auth/LoginActivity.java`
+- Added: `app/src/main/java/com/example/ck_mobile/utils/LoginLockoutState.java`
+- Added: `app/src/test/java/com/example/ck_mobile/utils/LoginLockoutStateTest.java`
+- Updated: `docs/TV1_PROGRESS.md`
+
+**Source-level verification**
+- LoginActivity persists both counter and lock deadline together, restores a live lock using the remaining wall-clock duration, and clears the state after a valid role is established.
+- The pure-Java state helper and six tests are included in the branch.
+- No Firestore schema, Rules, Firebase Auth account, financial data, or backend endpoint was changed.
+- Local Gradle build/unit tests and manual recreate/force-stop tests have not yet been run by the owner.
+
+**Required owner validation**
+1. Pull `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. Run `./gradlew :app:testDebugUnitTest`.
+4. Enter a wrong password four times, close/reopen LoginActivity, and verify the remaining attempt count is retained.
+5. Enter the fifth wrong password; verify the 30-second countdown survives Activity recreation and app process restart.
+6. Wait until expiry and verify login controls are restored and the next wrong attempt starts a new count.
+7. Confirm the success path clears local failed-attempt state.
+
+**Status**
+- T10 local lockout UX persistence: implemented, awaiting owner build/tests/device validation.
+- First-login password-change gate: blocked pending owner-approved canonical profile field and secure password-change contract.
+- Server-side failed-login throttling: remains an external/Firebase/backend configuration requirement.
+- T10 remains **IN PROGRESS**; no claim of full T10 acceptance is made.
