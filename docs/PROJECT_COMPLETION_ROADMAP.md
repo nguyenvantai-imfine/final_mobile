@@ -547,3 +547,29 @@ T08 design is accepted; T09/T10 source inspection is documented. The Coordinator
 - **T12 status: IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING.** Do not mark complete until these checks pass.
 - Before live deployment, confirm `.firebaserc` target `ebank-final`, billing plan, enabled APIs and CLI/runtime prerequisites. No deployment was authorized or performed in this session.
 - Detailed handoff and evidence are recorded in `docs/TV1_PROGRESS.md`, Session 36. Stop here; do not start T13 without Owner authorization.
+
+
+### 10.9 T12 re-audit against TV2/TV3 source branches (2026-11-30)
+
+Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/layout/screen references remain on `feature/tv1-phase-1`.
+
+**Branch review and selective reuse decision**
+- Compared `duc` and `huy` against `feature/tv1-phase-1`. Both histories are divergent; no branch merge or cherry-pick was performed.
+- TV2 `ActivityProfile` + `CustomerRepository` use a singleton sample profile and in-memory mutation followed by a success Toast. This is mock-only and does not persist to Firestore/Auth. Do not port it.
+- TV3 `UserProfile` confirms the canonical user field names and is useful as a contract reference.
+- TV3 `CustomerRepository.updateCustomer` is an Officer editing a Customer, not Customer self-service. It uses client-side writes that are denied by current Rules, lacks transactional phone uniqueness, omits canonical login_lookup fields, and its audit detail contains personal data. Do not port it.
+- Therefore no source file from `duc` or `huy` is safe to import directly for T12. Their field names and flow intent were reviewed; T12 remains implemented with the trusted callable on the integration branch.
+
+**Integration source of truth**
+- UI and navigation: `feature/tv1-phase-1` only.
+- Profile writes: Firebase callable `updateCustomerProfile`, not Android client Firestore writes.
+- Password changes: Firebase Auth reauthentication + updatePassword; never Firestore.
+- Current Firestore Rules remain unchanged and continue denying direct client writes to `users/{uid}`.
+
+**Correction**
+- Fixed the Change Password action label by adding `change_password_submit_button` and using it in both the XML layout and Activity retry state. Commits: `fbc467c5bea4eb369f2c42320c167e9c64e89cb4`, `1ae0e3544a8e32ef2f7088d53727654a5bc33023`, `6a42a849661668c51871635739615f6d8b0d79f4`.
+
+**Status**
+- T12: **IMPLEMENTATION COMMITTED — VALIDATION / DEPLOYMENT / OWNER DEVICE ACCEPTANCE PENDING**.
+- This re-audit did not run Gradle, JUnit, Functions npm build/test, Firestore Emulator, device tests or deployment. The prior isolated 5/5 validator check is not full backend validation.
+- Do not deploy to `ebank-final` without explicit Project Owner authorization. Do not start T13 before T12 acceptance.
