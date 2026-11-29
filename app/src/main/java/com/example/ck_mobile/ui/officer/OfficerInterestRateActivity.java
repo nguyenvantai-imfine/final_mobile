@@ -47,7 +47,16 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
         statusViews.put(6, findViewById(R.id.tv_rate_status_6));
         statusViews.put(12, findViewById(R.id.tv_rate_status_12));
         TextView dataSource = findViewById(R.id.tv_rate_data_source);
-        if (dataSource != null) dataSource.setText("Biểu lãi suất hiện hành lấy từ Firestore");
+        if (dataSource != null) dataSource.setText("Firestore");
+        TextView dataSourceLabel = findViewById(R.id.tv_rate_data_source_label);
+        if (dataSourceLabel != null) dataSourceLabel.setText("Nguồn dữ liệu:");
+        TextView effectiveSubtitle = findViewById(R.id.tv_rate_effective_subtitle);
+        if (effectiveSubtitle != null) effectiveSubtitle.setText("Đang tải ngày hiệu lực...");
+        for (int id : new int[]{R.id.tv_rate_product_1, R.id.tv_rate_product_3,
+                R.id.tv_rate_product_6, R.id.tv_rate_product_12}) {
+            TextView product = findViewById(id);
+            if (product != null) product.setText("Sản phẩm tiết kiệm");
+        }
         View editForm = findViewById(R.id.card_rate_edit_form);
         if (editForm != null) editForm.setVisibility(View.GONE);
 
@@ -83,6 +92,13 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
             @Override
             public void onSuccess(List<BankDataRepository.RateRecord> rates) {
                 if (isFinishing() || isDestroyed()) return;
+                TextView effectiveSubtitle = findViewById(R.id.tv_rate_effective_subtitle);
+                String effectiveDate = rates == null || rates.isEmpty()
+                        ? "Chưa có ngày hiệu lực"
+                        : rates.get(0).effectiveFrom;
+                if (effectiveSubtitle != null) {
+                    effectiveSubtitle.setText("Hiệu lực từ " + effectiveDate);
+                }
                 for (Integer term : termViews.keySet()) {
                     TextView termView = termViews.get(term);
                     TextView rateView = rateViews.get(term);
@@ -114,6 +130,11 @@ public class OfficerInterestRateActivity extends BaseSecureActivity {
                 for (TextView view : rateViews.values()) {
                     if (view != null) view.setText("—");
                 }
+                for (TextView view : statusViews.values()) {
+                    if (view != null) view.setText("Không tải được");
+                }
+                TextView effectiveSubtitle = findViewById(R.id.tv_rate_effective_subtitle);
+                if (effectiveSubtitle != null) effectiveSubtitle.setText("Không tải được ngày hiệu lực");
                 Toast.makeText(OfficerInterestRateActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
