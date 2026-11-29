@@ -123,4 +123,10 @@
     <color name="tdt_open_green">@color/tdt_success</color>
     <color name="tdt_warning_container">@color/tdt_amber_light</color>
     <color name="tdt_map_bg">@color/tdt_surface_container_low</color>
+    <!-- Semantic aliases for remaining Stitch screens -->
+    <color name="tdt_atm_24_7_text">@color/tdt_emerald_text</color>
+    <color name="tdt_atm_dark">@color/tdt_brand_dark</color>
+    <color name="tdt_atm_cyan">@color/tdt_tertiary_fixed</color>
+    <color name="bottom_nav_color">@color/tdt_text_secondary</color>
+    <color name="tdt_on_secondary_fixed_variant">@color/tdt_on_secondary_container</color>
 </resources>
