@@ -176,3 +176,11 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - **Deployment state:** T30 Rules are committed to feature/tv1-phase-1 only. Owner deployment of earlier T26 Rules does not include T28/T30. No T30 Rules deployment, Functions/Storage deployment, seed apply or live data mutation occurred.
 - Run Android Gradle assemble + JUnit and cd firestore-tests && npm test before deploying. After successful Rules tests and Owner approval, deploy only firebase deploy --only firestore:rules --project ebank-final.
 - Security limitation: Rules validate a client-supplied boolean, not proof of trusted ML Kit execution. A modified client can forge the flag. Do not use this as production biometric authentication; a real implementation needs trusted server-side verification/attestation and anti-spoof controls.
+
+
+## Owner validation update — Android build passed (2026-12-01)
+
+- Owner-reported `./gradlew :app:assembleDebug`: **BUILD SUCCESSFUL**.
+- Owner-reported `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL**.
+- Rules Emulator suite and device acceptance are still pending.
+- The supplied shell transcript changes directory with `cd ..` from the repository root before invoking `firebase deploy`. No deploy output/result is included, so do not treat T28/T30 Rules as deployed. Return to `final_mobile`, run `cd firestore-tests && npm test`, and only deploy from the repository root after tests pass and the Owner approves.
