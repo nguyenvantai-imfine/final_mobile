@@ -26,6 +26,23 @@ service cloud.firestore {
       return activeUser() && currentUser().role == 'OFFICER';
     }
 
+    // T30 demo gate: the recorded face-check flag must match the current
+    // threshold in config/limits. This validates ledger consistency; it is
+    // not cryptographic proof that ML Kit ran on a trusted device.
+    function faceVerificationMatchesThreshold(amount, faceVerified) {
+      let limitsPath = /databases/$(database)/documents/config/limits;
+      let limits = get(limitsPath).data;
+      return exists(limitsPath)
+        && limits.highValueThreshold is int
+        && limits.highValueThreshold > 0
+        && amount is int
+        && amount > 0
+        && faceVerified is bool
+        && (amount >= limits.highValueThreshold
+          ? faceVerified == true
+          : faceVerified == false);
+    }
+
     function savingRatePath(rateId) {
       return /databases/$(database)/documents/rates/$(rateId);
     }
@@ -206,6 +223,8 @@ service cloud.firestore {
         && request.resource.data.type in ['DEPOSIT', 'WITHDRAW']
         && request.resource.data.amount is int
         && request.resource.data.amount > 0
+        && faceVerificationMatchesThreshold(
+          request.resource.data.amount, request.resource.data.faceVerified)
         && request.resource.data.isDemo == true
         && request.resource.data.otpVerified == true
         && request.resource.data.status == 'SUCCESS'
@@ -313,8 +332,8 @@ service cloud.firestore {
         && inTx.isDemo == true
         && outTx.otpVerified == true
         && inTx.otpVerified == true
-        && outTx.faceVerified == false
-        && inTx.faceVerified == false
+        && faceVerificationMatchesThreshold(amount, outTx.faceVerified)
+        && inTx.faceVerified == outTx.faceVerified
         && outTx.channel == 'TDT_DEMO'
         && inTx.channel == 'TDT_DEMO'
         && outTx.createdAt == request.time
