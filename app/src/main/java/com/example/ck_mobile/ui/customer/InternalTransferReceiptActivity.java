@@ -52,7 +52,7 @@ public class InternalTransferReceiptActivity extends BaseSecureActivity {
             return;
         }
 
-        setText(R.id.text_transfer_result_amount, "−" + formatVnd(amount));
+        setText(R.id.text_transfer_result_amount, "−" + NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(amount));
         setText(R.id.text_transfer_result_reference, transferId);
         setText(R.id.text_transfer_result_time,
                 new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", new Locale("vi", "VN")).format(new Date()));
