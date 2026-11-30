@@ -6,6 +6,7 @@ import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -88,6 +89,9 @@ public class CashTransactionActivity extends BaseSecureActivity {
             if (stripe != null) stripe.setVisibility(View.GONE);
             View internalMethod = findViewById(R.id.method_internal);
             if (internalMethod != null) {
+                setNestedText(internalMethod,
+                        "Nạp tiền mô phỏng",
+                        "Chỉ thay đổi sổ cái của tài khoản demo sau khi OTP hợp lệ.");
                 internalMethod.setOnClickListener(v ->
                         Toast.makeText(this,
                                 "T25 ghi nhận nạp tiền mô phỏng trên tài khoản demo. VNPay/Stripe thuộc T35.",
@@ -124,6 +128,16 @@ public class CashTransactionActivity extends BaseSecureActivity {
                     withdrawAmountInput.setText(String.valueOf((long) checkingAccount.getBalance()));
                 }
             });
+            View methodAtm = findViewById(R.id.method_atm);
+            if (methodAtm != null) methodAtm.setVisibility(View.GONE);
+            View methodCard = findViewById(R.id.method_card);
+            if (methodCard != null) {
+                setNestedText(methodCard,
+                        "Rút tiền mô phỏng",
+                        "DEMO",
+                        "Ghi nợ tài khoản demo sau OTP; không chi trả ra thẻ.",
+                        "Chưa kết nối thẻ hoặc ATM thật.");
+            }
             View accountSheet = findViewById(R.id.account_sheet);
             if (accountSheet != null) accountSheet.setVisibility(View.GONE);
             View sheetAccount2 = findViewById(R.id.sheet_account_2);
@@ -346,6 +360,28 @@ public class CashTransactionActivity extends BaseSecureActivity {
         intent.putExtra(CashTransactionOtpActivity.EXTRA_NEEDS_PHONE_LINK, needsPhoneLink);
         startActivity(intent);
         enableContinue();
+    }
+
+
+    private void setNestedText(View root, String... values) {
+        java.util.ArrayList<TextView> textViews = new java.util.ArrayList<>();
+        collectTextViews(root, textViews);
+        for (int i = 0; i < textViews.size() && i < values.length; i++) {
+            textViews.get(i).setText(values[i]);
+        }
+    }
+
+    private void collectTextViews(View view, java.util.List<TextView> result) {
+        if (view instanceof TextView) {
+            result.add((TextView) view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectTextViews(group.getChildAt(i), result);
+            }
+        }
     }
 
     private void enableContinue() {
