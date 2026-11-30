@@ -44,7 +44,7 @@
 
 ### 1.3. Bảo mật và nghiệp vụ ngân hàng
 
-- Default: Android client không được tự quyết định hoặc ghi trực tiếp số dư, ledger, trạng thái thanh toán, OTP verifier state, kết quả duyệt KYC, audit log hoặc quyền/role. **Ngoại lệ demo có giới hạn do Owner phê duyệt:** T25 (và T26 nếu được triển khai theo cùng phạm vi demo) có thể dùng Firestore client transaction + Rules kiểm tra cặp ghi nguyên tử trên dữ liệu giả lập בלבד; OTP tạo trong app không phải trusted 2FA. Ngoại lệ này không được mở rộng sang dữ liệu thật hoặc production.
+- Default: Android client không được tự quyết định hoặc ghi trực tiếp số dư, ledger, trạng thái thanh toán, OTP verifier state, kết quả duyệt KYC, audit log hoặc quyền/role. **Ngoại lệ demo có giới hạn do Owner phê duyệt:** T25 (và T26 nếu được triển khai theo cùng phạm vi demo) có thể dùng Firestore client transaction + Rules kiểm tra cặp ghi nguyên tử trên dữ liệu giả lập mà thôi; OTP tạo trong app không phải trusted 2FA. Ngoại lệ này không được mở rộng sang dữ liệu thật hoặc production.
 - Không giả lập giao dịch thành công bằng cách cập nhật số dư cục bộ/Firestore client.
 - Giao dịch phải được xác minh số dư, hạn mức, chống xử lý lặp, ghi ledger nguyên tử và xác thực OTP phía trusted backend.
 - Giao dịch giá trị cao cần quy trình xác minh danh tính/khuôn mặt có độ tin cậy phù hợp; ML Kit face detection trên thiết bị chỉ phát hiện khuôn mặt, không tự chứng minh danh tính.
@@ -773,8 +773,14 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 ### T26 — Internal transfer
 - Authoritative workbook row: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`, row 30.
 - Requirement: **Chuyển tiền nội bộ: chọn tài khoản nhận, xác nhận, OTP**; 4 hours; TV2; High priority; dependencies T24 and T23; acceptance: internal transfer works correctly.
-- Current integration branch has an existing `activity_internal_transfer.xml` layout, but its Java wiring, account recipient lookup, confirmation, OTP, Firestore write contract and ledger integration must be audited before reuse.
+- Source audit: `activity_internal_transfer.xml`, `activity_transaction_confirmation.xml`, `activity_otp_2fa.xml` and generic transfer result layouts exist, but no InternalTransferActivity or transfer confirmation Activity exists or is registered in the Manifest. Home quick-transfer and Checking Detail transfer actions are not wired. `account_lookup` exposes accountId, ownerUid, ownerNameMasked, status and isDemo, but not account type/balance; the sender must not read another customer's account document.
 - Initial implementation proposal: demo-only transfer between ACTIVE demo Checking accounts; recipient resolution through the existing `account_lookup` collection; validate source ownership, recipient account eligibility, amount, available balance and self-transfer; show confirmation; use the existing local demo OTP UX; atomically debit sender + credit recipient + create paired immutable ledger records with a shared transfer identifier.
 - Security must be enforced by narrowly scoped Firestore Rules that validate the complete atomic transfer pair and both account before/after balances. Do not add broad client writes or change unrelated Rules. Client OTP remains bypassable and must not be called trusted 2FA.
 - No external bank integration, settlement, transfer fee charging, or production-money behavior is included in this demo scope unless separately specified and backed by a trusted service.
 - Work only on `feature/tv1-phase-1`; do not merge to `main`. No live Rules deployment until the Owner reviews and explicitly approves it.
+
+
+### T26 source audit update — 2026-11-30
+- The current branch has the UI layouts but no Java Activity/repository implementation for internal transfer; no Manifest registration or Home/Checking Detail entry point currently completes the flow.
+- Recipient lookup documents provide only masked identity and account reference metadata. Do not expose recipient balances by loosening account read Rules.
+- T26 implementation must preserve T25 and validate a paired debit/credit + paired ledger write atomically. New Rules need Emulator tests; live deployment is a separate Owner-approved action.
