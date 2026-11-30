@@ -19,6 +19,7 @@ public final class SessionManager {
     public static final String REASON_TIMEOUT = "TIMEOUT";
     public static final String REASON_TASK_REMOVED = "TASK_REMOVED";
     public static final String REASON_PASSWORD_CHANGED = "PASSWORD_CHANGED";
+    public static final String REASON_MANUAL_LOGOUT = "MANUAL_LOGOUT";
 
     private static final String PREF_NAME = "tdt_bank_session_prefs";
     private static final String KEY_LAST_ACTIVE_AT = "last_active_at";
@@ -31,6 +32,7 @@ public final class SessionManager {
 
     private Runnable timeoutRunnable;
     private TimeoutCallback timeoutCallback;
+    private volatile boolean logoutInProgress = false;
 
     public interface TimeoutCallback {
         void onSessionTimedOut();
@@ -58,6 +60,7 @@ public final class SessionManager {
 
     /** Gọi khi đăng nhập thành công */
     public void startSession() {
+        logoutInProgress = false;
         long now = System.currentTimeMillis();
         prefs.edit()
                 .putBoolean(KEY_SESSION_ACTIVE, true)
@@ -107,7 +110,11 @@ public final class SessionManager {
     }
 
     /** Đăng xuất chủ động hoặc do hết hạn / xóa tab và chuyển về LoginActivity */
-    public void logoutAndRedirectToLogin(@Nullable String reason) {
+    public synchronized void logoutAndRedirectToLogin(@Nullable String reason) {
+        if (logoutInProgress) {
+            return;
+        }
+        logoutInProgress = true;
         cancelTimer();
         prefs.edit()
                 .putBoolean(KEY_SESSION_ACTIVE, false)
