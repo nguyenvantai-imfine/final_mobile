@@ -673,3 +673,18 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Session 46 in `docs/TV1_PROGRESS.md` contains the detailed source audit and validation boundary. No application source, Firebase Rules, live data, deployment, or billing was changed during the documentation update. No Gradle/device test was run in Session 46.
 - Keep all work on `feature/tv1-phase-1`; do not merge to `main`. Do not begin T14 until T13 is accepted by the Owner.
 
+
+
+### 10.18 T13 — Officer customer RecyclerView implementation (2026-11-30)
+
+- Implemented the missing RecyclerView requirement on `feature/tv1-phase-1`.
+- `OfficerCustomerManagementActivity` now uses AndroidX RecyclerView + `OfficerCustomerAdapter` + `item_officer_customer.xml`; existing Firestore repository, Officer role guard, Officer navigation, search and status counters are preserved.
+- Added loading, empty/no-match and error states. Removed static sample customer cards from the runtime list section.
+- Added `androidx.recyclerview:recyclerview:1.4.0`.
+- Reused the existing `BankDataRepository.getCustomers()` and existing Officer-only Firestore Rules. No Rules, schema, seed data or live Firebase changes were made.
+- Static verification: XML tags balanced, no duplicate customer-layout IDs, Activity and Adapter IDs resolve, RecyclerView dependency and Manifest registration exist, Officer-only list Rules remain in place.
+- Commits are listed in Session 47 of `docs/TV1_PROGRESS.md`; latest T13 source commit in this batch is `c175ed474442fcf0f095fcc8f3bd784c6178ee6d`.
+- **T13 status: IMPLEMENTATION COMMITTED — STATIC AUDIT PASS — ANDROID BUILD / UNIT TEST / DEVICE ACCEPTANCE PENDING.**
+- Owner must run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`, then verify Officer login → dashboard → customer list, Firestore-backed records, search, empty/error states and Customer role denial.
+- Do not mark T13 complete or start T14 until Owner acceptance. Keep all work on `feature/tv1-phase-1`; do not merge to `main`.
+
