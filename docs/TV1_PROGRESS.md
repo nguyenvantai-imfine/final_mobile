@@ -3504,3 +3504,49 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 
 ### Next action
 - Owner pulls the feature branch, runs Gradle assemble/unit tests and `cd firestore-tests && npm test`, shares failures if any, then performs Officer → Customer device acceptance. Only after Rules tests pass should the T28 Rules be deployed.
+
+---
+
+## Session 55 — T29 face challenge integration and T30 high-value transaction gate (2026-12-01)
+
+### Workbook requirements
+- T29, Lộ trình row 33: CameraX + ML Kit Face Detection in Java; detect face and simple blink/head-turn sequence; acceptance: capture and validate face interaction.
+- T30, Lộ trình row 34: require face authentication for configured high-value transactions (example >= 10,000,000 VND); dependencies T29 and T24; acceptance: large transaction blocked until face step passes.
+
+### T29 — Camera face challenge
+- Source audit confirms TV1 already contains CustomerEkycFaceActivity, FaceChallengeState, CameraX Preview/ImageAnalysis/ImageCapture, ML Kit Face Detection with eye classification and head-yaw analysis, Manifest camera permission/activity registration, and Customer Profile's camera entry point.
+- FaceChallengeState requires one aligned face, eyes open baseline, blink close/open, head yaw >= 15 degrees, and return to forward-facing yaw <= 8 degrees. Capture is enabled only at READY.
+- Reused that implementation and added a transaction-purpose result contract to CustomerEkycFaceActivity. Transaction authorization returns EXTRA_FACE_VERIFIED=true only after the challenge has passed and the camera image capture callback succeeds.
+- Captured JPEG remains in app cache and is deleted by the existing Activity cleanup; no Firebase Storage upload, Firestore KYC write, or identity/CCCD matching is performed.
+- Existing FaceChallengeStateTest.java has four JUnit cases for full blink/head sequence, losing face, missing eye classification, and insufficient head turn.
+- Scope limitation: this is a basic on-device interaction challenge, not reliable identity verification, certified liveness, anti-spoofing, or production biometric authentication.
+
+### T30 — High-value transaction gate
+- Uses existing config/limits.highValueThreshold; the demo seed declares 10,000,000 VND. Threshold is inclusive: amount >= configured value requires the face step.
+- Shared CashTransactionOtpActivity fetches the current limit before creating the local OTP. Below threshold it continues the existing OTP flow. At/above threshold it disables OTP input, opens CustomerEkycFaceActivity, and generates OTP only after successful capture result.
+- Cancel/back, denied camera permission, failed challenge, invalid/missing configuration, or inability to load the threshold stops the transaction before the repository write (fail-closed).
+- Updated CashTransactionRepository and InternalTransferRepository to persist faceVerified in the immutable cash ledger row and both paired internal-transfer ledger rows.
+- Firestore Rules now use faceVerificationMatchesThreshold(amount, faceVerified) to require false below threshold and true at/above threshold. Paired transfer ledger entries must carry the same flag.
+- Added seven Rules Emulator tests: high-value cash missing/valid flag, inclusive threshold boundary, low-value flag mismatch, low-value regression path, high-value transfer missing flag and high-value transfer valid paired flags.
+- The checked-in Rules Emulator fixture now seeds config/limits.highValueThreshold = 10000000.
+
+### Validation boundary
+- Static source audit: modified Java braces/parentheses balanced; Rules/test braces balanced; both repository call sites pass the face flag; face Activity result is wired; CameraX/ML Kit dependencies, manifest permission and seed threshold are present.
+- No Android Gradle assemble, JUnit execution, Firebase Rules Emulator test run or physical-device camera/transaction test has been run in this session.
+- **T29/T30 status: SOURCE IMPLEMENTED / INTEGRATED — STATIC AUDIT PASS — BUILD, JUNIT, EMULATOR AND DEVICE ACCEPTANCE PENDING.**
+- The Owner's earlier T26 Firestore Rules deployment predates T28/T30. Current T28/T30 Rules are source-only on feature/tv1-phase-1; do not assume they are live.
+- Critical demo limitation: Firestore Rules can validate the stored boolean against the threshold but cannot prove ML Kit ran on an unmodified device. A modified client can forge faceVerified. Keep this coursework-only; production requires trusted server-side biometric/identity verification and anti-spoofing.
+- No Storage upload, Functions deployment, seed --apply, live data mutation, billing change or Firebase deployment was performed.
+
+### Files changed in T29/T30
+- Updated app/src/main/java/com/example/ck_mobile/ui/customer/CustomerEkycFaceActivity.java
+- Updated app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
+- Updated app/src/main/java/com/example/ck_mobile/repository/CashTransactionRepository.java
+- Updated app/src/main/java/com/example/ck_mobile/repository/InternalTransferRepository.java
+- Updated firestore.rules
+- Updated firestore-tests/firestore.rules.test.js
+- Added docs/T29_T30_FACE_SECURITY_HANDOFF.md
+- Updated this file, docs/PROJECT_COMPLETION_ROADMAP.md, and docs/FIREBASE_PHASE_2_HANDOFF.md
+
+### Next action
+- Owner pulls feature/tv1-phase-1, runs Gradle assemble/unit tests and the full Firestore Rules Emulator suite, then tests T29 camera challenge and T30 below/at/above-threshold transaction paths on a physical Android device. Deploy only Firestore Rules after the Emulator suite passes and the Owner reviews/approves.
