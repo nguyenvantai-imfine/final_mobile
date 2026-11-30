@@ -151,3 +151,16 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - Added Rules Emulator tests, but they have **not yet been executed**. Gradle/JUnit and device tests are also pending.
 - Updated Rules are repository source only and have **not been deployed** to `ebank-final`. Do not deploy until Owner reviews the test results and explicitly approves.
 - Demo OTP is local/on-device and bypassable. This is not production-grade 2FA and must not be used for real money.
+
+
+## T28 savings-rate update Rules — source-only update (2026-12-01)
+
+- Added narrow client Rules for an active Officer to update an existing active demo `rates/{rateId}` document where `productType == SAVING`.
+- The update must change only `annualRateBps`, `effectiveFrom`, `updatedAt`, `updatedBy` and `lastAuditLogId`; rate is constrained to 1–3000 basis points.
+- The same atomic Firestore transaction must create one immutable `audit_logs/{logId}` document with actor, action, target, reason, and matching before/after values. Rules reject an orphan rate update, an orphan audit create, and a mismatched pair.
+- Customers may still read active rates but cannot update them or create audit records. Audit update/delete remain denied.
+- Android implementation is in `InterestRateRepository.java` and `OfficerInterestRateActivity.java`; six T28 Rules Emulator tests were added.
+- Customer savings detail reloads the account and resolves its `rateId` against active `rates`, so reopening a demo saving account that references the edited rate should display the updated rate.
+- **Deployment state:** T28 Rules are committed on `feature/tv1-phase-1` only. The Owner previously deployed T26 Rules to `ebank-final`, but that does not include this T28 change. No T28 Rules deployment, Functions deployment, Storage deployment, seed apply, or live data mutation has occurred.
+- Run `cd firestore-tests && npm test` and Android Gradle build/unit tests before deploying. After successful tests and Owner approval, deploy only `firebase deploy --only firestore:rules --project ebank-final`.
+- Demo limitation: changing a shared rate document affects all demo accounts that reference that rateId. This does not implement production contractual rate versioning.
