@@ -154,3 +154,17 @@ The Owner previously deployed T26 Rules, but that deployment predates the T28 an
 10. Verify low-value ledger writes contain `faceVerified=false`; verify a high-value internal transfer writes the same face flag on both ledger rows.
 
 Use fabricated demo accounts only. This does not authorize real-money use, production biometric claims, Storage upload, or live data seeding.
+
+
+## 8. Owner validation addendum — 2026-12-01
+
+The Owner subsequently reported these Android commands on branch `feature/tv1-phase-1`:
+
+```text
+:app:assembleDebug       BUILD SUCCESSFUL
+:app:testDebugUnitTest   BUILD SUCCESSFUL
+```
+
+The Gradle output included deprecation notes and an incubating Problems report, but both requested tasks completed successfully.
+
+**Still pending:** Rules Emulator test run and physical-device camera/transaction acceptance. The Owner's subsequent transcript executes `cd ..` from the repository root before the Firebase deploy command; no Firebase CLI deploy completion output was supplied. Treat T28/T30 Rules as not confirmed deployed until a successful deploy log is provided.
