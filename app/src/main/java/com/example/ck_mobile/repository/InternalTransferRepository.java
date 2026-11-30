@@ -80,6 +80,7 @@ public class InternalTransferRepository {
             String recipientNameMasked,
             long amount,
             String description,
+            boolean faceVerified,
             Callback callback) {
 
         if (callback == null) return;
@@ -171,14 +172,15 @@ public class InternalTransferRepository {
                     sourceAccountId, actualSourceNumber,
                     recipientUid, recipientAccountId, recipientAccountNumber,
                     recipientNameMasked, "TRANSFER_OUT", false, amount,
-                    balanceBefore, balanceAfter, availableBefore, availableAfter, safeDescription);
+                    balanceBefore, balanceAfter, availableBefore, availableAfter,
+                    safeDescription, faceVerified);
 
             Map<String, Object> recipientLedger = ledger(
                     inId, outId, transferId, recipientUid, senderUid,
                     recipientAccountId, recipientAccountNumber,
                     senderUid, sourceAccountId, actualSourceNumber,
                     "", "TRANSFER_IN", true, amount,
-                    null, null, null, null, safeDescription);
+                    null, null, null, null, safeDescription, faceVerified);
 
             // Four writes are committed together or not at all.
             transaction.update(sourceRef, sourceChanges);
@@ -199,7 +201,7 @@ public class InternalTransferRepository {
             String counterpartyUid, String counterpartyAccountId, String counterpartyAccountNumber,
             String counterpartyNameMasked, String type, boolean credit, long amount,
             Long balanceBefore, Long balanceAfter, Long availableBefore, Long availableAfter,
-            String description) {
+            String description, boolean faceVerified) {
 
         Map<String, Object> data = new HashMap<>();
         data.put("txId", txId);
@@ -229,7 +231,7 @@ public class InternalTransferRepository {
         data.put("description", description);
         data.put("status", "SUCCESS");
         data.put("otpVerified", true);
-        data.put("faceVerified", false);
+        data.put("faceVerified", faceVerified);
         data.put("channel", "TDT_DEMO");
         data.put("createdAt", FieldValue.serverTimestamp());
         data.put("completedAt", FieldValue.serverTimestamp());
