@@ -286,11 +286,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         expiresAtMs = System.currentTimeMillis() + OTP_VALIDITY_MS;
         if (notificationText != null) {
             String faceNotice = faceVerified
-                    ? "\\nKiểm tra khuôn mặt demo: Đã hoàn tất."
+                    ? "\nKiểm tra khuôn mặt demo: Đã hoàn tất."
                     : "";
-            notificationText.setText("THÔNG BÁO TDT BANK\\n"
+            notificationText.setText("THÔNG BÁO TDT BANK\n"
                     + "Mã OTP demo của bạn: " + generatedOtp
-                    + "\\nMã có hiệu lực trong 60 giây. Đây là mã mô phỏng hiển thị trong ứng dụng."
+                    + "\nMã có hiệu lực trong 60 giây. Đây là mã mô phỏng hiển thị trong ứng dụng."
                     + faceNotice);
         }
         if (timerText != null) timerText.setText("Mã OTP còn hiệu lực 01:00");
