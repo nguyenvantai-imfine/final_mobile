@@ -194,7 +194,7 @@ service cloud.firestore {
         && amount > 0
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == true
+        && tx.otpVerified == !tx.faceVerified
         && tx.balanceBefore == resource.data.balance
         && tx.balanceAfter == request.resource.data.balance
         && tx.availableBalanceBefore == resource.data.availableBalance
