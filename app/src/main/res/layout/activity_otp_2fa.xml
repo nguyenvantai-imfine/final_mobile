@@ -31,7 +31,7 @@
                     <ImageView android:layout_width="32dp" android:layout_height="32dp" android:layout_gravity="center" android:src="@drawable/ic_shield_info" android:tint="@color/tdt_brand_primary" />
                 </FrameLayout>
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Xác thực bảo mật 2FA" android:textColor="@color/tdt_on_surface" android:textSize="20sp" android:textStyle="bold" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="Mã OTP gồm 6 chữ số đã được gửi tới số điện thoại 090***789 của bạn" android:textAlignment="center" android:textColor="@color/tdt_on_surface_variant" android:textSize="14sp" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="Mã OTP demo sẽ hiển thị trong thông báo của ứng dụng. Không cần số điện thoại." android:textAlignment="center" android:textColor="@color/tdt_on_surface_variant" android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout
@@ -45,7 +45,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CHUYỂN TIỀN TỚI"
+                    android:text="GIAO DỊCH"
                     android:textColor="@color/tdt_on_surface_variant"
                     android:textSize="11sp"
                     android:textStyle="bold" />
@@ -59,14 +59,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="TRẦN MINH QUÝ"
+                        android:id="@+id/text_otp_transaction_target" android:text="Tài khoản Checking của bạn"
                         android:textColor="@color/tdt_on_surface"
                         android:textSize="14sp"
                         android:textStyle="bold" />
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="2.500.000 đ"
+                        android:id="@+id/text_otp_transaction_amount" android:text="0 đ"
                         android:textColor="@color/tdt_brand_primary"
                         android:textSize="18sp"
                         android:textStyle="bold" />
@@ -81,6 +81,30 @@
                     android:text="Miễn phí"
                     android:textColor="@color/tdt_on_secondary_fixed"
                     android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_otp_card"
+                android:orientation="vertical"
+                android:padding="12dp">
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="THÔNG BÁO TRONG ỨNG DỤNG"
+                    android:textColor="@color/tdt_brand_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/text_otp_demo_notice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Đang tạo mã OTP demo..."
+                    android:textColor="@color/tdt_on_surface"
+                    android:textSize="14sp" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_otp_card" android:elevation="2dp" android:gravity="center" android:orientation="vertical" android:padding="16dp">
@@ -103,7 +127,7 @@
                 <Button android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:text="7" /><Button android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:text="8" /><Button android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:text="9" />
                 <ImageButton android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:background="@drawable/bg_otp_key_aux" android:contentDescription="Sinh trắc học" android:padding="12dp" android:src="@drawable/ic_fingerprint" /><Button android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:text="0" /><ImageButton android:id="@+id/button_otp_backspace" android:layout_width="0dp" android:layout_height="48dp" android:layout_columnWeight="1" android:background="@drawable/bg_otp_key_aux" android:contentDescription="Xóa" android:padding="12dp" android:src="@drawable/ic_backspace" />
             </GridLayout>
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:text="Mã hóa E2EE 256-bit • TDT Shield™ PKI" android:textColor="@color/tdt_on_surface_variant" android:textSize="11sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center" android:text="OTP mô phỏng phục vụ kiểm thử đồ án • Không dùng cho giao dịch thật." android:textColor="@color/tdt_on_surface_variant" android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
