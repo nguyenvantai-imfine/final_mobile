@@ -3214,3 +3214,72 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
 - Updated docs/PROJECT_COMPLETION_ROADMAP.md with the T13 rollback deviation and T14 status.
 - Follow-up commits: seed README 57dc74e9432d9775dce2f0675607dfaae64def04; .env.example 128876a9e46a22046b06d8f87950fff2957d35e6; Firebase handoff 78857960ed207e59162d4a55cf1f65bfe643745e; roadmap 44a7776326a6a7a03f27021be49f48783711b323.
 - Final GitHub re-fetch verified the restored Officer Activity/layout/Gradle blobs match the pre-T13 versions; the RecyclerView adapter and item layout are absent; seed.js contains the exact domain guard; README and .env example pin tdtbank.demo.
+
+
+---
+
+## Session 49 — Officer logout flow optimization (2026-11-30)
+
+### Audit findings
+- `OfficerMainActivity.bindOfficerActions()` already attempted to bind `btn_officer_logout_switch`, but `activity_officer_dashboard.xml` did not contain that ID. The Dashboard therefore had no working logout control.
+- Officer Profile used a custom “Bàn giao ca trực” bottom sheet and then opened the shared logout confirmation dialog, producing two consecutive confirmation steps.
+- The custom copy claimed that logout events were written to a distributed security ledger, but the inspected Android logout path did not write such an audit record. This wording was misleading.
+- The shared DialogFragment stored its callback in a transient Java field. A restored DialogFragment after Activity recreation could lose that listener.
+
+### Implemented on `feature/tv1-phase-1`
+- Added `btn_officer_logout_switch` (logout icon) to the Officer Dashboard header; the existing OfficerMainActivity click binding now resolves to a real XML view.
+- Changed the Officer Profile action to use the same shared logout confirmation directly. Removed the redundant handover bottom sheet, its unused controls and obsolete handover strings. The action is now labeled “Đăng xuất”.
+- Updated the Officer Profile disclaimer so it no longer claims that logout is automatically written to an immutable/distributed ledger.
+- Replaced the transient dialog callback with AndroidX Fragment Result:
+  - `LogoutConfirmDialogFragment` publishes `REQUEST_KEY` only after the user confirms.
+  - `BaseSecureActivity` registers the listener in `onCreate`, so a restored confirmation dialog remains connected to the host Activity.
+  - Cancel, close and scrim dismiss only; they do not sign the user out.
+- Added `REASON_MANUAL_LOGOUT`; LoginActivity displays a success message after manual sign-out.
+- Made `SessionManager.logoutAndRedirectToLogin()` idempotent within the current process. Repeated confirmation/redirect calls are ignored until the next successful `startSession()`.
+- Preserved the existing centralized logout sequence: cancel inactivity timer, clear local session-active/last-active values, stop SessionWatchService, call FirebaseAuth.signOut(), then launch LoginActivity using `NEW_TASK | CLEAR_TASK`. This prevents Back navigation to protected Officer screens.
+
+### Files changed
+- `app/src/main/java/com/example/ck_mobile/utils/SessionManager.java`
+- `app/src/main/java/com/example/ck_mobile/ui/base/BaseSecureActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/auth/LogoutConfirmDialogFragment.java`
+- `app/src/main/java/com/example/ck_mobile/ui/auth/LoginActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerMainActivity.java` (existing binding reused; no Java change required)
+- `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerProfileActivity.java`
+- `app/src/main/res/layout/activity_officer_dashboard.xml`
+- `app/src/main/res/layout/activity_audit_log_profile.xml`
+- `app/src/main/res/values/strings.xml`
+- This progress document and `docs/PROJECT_COMPLETION_ROADMAP.md`.
+
+### Commits
+- Idempotent session logout: `472b2f39b7fa8d46d4b891e8455865d40dd3226c`
+- Base Activity Fragment Result listener: `dc8e7c19f39ca9ef29b1a51af2f325dc346448a7`
+- Dialog Fragment Result publisher: `f2cdd91b8881500cca7b496059ca83946cc91f3c`
+- Officer Profile one-step shared confirmation: `b0727aecff0eb5683734b171dafc733122cdb938`
+- Removed redundant profile bottom sheet: `d03b6e16d5eb96d9c5f8bfe3b66f9550caaf0036`
+- Dashboard logout button: `d67d54367b4ecd772507a3dc240b17531a2e284d`
+- Accurate Officer logout wording: `077b7a60f25c157735668c5d0e424e47ca3971b1`
+- Manual logout success message: `176fe33c7a43b2857efe042c0c9b8f2da777f8ed`
+- Profile logout ID cleanup: `b386c738896d4fd8df31b72fe9ebf517d371eafc`, `703c1c559b3829e83bb9da120550e113859186b4`
+- Removed unused handover strings: `190796062f22937fa5f24e0ae0c912596e5f6ed6`
+
+### Static verification
+- Officer Dashboard and Officer Profile XML tags are balanced; neither layout has duplicate IDs.
+- Dashboard logout ID exists and matches OfficerMainActivity's existing binding.
+- Profile logout ID exists and matches OfficerProfileActivity's binding; Profile Activity calls the shared confirmation dialog.
+- No old handover-overlay IDs or obsolete handover string references remain in the affected layouts/Activities/resources.
+- Fragment Result request key matches between DialogFragment and BaseSecureActivity.
+- SessionManager guard and LoginActivity manual-logout message are present.
+- No Firebase Rules, Firestore data, Auth accounts, audit records, backend, billing or production deployment was changed.
+
+**Validation boundary:** Android Gradle build, JUnit and runtime/device checks have **NOT RUN** after this change. Static source checks are not a substitute for build or device acceptance.
+
+### Owner test checklist
+1. On Officer Dashboard, tap the new logout icon; verify one confirmation dialog appears with the current account email.
+2. Tap Cancel, Close and scrim separately; verify Officer remains signed in and stays on the current screen.
+3. Confirm logout; verify LoginActivity appears with the success message.
+4. Press Android Back; verify the previous Dashboard/Profile cannot be reopened.
+5. Repeat logout from Officer Profile; verify it uses only one confirmation step.
+6. Sign in again and verify that the new session works (the logout guard is reset by `startSession()`).
+7. Also run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+
+**Current status:** **IMPLEMENTED — STATIC AUDIT PASS — BUILD / UNIT / DEVICE VALIDATION PENDING.** Do not claim runtime acceptance until the Owner supplies successful build/test and device results.
