@@ -3427,3 +3427,41 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - Confirmed the current `CashTransactionOtpActivity` validates only DEPOSIT/WITHDRAW. It may be extended to support TRANSFER only if the existing T25 paths remain unchanged and are regression-tested.
 - T26 proposed atomic write contract: update the sender and recipient demo Checking account documents in one Firestore transaction, using a source debit and destination increment, and create two immutable ledger records (`TRANSFER_OUT`, `TRANSFER_IN`) with the same `transferId`. Firestore Rules must validate both account deltas, ownership, ACTIVE/demo/Checking status, paired ledger documents, timestamp, and allowed field set.
 - No Android source or Firestore Rules were changed in this source-audit addendum. No Gradle/Emulator/device tests were run.
+
+
+---
+
+## Session 53 — T26 internal transfer implementation source added (2026-11-30)
+
+### Implemented on `feature/tv1-phase-1`
+- Added `InternalTransferActivity.java`: load the signed-in Customer's Checking source account, direct-get a recipient through `account_lookup/{accountNumber}`, display only masked recipient identity, accept amount/description, validate and open confirmation.
+- Added `TransferConfirmationActivity.java`: display source, recipient, amount, fee and description; pass a stable transfer ID to the OTP step.
+- Added `InternalTransferRepository.java`: one Firestore transaction reads only the sender's account, debits source balance/available balance, increments destination balance/available balance without reading the recipient's private account, and creates paired immutable `TRANSFER_OUT` / `TRANSFER_IN` ledger rows sharing the transfer ID.
+- Added `InternalTransferReceiptActivity.java` using the existing generic success layout.
+- Extended `CashTransactionOtpActivity.java` with a `TRANSFER` path that reuses the existing 6-digit, 60-second, maximum-3-attempt local demo OTP. The DEPOSIT/WITHDRAW branch remains separate.
+- Wired Customer Home quick-transfer and Checking Detail transfer actions; registered all three new Activities in `AndroidManifest.xml`.
+- Updated transfer form, confirmation and success XML with dynamic view IDs; hid static/mock recent-recipient cards; added an explicit demo-only warning.
+- Updated `firestore.rules` with narrow paired-transfer validation. Both account updates and both ledger creates must belong to one atomic transfer pair. Recipient account reads remain denied to the sender.
+- Added Rules Emulator tests for a valid paired transfer, rejection of an incomplete one-sided transfer, and recipient lookup privacy.
+- Updated AccountRepository documentation to distinguish the read-only general repository from the explicit T25/T26 demo-only repositories.
+
+### Important constraints / known limitations
+- This is a coursework demo flow only. OTP is generated and verified on-device and can be bypassed by a modified client; do not use for real funds or production.
+- The current `account_lookup` schema does not expose recipient account type. The UI can display a masked recipient before confirmation, while Firestore Rules enforce that the destination must actually be an ACTIVE demo Checking account. A Saving/non-demo/inactive destination is rejected at commit.
+- No Cloud Functions, SMS/Phone Auth, billing upgrade, seed apply, account reset, or live Firestore Rules deployment was performed.
+- The updated `firestore.rules` exists only in the repository branch until separately deployed by the Owner.
+
+### Validation status
+- Static source checks performed: Java delimiter balance; XML tag balance; Java view-ID references checked against the corresponding layouts; new Activities checked for Manifest registration.
+- **Not run:** Gradle assemble, JUnit, Firebase Rules Emulator, or on-device transfer scenarios. Static checks are not a substitute for compilation or runtime tests.
+- T26 status: **IMPLEMENTATION SOURCE ADDED — BUILD / RULES EMULATOR / DEVICE VALIDATION PENDING — LIVE RULES NOT DEPLOYED.**
+
+### Required local validation
+1. Pull `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+3. From `firestore-tests/`, run `npm install` (first time) then `npm test`.
+4. Install the debug build and test: valid recipient lookup; self-transfer rejection; valid Checking-to-Checking transfer; insufficient balance; Savings/non-demo/inactive recipient rejection; wrong/expired OTP; resend; verify sender debit + recipient credit + two ledger rows; verify both parties can read only their own ledger entries.
+5. Do not deploy the updated Firestore Rules until the Owner reviews the Rules Emulator results and explicitly approves deployment.
+
+### Next action
+- Owner runs local build, Rules Emulator and device validation. Fix any reported compilation, Rules or runtime failures before calling T26 complete.
