@@ -91,7 +91,8 @@ service cloud.firestore {
         && request.resource.data.effectiveFrom == request.time
         && auditId is string
         && !exists(auditPath)
-        && existsAfter(auditPath)
+        // getAfter() in the paired validator proves the audit exists in this
+        // atomic write; a separate existsAfter() would repeat the same lookup.
         && validSavingRateAuditPair(rateId, auditId);
     }
 
@@ -143,7 +144,8 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.isDemo == true
         && exists(rateDocPath)
-        && existsAfter(rateDocPath)
+        // The before/after comparison in the pair validator proves that this
+        // existing rate was changed in the same atomic write.
         && validSavingRateAuditRatePair(rateDocPath, logId);
     }
 
