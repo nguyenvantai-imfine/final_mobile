@@ -635,3 +635,16 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Scope was Firestore Rules only. This deployment did not deploy indexes, Cloud Functions, Storage Rules or Hosting.
 - This supersedes the earlier roadmap statements that no production Rules deployment had occurred.
 - T12 still awaits Android device verification that profile name/address writes persist, password-change device checks, and the Owner's explicit decision on the deferred phone-edit requirement. Do not start T13 until accepted.
+
+
+### 10.15 T12 — Owner confirms profile edit; Change Password strength feedback repair (2026-11-30)
+
+- Owner confirmed that profile information editing now succeeds on the Android device after the Firestore Rules release to `ebank-final`.
+- A new audit found the Change Password strength meter and checklist were entirely static: four bars had no IDs, the label always said “Rất mạnh”, and five checklist checks plus the 5/5 badge were pre-marked as passed. The old Java validator also omitted the digit requirement that the UI text already stated.
+- Added a shared pure Java password evaluator and connected the four meter segments, dynamic strength label, five checklist states and 5/5 badge to TextWatchers on all three password fields.
+- The agreed client-side password policy is now aligned across feedback and submit validation: minimum 8 Unicode code points, uppercase + lowercase, at least one digit, at least one non-whitespace symbol, must differ from the current password, and confirmation must match.
+- Submit remains disabled until all five visible checklist items pass and a current password is present. Password persistence still uses Firebase Auth reauthentication + `updatePassword`; no password is written to Firestore.
+- Added 10 Android JUnit unit tests. An isolated JDK smoke check of the evaluator passed 14/14 logic cases; XML/ID/resource reference audit passed.
+- Android Gradle build, JUnit task and real device Firebase Auth password-change validation have not yet run after these changes. Owner must run both Gradle commands and perform device acceptance.
+- No Firebase Rules, production data, Functions, billing or deployment changed.
+- T12 remains **IN PROGRESS** pending Change Password build/unit/device validation and Owner decision to accept phone editing as deferred or authorize a safe phone-alias migration. Do not start T13.
