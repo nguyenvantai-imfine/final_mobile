@@ -78,4 +78,6 @@ Với người dùng đã tồn tại trong Firebase Authentication, script gi�
 
 ## Bảo mật lookup đăng nhập
 
+- Giữ cố định `DEMO_EMAIL_DOMAIN=tdtbank.demo`. Firestore Rules hiện chỉ cho phép tra cứu trước đăng nhập đối với email demo thuộc domain này; seed.js sẽ từ chối domain khác khi chạy `--apply`.
+
 Ứng dụng hiện đọc `login_lookup/{phone_...}` hoặc `login_lookup/{acc_...}` trước khi xác thực Firebase Auth. Firestore Rules vì vậy chỉ cho phép `get` trực tiếp đối với document có `isDemo=true`, trạng thái ACTIVE/LOCKED và email thuộc domain demo; không cho list hoặc ghi từ client. Cách này chỉ chấp nhận được với dữ liệu giả lập. Không lưu số điện thoại, email hoặc số tài khoản thật trong collection lookup này.
