@@ -795,3 +795,28 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Static checks passed for Java delimiter balance, XML tag balance, corresponding layout IDs and Manifest registrations.
 - No Gradle build, JUnit, Rules Emulator or device test has been run. No live Rules deployment or Firebase data mutation has occurred.
 - T26 remains **validation pending**. Use the local commands in Session 53 of `TV1_PROGRESS.md`; deploy Rules only after Owner review and explicit approval.
+
+
+---
+
+## 8.2. T26/T27 Owner acceptance and T28 Officer rate management (2026-12-01)
+
+### T26 — Internal transfer
+- Owner confirms the internal transfer task is complete.
+- Owner's Firebase CLI output confirms T26 Firestore Rules were compiled and released to `ebank-final`.
+- Keep transfer and local OTP labeled demo-only; no real-money banking or production-grade 2FA is implied.
+
+### T27 — Transaction history
+- Owner confirms the transaction-history feature was tested and filtering works successfully.
+- Mark complete based on Owner confirmation; do not infer additional unreported automated or edge-case coverage.
+
+### T28 — Officer updates savings interest rates
+- Workbook definition: Officer edits saving rates, persists to Firestore and writes an audit log; dependencies T13 and T20; acceptance: Customer sees the new rate.
+- The old Officer screen already displayed active `rates` records but was read-only. T28 adds edit actions for 1, 3, 6 and 12 months, a mandatory reason, and a Firestore repository that atomically updates the rate with an immutable audit entry.
+- Firestore Rules only permit an active Officer to update an active demo SAVING rate when the matching before/after audit log is created in the same atomic transaction. Customer remains read-only.
+- Rate input guardrail: 1–3000 bps (0.01%–30.00% per year), demo-only.
+- Customer SavingDetail reloads its account and its referenced active rate when opened again, so it should display the new rate and recalculated monthly estimate for accounts with the changed rateId.
+- All demo savings accounts sharing the edited rateId will reflect the new current rate. Production banking would require rate versioning / contractual rate snapshots.
+
+**Status:** T28 source and six Rules Emulator test cases committed on `feature/tv1-phase-1`; Gradle, JUnit, Emulator and device acceptance pending. T28 Rules are source-only and have not been deployed to `ebank-final`. Deploy only after the Emulator suite passes and the Owner approves.
+See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
