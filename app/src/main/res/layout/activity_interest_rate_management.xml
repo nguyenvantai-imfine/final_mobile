@@ -713,6 +713,8 @@
                                 android:focusable="true" />
                         </LinearLayout>
                     </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- Edit Form -->
             <com.google.android.material.card.MaterialCardView
