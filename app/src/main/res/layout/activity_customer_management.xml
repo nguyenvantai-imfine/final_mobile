@@ -374,6 +374,9 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
 
+        </LinearLayout>
+    </ScrollView>
+
     <!-- Bottom Navigation -->
     <LinearLayout
         android:id="@+id/bottom_nav"
