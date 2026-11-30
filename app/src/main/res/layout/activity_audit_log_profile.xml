@@ -1371,7 +1371,7 @@
                     </LinearLayout>
 
                     <LinearLayout
-                        android:id="@+id/btn_handover"
+                        android:id="@+id/btn_officer_logout"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:background="@drawable/bg_button_handover"
@@ -1389,7 +1389,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="@string/profile_handover"
+                            android:text="@string/logout"
                             android:textColor="@color/tdt_error"
                             android:textSize="14sp"
                             android:textStyle="bold" />
