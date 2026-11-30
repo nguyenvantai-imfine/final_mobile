@@ -303,11 +303,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
                         return;
                     }
                     boolean needsPhoneLink = authPhone.isEmpty();
-                    if (needsPhoneLink) {
-                        launchOtp(phone, amount, null, true);
-                    } else {
-                        createChallengeAndLaunch(phone, amount);
-                    }
+                    createChallengeAndLaunch(phone, amount, needsPhoneLink);
                 })
                 .addOnFailureListener(error -> {
                     enableContinue();
@@ -315,7 +311,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
                 });
     }
 
-    private void createChallengeAndLaunch(String phone, long amount) {
+    private void createChallengeAndLaunch(String phone, long amount, boolean needsPhoneLink) {
         Map<String, Object> payload = new HashMap<>();
         payload.put("accountId", checkingAccount.getAccountId());
         payload.put("type", transactionType);
@@ -341,7 +337,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
                         Toast.makeText(this, "Số điện thoại OTP không khớp hồ sơ.", Toast.LENGTH_LONG).show();
                         return;
                     }
-                    launchOtp(phone, amount, challengeId, false);
+                    launchOtp(phone, amount, challengeId, needsPhoneLink);
                 })
                 .addOnFailureListener(error -> {
                     enableContinue();
