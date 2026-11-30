@@ -97,20 +97,10 @@ public class OfficerProfileActivity extends BaseSecureActivity {
     }
 
     private void bindActions() {
-        View handover = findViewById(R.id.btn_handover);
-        View overlay = findViewById(R.id.modal_handover_overlay);
-        View confirm = findViewById(R.id.btn_modal_handover_confirm);
-        View cancel = findViewById(R.id.btn_modal_handover_cancel);
-
-        if (handover != null && overlay != null) {
-            handover.setOnClickListener(v -> overlay.setVisibility(View.VISIBLE));
-        }
-        if (cancel != null && overlay != null) {
-            cancel.setOnClickListener(v -> overlay.setVisibility(View.GONE));
-        }
-        if (confirm != null && overlay != null) {
-            confirm.setOnClickListener(v -> {
-                overlay.setVisibility(View.GONE);
+        // Use one shared confirmation dialog for Officer and Customer logout.
+        View logout = findViewById(R.id.btn_handover);
+        if (logout != null) {
+            logout.setOnClickListener(v -> {
                 FirebaseUser user = auth.getCurrentUser();
                 showLogoutConfirmDialog(user != null ? user.getEmail() : null);
             });
