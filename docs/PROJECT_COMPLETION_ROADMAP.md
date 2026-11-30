@@ -784,3 +784,12 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - The current branch has the UI layouts but no Java Activity/repository implementation for internal transfer; no Manifest registration or Home/Checking Detail entry point currently completes the flow.
 - Recipient lookup documents provide only masked identity and account reference metadata. Do not expose recipient balances by loosening account read Rules.
 - T26 implementation must preserve T25 and validate a paired debit/credit + paired ledger write atomically. New Rules need Emulator tests; live deployment is a separate Owner-approved action.
+
+
+### T26 implementation update — 2026-11-30
+- The internal transfer flow is now wired in source on `feature/tv1-phase-1`: form + recipient lookup, confirmation, shared local demo OTP, atomic transfer repository, and success receipt.
+- Firestore Rules source now permits only the exact paired demo transfer: sender debit, recipient increment, and matching TRANSFER_OUT / TRANSFER_IN ledger documents. The recipient's private account read remains denied.
+- Rules Emulator tests were added for valid paired transfer, incomplete-pair rejection, and lookup privacy.
+- Static checks passed for Java delimiter balance, XML tag balance, corresponding layout IDs and Manifest registrations.
+- No Gradle build, JUnit, Rules Emulator or device test has been run. No live Rules deployment or Firebase data mutation has occurred.
+- T26 remains **validation pending**. Use the local commands in Session 53 of `TV1_PROGRESS.md`; deploy Rules only after Owner review and explicit approval.
