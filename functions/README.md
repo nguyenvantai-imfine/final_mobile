@@ -84,7 +84,9 @@ Cloud Functions deployment may require the Firebase project to be on the Blaze p
 The current Firestore Rules intentionally permit unauthenticated direct reads from `login_lookup` only for fabricated `@tdtbank.demo` records marked `isDemo: true`. This callable preserves that demo marker only for those seeded demo accounts. It does not broaden pre-auth access to real phone aliases. A production phone-login resolver requires a separately designed authenticated/abuse-protected resolution endpoint; do not loosen the Rules to expose real customer phone identifiers.
 
 
-## T25 cash transaction Functions
+## T25 cash transaction Functions — historical / no longer used
+
+> Historical backend design only. The current Android T25 flow no longer calls these functions, and they are no longer exported from `src/index.ts`. Do not deploy them as part of T25.
 
 - createCashTransactionChallenge: authenticated active Customer requests a 60-second OTP challenge for an owned ACTIVE demo Checking account and positive integer VND amount.
 - registerCashOtpFailure: records invalid OTP attempts and locks a transaction challenge after three.
@@ -95,7 +97,7 @@ The execute function checks account ownership/status, demo-only scope, available
 Android Phone Authentication must be enabled and configured with test phone numbers before device testing. First-use phone linking is followed by a separate OTP for the actual transaction. Functions are source-only and not deployed; deployment may require Blaze billing. The T25 UI intentionally does not claim real VNPay/Stripe settlement or ATM/card payout; those remain deferred to T35.
 
 
-### First-use phone linking
+### Historical first-use phone-linking design (superseded)
 
 If a signed-in Customer's Firebase Auth account has no linked phone provider, Android first creates a server challenge and then links the profile phone using Firebase Phone Auth. Incorrect link OTP entries are counted by the server challenge. After linking succeeds, Android creates a fresh cash-transaction challenge and requires a second SMS OTP before execution. This avoids treating the phone-link OTP itself as the financial transaction approval.
 
