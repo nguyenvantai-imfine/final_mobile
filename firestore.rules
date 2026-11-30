@@ -406,26 +406,72 @@ service cloud.firestore {
         && validDemoTransferPair(outTx, inTx);
     }
 
+    // Account updates validate only the local balance delta and the paired-row
+    // linkage. The full transfer contract is validated once by each ledger create
+    // rule; repeating that expensive graph validation for both account updates
+    // exceeded the Rules expression budget on a single atomic transfer.
     function validDemoTransferAccountUpdate(accountId, txId) {
-      let data = getAfter(transferTransactionPath(txId)).data;
-      let paired = getAfter(transferTransactionPath(data.pairedTxId)).data;
-      let outTx = data.type == 'TRANSFER_OUT' ? data : paired;
-      let inTx = data.type == 'TRANSFER_IN' ? data : paired;
+      let txPath = transferTransactionPath(txId);
+      let data = getAfter(txPath).data;
+      let pairedPath = transferTransactionPath(data.pairedTxId);
+      let paired = getAfter(pairedPath).data;
+      let isOut = data.type == 'TRANSFER_OUT';
+      let outTx = isOut ? data : paired;
+      let inTx = isOut ? paired : data;
 
-      return !exists(transferTransactionPath(txId))
-        && existsAfter(transferTransactionPath(txId))
+      return !exists(txPath)
+        && existsAfter(txPath)
         && data.txId == txId
-        && data.accountId == accountId
         && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
-        && validDemoTransferPair(outTx, inTx)
+        && data.accountId == accountId
+        && data.pairedTxId is string
+        && existsAfter(pairedPath)
+        && paired.txId == data.pairedTxId
+        && paired.pairedTxId == txId
+        && outTx.type == 'TRANSFER_OUT'
+        && inTx.type == 'TRANSFER_IN'
+        && outTx.transferId is string
+        && inTx.transferId == outTx.transferId
+        && outTx.amount is int
+        && outTx.amount > 0
+        && inTx.amount == outTx.amount
+        && outTx.ownerUid == request.auth.uid
+        && outTx.actorUid == request.auth.uid
+        && inTx.ownerUid == outTx.counterpartyUid
+        && inTx.counterpartyUid == request.auth.uid
+        && outTx.counterpartyAccountId == inTx.accountId
+        && inTx.counterpartyAccountId == outTx.accountId
+        && outTx.status == 'SUCCESS'
+        && inTx.status == 'SUCCESS'
+        && outTx.isDemo == true
+        && inTx.isDemo == true
+        && outTx.faceVerified == inTx.faceVerified
+        && outTx.otpVerified == !outTx.faceVerified
+        && inTx.otpVerified == !inTx.faceVerified
+        && resource.data.type == 'CHECKING'
+        && resource.data.status == 'ACTIVE'
+        && resource.data.isDemo == true
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
+        && request.resource.data.lastTransactionId == txId
         && request.resource.data.updatedAt == request.time
         && (
-          (accountId == outTx.accountId
-            && request.resource.data.lastTransactionId == outTx.txId)
-          || (accountId == outTx.counterpartyAccountId
-            && request.resource.data.lastTransactionId == inTx.txId)
+          (isOut
+            && accountId == outTx.accountId
+            && resource.data.ownerUid == request.auth.uid
+            && outTx.balanceBefore == resource.data.balance
+            && outTx.balanceAfter == resource.data.balance - outTx.amount
+            && outTx.availableBalanceBefore == resource.data.availableBalance
+            && outTx.availableBalanceAfter == resource.data.availableBalance - outTx.amount
+            && request.resource.data.balance == outTx.balanceAfter
+            && request.resource.data.availableBalance == outTx.availableBalanceAfter
+            && request.resource.data.balance >= 0
+            && request.resource.data.availableBalance >= 0)
+          || (!isOut
+            && accountId == inTx.accountId
+            && resource.data.ownerUid == inTx.ownerUid
+            && request.resource.data.balance == resource.data.balance + inTx.amount
+            && request.resource.data.availableBalance == resource.data.availableBalance + inTx.amount)
         );
     }
 
