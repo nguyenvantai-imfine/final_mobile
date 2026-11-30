@@ -3576,3 +3576,14 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - Not yet validated after this correction: Gradle assemble/JUnit, full Firestore Rules Emulator suite, and device transaction tests. Earlier Gradle success predates this correction.
 - Rules deployment unconfirmed: no Firebase CLI completion output was supplied. Do not deploy until Emulator tests pass and Owner approves.
 - Demo security limitation remains: a client-provided face flag is not trusted biometric proof and is unsuitable for real money/production.
+
+---
+
+## Session 58 — T30 exact-threshold cash transaction Rules mismatch (2026-12-01)
+
+- Investigated Owner report: face verification at 10,000,000 VND completed but transaction remained on processing without a clear result.
+- Found Rules inconsistency: cash transaction creation required otpVerified == !faceVerified, but the matching account balance update helper still hard-coded tx.otpVerified == true. This rejects the face-only account update and causes the atomic transaction to fail.
+- Corrected validCashAccountUpdateAgainstTransaction() to require tx.otpVerified == !tx.faceVerified, matching the T30 ledger-create rule.
+- Improved face-authorized error callbacks in CashTransactionOtpActivity: show persistent "Giao dịch thất bại" state plus Toast; keep OTP controls disabled. Low-value OTP retry behavior remains.
+- Commits: Rules correction and Activity error-state correction are on feature/tv1-phase-1.
+- Not yet tested after this fix. Run Gradle assemble/JUnit and full Firestore Rules Emulator suite before deployment. No Firebase deployment performed.
