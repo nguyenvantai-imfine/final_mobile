@@ -709,3 +709,15 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Owner must pull the branch, run node --check seed.js and node seed.js from firebase-seed/ (dry-run), and share the output before any live seed. Do not run node seed.js --apply until separately authorized. Do not begin T15 until T14 is validated and accepted.
 - Keep all integration on feature/tv1-phase-1; do not merge to main.
 
+
+
+### 10.20 Officer logout flow optimization (2026-11-30)
+
+- Fixed the missing Dashboard logout control: OfficerMainActivity already bound btn_officer_logout_switch, but activity_officer_dashboard.xml previously had no matching view. Added the logout icon button using the existing binding.
+- Simplified Officer Profile logout from two confirmation layers (handover sheet + shared logout dialog) to one shared confirmation. Removed the now-unused handover overlay and misleading “handover” copy. Corrected the disclaimer that claimed logout events were written to a distributed ledger; no such write was present in the inspected path.
+- LogoutConfirmDialogFragment now publishes a Fragment Result after explicit confirmation. BaseSecureActivity listens during onCreate, so restored dialogs retain a working confirmation action after Activity recreation. Cancel/close/scrim continue to dismiss without signing out.
+- Added a manual logout reason and success banner on LoginActivity. SessionManager now ignores duplicate logout redirects within the same process and resets the guard when a new authenticated session starts.
+- The centralized security sequence remains: cancel timeout, clear local session state, stop SessionWatchService, FirebaseAuth.signOut(), then open LoginActivity with NEW_TASK + CLEAR_TASK. No protected Officer Activity should remain in the back stack.
+- Session 49 in docs/TV1_PROGRESS.md records file paths, commit SHAs, static checks and the Owner device acceptance checklist.
+- **Status: IMPLEMENTED — STATIC AUDIT PASS — GRADLE / JUNIT / DEVICE VALIDATION PENDING.** No Firebase Rules, Firestore data, Auth accounts, audit records, backend, billing or deployment changed.
+- Owner must test logout from both Dashboard and Profile, cancel behavior, success message, Back-stack clearing and re-login; then run assembleDebug and testDebugUnitTest. Do not claim complete until these pass.
