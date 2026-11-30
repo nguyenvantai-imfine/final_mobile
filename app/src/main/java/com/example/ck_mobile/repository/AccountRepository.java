@@ -19,9 +19,10 @@ import java.util.Map;
 /**
  * Read-only repository for the approved root-level Firestore schema.
  *
- * Financial mutations are intentionally not implemented in the Android client:
- * firestore.rules denies client writes to accounts and transactions. Those actions
- * must be delegated to a trusted backend when its API contract is available.
+ * General account/ledger mutations are not exposed by this read repository.
+ * Explicit T25/T26 coursework-only demo flows use separate repositories and narrowly
+ * paired Firestore Rules; their local OTP is not trusted production authentication.
+ * All real-money financial operations still require a trusted backend.
  */
 public class AccountRepository {
 
