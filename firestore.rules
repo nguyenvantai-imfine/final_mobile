@@ -69,7 +69,8 @@ service cloud.firestore {
       let tx = getAfter(cashTransactionPath(txId)).data;
       let amount = tx.amount;
       let delta = tx.type == 'DEPOSIT' ? amount : -amount;
-      return existsAfter(cashTransactionPath(txId))
+      return !exists(cashTransactionPath(txId))
+        && existsAfter(cashTransactionPath(txId))
         && tx.txId == txId
         && tx.ownerUid == request.auth.uid
         && tx.accountId == accountId
@@ -85,6 +86,8 @@ service cloud.firestore {
         && tx.availableBalanceAfter == request.resource.data.availableBalance
         && request.resource.data.balance == resource.data.balance + delta
         && request.resource.data.availableBalance == resource.data.availableBalance + delta
+        && request.resource.data.balance >= 0
+        && request.resource.data.availableBalance >= 0
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
@@ -137,6 +140,8 @@ service cloud.firestore {
         && after.availableBalance == request.resource.data.availableBalanceAfter
         && after.balance == before.balance + delta
         && after.availableBalance == before.availableBalance + delta
+        && after.balance >= 0
+        && after.availableBalance >= 0
         && request.resource.data.accountNumber == before.number
         && request.resource.data.credit == (request.resource.data.type == 'DEPOSIT')
         && request.resource.data.fee == 0
@@ -180,7 +185,7 @@ service cloud.firestore {
     }
 
     // Root-level account documents follow the approved ERD.
-    // Balance/account mutations are server-only; Android clients are read-only here.
+    // Only a Customer's own ACTIVE demo Checking balance may change, paired atomically with a ledger row.
     match /accounts/{accountId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
