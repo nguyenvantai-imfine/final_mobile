@@ -168,3 +168,28 @@ The Owner subsequently reported these Android commands on branch `feature/tv1-ph
 The Gradle output included deprecation notes and an incubating Problems report, but both requested tasks completed successfully.
 
 **Still pending:** Rules Emulator test run and physical-device camera/transaction acceptance. The Owner's subsequent transcript executes `cd ..` from the repository root before the Firebase deploy command; no Firebase CLI deploy completion output was supplied. Treat T28/T30 Rules as not confirmed deployed until a successful deploy log is provided.
+
+## 9. T30 flow correction — face verification completes high-value demo transaction (2026-12-01)
+
+The Owner requested that a high-value transaction complete immediately after a successful face challenge, without entering the local demo OTP.
+
+### Updated flow
+- Below configured threshold: existing local demo OTP flow remains unchanged.
+- At/above configured threshold: Customer completes T29 face challenge and capture; on RESULT_OK, CashTransactionOtpActivity immediately calls executeDemoTransaction(). It does not generate or request OTP.
+- The repository still performs the same atomic Firestore transaction and navigates to the normal success receipt only after Firestore confirms success.
+- If face challenge is canceled/fails, no repository call is made.
+- For high-value demo ledger entries, otpVerified is recorded as false and faceVerified as true. For low-value OTP flows, otpVerified is true and faceVerified is false.
+- Rules require otpVerified to be the logical inverse of faceVerified, in addition to validating the face flag against config/limits.highValueThreshold. Both rows of an internal transfer must carry the same pair of flags.
+- Added two negative Rules tests to reject high-value cash/transfer ledger entries that incorrectly claim OTP was used after face-only authorization.
+
+### Files changed in this correction
+- app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
+- app/src/main/java/com/example/ck_mobile/repository/CashTransactionRepository.java
+- app/src/main/java/com/example/ck_mobile/repository/InternalTransferRepository.java
+- firestore.rules
+- firestore-tests/firestore.rules.test.js
+
+### Validation still required
+Run Gradle assemble + unit tests and the full Rules Emulator suite again after pulling the correction. The earlier successful Gradle output predates this correction. Do not deploy the changed Rules until Emulator tests pass and the Owner approves. The Firestore Rules deployment transcript supplied earlier did not include a completion result; current deployment state is unconfirmed.
+
+**Important:** This is still a demo-only client-side face challenge, not trusted biometric authentication. A modified client can forge the flag. Never use for real funds or production banking.
