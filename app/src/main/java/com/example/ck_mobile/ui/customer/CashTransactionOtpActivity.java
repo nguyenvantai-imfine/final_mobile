@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.google.firebase.FirebaseException;
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.auth.PhoneAuthCredential;
@@ -156,7 +157,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                     }
 
                     @Override
-                    public void onVerificationFailed(Exception error) {
+                    public void onVerificationFailed(FirebaseException error) {
                         processingCredential = false;
                         if (timerText != null) timerText.setText("Không gửi được OTP. Vui lòng thử lại.");
                         Toast.makeText(CashTransactionOtpActivity.this,
