@@ -3631,3 +3631,23 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 ### Next validation
 - Owner pulls `feature/tv1-phase-1`, runs `cd firestore-tests && npm test`, and shares the complete result.
 - If any test fails, fix the specific rule/test contract from the failure output; do not deploy until the complete Emulator suite passes and Owner explicitly approves.
+
+
+---
+
+## Session 60 — Follow-up fixes from full Firestore Rules Emulator run (2026-12-01)
+
+### Owner test result
+- Full suite started successfully on the isolated test Emulator (port 8081): 37 tests, 34 passed, 3 failed.
+- Remaining failures: T26 normal paired transfer, T28 Officer saving-rate update + audit pair, and T30 high-value paired transfer.
+- T26/T30 failures still report the 1,000-expression evaluation limit on transaction create; the prior account-update simplification alone was insufficient.
+- T28 reports an evaluation error in both the rate update and audit create functions, without the expression-limit message.
+
+### Source fixes committed
+- `firestore.rules` commit `4442a276ab733b567600064570c35a0e55f5dcb6`:
+  - Split transfer-create validation by ledger direction. The newly created `TRANSFER_OUT` row performs the complete pair/account/threshold validation once. The `TRANSFER_IN` row performs a smaller reciprocal-link check and requires the OUT counterpart to be newly created in the same atomic batch. This avoids repeating the large pair validator for both ledger writes.
+  - Removed eager top-level `getAfter(...).data`, `get(...).data` bindings from the T28 rate/audit functions. Those lookups now occur after the existence checks in the short-circuit condition chain, preventing evaluation against a missing document before the guard is reached.
+
+### Validation
+- These changes are source updates only. The full suite has **not yet been rerun** after commit `4442a27`.
+- No live Firebase deployment or live database mutation was performed.
