@@ -746,3 +746,15 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - The maximum OTP attempts are read from config/limits (seed value 3); deposit/withdraw method labels explicitly identify the demo ledger, and VNPay/Stripe/ATM external settlement remains disabled.
 - Static UI ID/entry-point/Manifest checks passed. Isolated validation helper compilation and six Node tests passed 6/6. The full Functions build/test suite, Android Gradle build, Firebase Emulator and device flow are not yet verified.
 - Follow-up commits are listed in Session 50 of docs/TV1_PROGRESS.md; the newest source fix is 34c39ec0e714f2075822a699eb8f7cdb276dd74.
+
+
+### 10.23 T25 simplified in-app demo OTP revision (2026-11-30)
+
+- Owner-approved simplified UX: no phone number, SMS, Firebase Phone Auth or T25 Callable Functions. A six-digit demo OTP is generated in Android and displayed in an in-app notification panel.
+- OTP is valid for 60 seconds, permits three incorrect attempts, and can be regenerated with the resend action. It is a local coursework demonstration only, not a trusted production OTP.
+- Added CashTransactionRepository to atomically update the customer's own ACTIVE demo Checking account (`balance` + `availableBalance`, preserving `holdAmount`) and create the matching ledger record. Withdrawal is checked against the current available balance inside the Firestore transaction.
+- Firestore Rules source now pairs the account update and ledger creation using `lastTransactionId` + `getAfter()`; writes are limited to active Customers and their own ACTIVE demo Checking account. Rules have NOT been deployed.
+- The three T25 Callable exports were removed from `functions/src/index.ts`; T12 `updateCustomerProfile` remains exported. Historical T25 function source files remain but are not used by the Android flow.
+- No live data, Auth provider, billing or Firebase deployment was changed. Android build, JUnit, Rules Emulator and device testing are pending.
+- Security boundary: in-app OTP is client-generated and can be bypassed by a modified client. This is demo-only and not suitable for real funds.
+- This section supersedes the SMS/phone-link approach described in sections 10.21–10.22.
