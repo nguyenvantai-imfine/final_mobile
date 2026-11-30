@@ -430,12 +430,21 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         public void onError(String message) {
                             if (isFinishing() || isDestroyed()) return;
                             processing = false;
-                            if (confirmButton != null) {
-                                confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
+                            if (faceVerified) {
+                                if (notificationText != null) {
+                                    notificationText.setText("Giao dịch thất bại: " + message);
+                                }
+                                if (timerText != null) timerText.setText("Không thể hoàn tất giao dịch");
+                                if (confirmButton != null) confirmButton.setEnabled(false);
+                                if (resendButton != null) resendButton.setEnabled(false);
+                            } else {
+                                if (confirmButton != null) {
+                                    confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
+                                }
+                                if (resendButton != null) resendButton.setEnabled(true);
                             }
-                            if (resendButton != null) resendButton.setEnabled(true);
                             Toast.makeText(CashTransactionOtpActivity.this,
-                                    message, Toast.LENGTH_LONG).show();
+                                    "Giao dịch thất bại: " + message, Toast.LENGTH_LONG).show();
                         }
                     });
             return;
@@ -468,12 +477,21 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                     public void onError(String message) {
                         if (isFinishing() || isDestroyed()) return;
                         processing = false;
-                        if (confirmButton != null) {
-                            confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
-                        }
-                        if (resendButton != null) resendButton.setEnabled(true);
-                        Toast.makeText(CashTransactionOtpActivity.this,
-                                message, Toast.LENGTH_LONG).show();
+                            if (faceVerified) {
+                                if (notificationText != null) {
+                                    notificationText.setText("Giao dịch thất bại: " + message);
+                                }
+                                if (timerText != null) timerText.setText("Không thể hoàn tất giao dịch");
+                                if (confirmButton != null) confirmButton.setEnabled(false);
+                                if (resendButton != null) resendButton.setEnabled(false);
+                            } else {
+                                if (confirmButton != null) {
+                                    confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
+                                }
+                                if (resendButton != null) resendButton.setEnabled(true);
+                            }
+                            Toast.makeText(CashTransactionOtpActivity.this,
+                                    "Giao dịch thất bại: " + message, Toast.LENGTH_LONG).show();
                     }
                 });
     }
