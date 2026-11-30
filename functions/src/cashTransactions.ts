@@ -102,6 +102,8 @@ export const createCashTransactionChallenge = onCall({ region: REGION }, async (
   }
 
   const now = Date.now();
+  const maxAttempts = Math.max(1, Math.min(5,
+    Math.floor(asFiniteNumber(limits.maxOtpAttempts, OTP_MAX_ATTEMPTS))));
   const challengeRef = db.collection("otp").doc();
   await challengeRef.create({
     challengeId: challengeRef.id,
@@ -113,7 +115,7 @@ export const createCashTransactionChallenge = onCall({ region: REGION }, async (
     phoneNumber,
     status: "PENDING",
     invalidAttempts: 0,
-    maxAttempts: OTP_MAX_ATTEMPTS,
+    maxAttempts,
     createdAt: Timestamp.fromMillis(now),
     expiresAt: Timestamp.fromMillis(now + OTP_VALIDITY_MS),
     createdAtMs: now,
@@ -128,7 +130,7 @@ export const createCashTransactionChallenge = onCall({ region: REGION }, async (
     phoneNumber,
     expiresAtMs: now + OTP_VALIDITY_MS,
     validitySeconds: 60,
-    maxAttempts: OTP_MAX_ATTEMPTS
+    maxAttempts
   };
 });
 
@@ -245,7 +247,8 @@ export const executeCashTransaction = onCall({ region: REGION }, async (request)
       transaction.update(challengeRef, { status: "EXPIRED" });
       throw new HttpsError("deadline-exceeded", "OTP đã hết hạn. Vui lòng tạo yêu cầu mới.");
     }
-    if (asFiniteNumber(challenge.invalidAttempts, 0) >= OTP_MAX_ATTEMPTS) {
+    if (asFiniteNumber(challenge.invalidAttempts, 0) >=
+        asFiniteNumber(challenge.maxAttempts, OTP_MAX_ATTEMPTS)) {
       throw new HttpsError("permission-denied", "OTP đã bị khóa do nhập sai quá số lần cho phép.");
     }
 
