@@ -648,3 +648,14 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Android Gradle build, JUnit task and real device Firebase Auth password-change validation have not yet run after these changes. Owner must run both Gradle commands and perform device acceptance.
 - No Firebase Rules, production data, Functions, billing or deployment changed.
 - T12 remains **IN PROGRESS** pending Change Password build/unit/device validation and Owner decision to accept phone editing as deferred or authorize a safe phone-alias migration. Do not start T13.
+
+
+### 10.16 T12 — Password visibility toggles and mandatory re-login after password change (2026-11-30)
+
+- Wired the current/new/confirmation eye icons to independent listeners; each toggles its own EditText between masked and visible transformation methods, restores cursor selection, updates the eye icon and accessibility content description.
+- On Firebase Auth password update success, the app now invokes the existing centralized `SessionManager.logoutAndRedirectToLogin(REASON_PASSWORD_CHANGED)`. This clears local session state, cancels the timer, stops the session service, signs out Firebase Auth and launches LoginActivity with task-clearing flags.
+- LoginActivity displays “Mật khẩu đã được thay đổi. Vui lòng đăng nhập bằng mật khẩu mới.”
+- Failed reauthentication or password update does not sign the user out and continues to show the failure on the form.
+- Source re-fetch/static audit confirms all three toggle views are clickable/focusable, all Activity XML ID references resolve, and the password-change success path uses the centralized sign-out flow.
+- Gradle build/unit tests and device testing have not yet run after these changes. Owner must verify independent field toggles, task-stack clearing, new-password login, old-password rejection and wrong-current-password behavior.
+- T12 remains **IN PROGRESS** pending Gradle/device acceptance and final decision on the deferred phone-edit scope. Do not start T13.
