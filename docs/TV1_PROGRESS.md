@@ -3562,3 +3562,17 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - **Still pending:** Firestore Rules Emulator suite (`cd firestore-tests && npm test`) and physical-device T29/T30 acceptance.
 - Owner transcript then shows `cd ..` before the Rules deploy command. Since the working directory had been the repository root, this moves one directory above `final_mobile`. No Firebase CLI deployment result is present in the transcript; T28/T30 Rules must still be treated as not confirmed deployed.
 - Next: return to the repo root, run the Emulator suite, review its result, then deploy only Firestore Rules from the root if tests pass and the Owner approves.
+
+---
+
+## Session 57 — T30 face-only completion flow correction (2026-12-01)
+
+- Owner requested: after successful face verification, complete the high-value transaction immediately; do not show/request OTP.
+- Updated CashTransactionOtpActivity.onFaceAuthorizationResult(): after valid face RESULT_OK, disable OTP controls, show processing state and call executeDemoTransaction() immediately.
+- Low-value transactions retain the existing local demo OTP flow.
+- Updated both cash and internal-transfer repositories: otpVerified = !faceVerified; high-value face-only ledger records now store otpVerified=false, faceVerified=true; low-value OTP records store the inverse.
+- Updated Firestore Rules: cash and paired transfer ledger validation require otpVerified == !faceVerified, while faceVerificationMatchesThreshold() still enforces face flag against configured threshold.
+- Added two negative Rules Emulator tests rejecting high-value cash/transfer records that incorrectly claim OTP was used after face-only authorization.
+- Not yet validated after this correction: Gradle assemble/JUnit, full Firestore Rules Emulator suite, and device transaction tests. Earlier Gradle success predates this correction.
+- Rules deployment unconfirmed: no Firebase CLI completion output was supplied. Do not deploy until Emulator tests pass and Owner approves.
+- Demo security limitation remains: a client-provided face flag is not trusted biometric proof and is unsuitable for real money/production.
