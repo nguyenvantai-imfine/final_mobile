@@ -3651,3 +3651,30 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 ### Validation
 - These changes are source updates only. The full suite has **not yet been rerun** after commit `4442a27`.
 - No live Firebase deployment or live database mutation was performed.
+
+
+---
+
+## Session 61 — Firestore Rules evaluation-cost follow-up (2026-12-01)
+
+### Owner direction
+- Customer permissions may be made more practical for upcoming features, but must remain scoped to the authenticated customer's own data and must not permit arbitrary mutation of account balances, ownership, roles, transaction history, OTP verifier state, KYC decisions or audit history.
+- Owner's target is to deploy the Firestore Rules to the live Firebase project after validation. Do not deploy a Rules version with failing Emulator tests.
+- No live Firestore data mutation is authorized by this direction.
+
+### Changes committed to `feature/tv1-phase-1`
+- `firestore.rules` commit `9ed66f3926a0275ef0062d34885be2e726b86579`:
+  - Reduced repeated and reciprocal transfer comparisons in the full `TRANSFER_OUT` validator.
+  - Retained paired IDs, sender/recipient ownership, CUSTOMER actor, amount equality, debit/credit direction, zero fee, idempotency, SUCCESS/demo-only state, OTP/face parity and configured face threshold.
+  - Retained active recipient validation, Checking/demo account ownership, exact before/after balance movement, nonnegative balances, last transaction references and update timestamps.
+- `firestore.rules` commit `a0d7f1a1b41594205f2bcbd97e702b97c76be16c`:
+  - Removed duplicate `existsAfter()` lookups in the T28 atomic rate/audit pairing. The paired `getAfter()` and before/after rate comparison remain responsible for proving the paired write.
+
+### Customer permission boundary
+- No blanket Customer write/delete access was added. Current customer profile edits remain limited to the customer's own validated `fullName` and `address`; own chat messages remain append-only.
+- Do not add generic CRUD across all collections. Extend permissions only after mapping a concrete customer feature to its exact collection, fields and lifecycle. Financial ledger and audit records remain immutable.
+
+### Validation and deployment
+- These are source changes only. The full Rules Emulator suite has **not yet been rerun** after commits `9ed66f3` and `a0d7f1a`.
+- No live Firestore Rules deployment, Storage/Functions deployment, seed `--apply`, or live data mutation was performed.
+- Next: Owner pulls the feature branch and reruns `cd firestore-tests && npm test`. Fix any remaining failures before deploying only `firestore:rules` to the verified Firebase project.
