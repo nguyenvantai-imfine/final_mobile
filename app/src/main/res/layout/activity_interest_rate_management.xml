@@ -377,7 +377,16 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_edit"
                                 android:textColor="@color/tdt_primary"
-                                android:textSize="11sp" />
+                                android:textSize="11sp" /
+                                    android:id="@+id/btn_rate_edit_1"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:id="@+id/btn_rate_edit_3"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:id="@+id/btn_rate_edit_6"
+                                    android:clickable="true"
+                                    android:focusable="true">
                         </LinearLayout>
                     </LinearLayout>
 
@@ -712,7 +721,10 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_editing"
                                 android:textColor="@color/tdt_on_primary"
-                                android:textSize="11sp" />
+                                android:textSize="11sp" /
+                                    android:id="@+id/btn_rate_edit_12"
+                                    android:clickable="true"
+                                    android:focusable="true">
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
