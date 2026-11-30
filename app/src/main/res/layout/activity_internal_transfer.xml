@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/tdt_neutral_surface"
-    tools:context=".InternalTransferActivity">
+    tools:context=".ui.customer.InternalTransferActivity">
 
     <ScrollView
         android:layout_width="match_parent"
@@ -93,6 +93,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/text_source_account_number"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -101,6 +102,7 @@
                             android:textSize="12sp" />
 
                         <TextView
+                            android:id="@+id/text_source_account_balance"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
@@ -126,8 +128,9 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Recent Recipients -->
+            <!-- Recent Recipients (mock contacts are hidden until a real beneficiary source is available) -->
             <LinearLayout
+                android:id="@+id/section_recent_recipients"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
@@ -380,12 +383,18 @@
                             android:src="@drawable/ic_badge"
                             android:tint="@color/tdt_text_secondary" />
 
-                        <TextView
+                        <EditText
+                            android:id="@+id/input_recipient_account"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="@string/recipient_account_number"
+                            android:background="@android:color/transparent"
+                            android:hint="@string/t26_recipient_account_hint"
+                            android:inputType="number"
+                            android:maxLength="20"
+                            android:singleLine="true"
                             android:textColor="@color/tdt_text_primary"
+                            android:textColorHint="@color/tdt_text_secondary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
@@ -398,6 +407,7 @@
                             android:tint="@color/tdt_text_secondary" />
 
                         <FrameLayout
+                            android:id="@+id/btn_lookup_recipient"
                             android:layout_width="36dp"
                             android:layout_height="36dp"
                             android:layout_marginStart="4dp"
@@ -412,8 +422,10 @@
                         </FrameLayout>
                     </LinearLayout>
 
-                    <!-- Verification Success Card -->
+                    <!-- Verified recipient card; hidden until account_lookup succeeds -->
                     <LinearLayout
+                        android:id="@+id/recipient_verified_card"
+                        android:visibility="gone"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
@@ -466,6 +478,7 @@
                             </LinearLayout>
 
                             <TextView
+                                android:id="@+id/text_recipient_name"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -488,6 +501,7 @@
                                     android:background="@drawable/bg_dot_primary" />
 
                                 <TextView
+                                    android:id="@+id/text_recipient_bank"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/recipient_bank_info"
@@ -685,7 +699,7 @@
                         android:hint="@string/transfer_description_hint"
                         android:inputType="textMultiLine"
                         android:minLines="2"
-                        android:text="@string/transfer_description_default"
+                        android:text=""
                         android:textColor="@color/tdt_text_primary"
                         android:textColorHint="@color/tdt_text_secondary"
                         android:textSize="14sp" />
