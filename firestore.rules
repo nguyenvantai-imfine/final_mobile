@@ -180,6 +180,10 @@ service cloud.firestore {
         && exists(recipientPath)
         && outTx.type == 'TRANSFER_OUT'
         && inTx.type == 'TRANSFER_IN'
+        && inTx.transferId == outTx.transferId
+        && inTx.amount is int
+        && inTx.counterpartyUid == request.auth.uid
+        && inTx.counterpartyAccountId == outTx.accountId
         && outTx.transferId is string
         && outTx.transferId.size() >= 16
         && outTx.transferId.size() <= 80
