@@ -1,8 +1,13 @@
 package com.example.ck_mobile.ui.customer;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -10,6 +15,7 @@ import androidx.annotation.Nullable;
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.example.ck_mobile.utils.PasswordStrengthEvaluator;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
@@ -20,6 +26,29 @@ public class ChangePasswordActivity extends BaseSecureActivity {
     private EditText etNew;
     private EditText etConfirm;
     private MaterialButton btnSubmit;
+    private TextView tvPasswordStrength;
+    private TextView tvValidationCount;
+    private View[] strengthSegments;
+    private View[] ruleCircles;
+    private ImageView[] ruleIcons;
+    private boolean isSubmitting;
+
+    private final TextWatcher feedbackWatcher = new TextWatcher() {
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            // No-op.
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+            updatePasswordFeedback();
+        }
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            // No-op.
+        }
+    };
 
     @Override
     protected String getRequiredRole() {
@@ -36,9 +65,131 @@ public class ChangePasswordActivity extends BaseSecureActivity {
         etConfirm = findViewById(R.id.et_confirm_password);
         btnSubmit = findViewById(R.id.btn_submit);
 
+        tvPasswordStrength = findViewById(R.id.tv_password_strength);
+        tvValidationCount = findViewById(R.id.tv_validation_count);
+
+        strengthSegments = new View[] {
+                findViewById(R.id.strength_segment_1),
+                findViewById(R.id.strength_segment_2),
+                findViewById(R.id.strength_segment_3),
+                findViewById(R.id.strength_segment_4)
+        };
+        ruleCircles = new View[] {
+                findViewById(R.id.rule_circle_min_length),
+                findViewById(R.id.rule_circle_upper_lower),
+                findViewById(R.id.rule_circle_number_special),
+                findViewById(R.id.rule_circle_different),
+                findViewById(R.id.rule_circle_match)
+        };
+        ruleIcons = new ImageView[] {
+                findViewById(R.id.iv_rule_min_length),
+                findViewById(R.id.iv_rule_upper_lower),
+                findViewById(R.id.iv_rule_number_special),
+                findViewById(R.id.iv_rule_different),
+                findViewById(R.id.iv_rule_match)
+        };
+
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> finish());
         btnSubmit.setOnClickListener(v -> changePassword());
+
+        etCurrent.addTextChangedListener(feedbackWatcher);
+        etNew.addTextChangedListener(feedbackWatcher);
+        etConfirm.addTextChangedListener(feedbackWatcher);
+        updatePasswordFeedback();
+    }
+
+    private void updatePasswordFeedback() {
+        if (tvPasswordStrength == null || tvValidationCount == null) return;
+
+        String currentPassword = value(etCurrent);
+        String newPassword = value(etNew);
+        String confirmation = value(etConfirm);
+        PasswordStrengthEvaluator.Evaluation evaluation =
+                PasswordStrengthEvaluator.evaluate(newPassword);
+
+        boolean minimumLength = evaluation.hasMinimumLength();
+        boolean mixedCase = evaluation.hasUppercase() && evaluation.hasLowercase();
+        boolean numberAndSpecial = evaluation.hasDigit() && evaluation.hasSpecialCharacter();
+        boolean differentFromCurrent = !currentPassword.isEmpty()
+                && !newPassword.isEmpty()
+                && !newPassword.equals(currentPassword);
+        boolean confirmationMatches = !confirmation.isEmpty()
+                && newPassword.equals(confirmation);
+
+        boolean[] ruleResults = {
+                minimumLength,
+                mixedCase,
+                numberAndSpecial,
+                differentFromCurrent,
+                confirmationMatches
+        };
+
+        int passedRules = 0;
+        for (int i = 0; i < ruleResults.length; i++) {
+            if (ruleResults[i]) passedRules++;
+            updateRuleIndicator(i, ruleResults[i]);
+        }
+
+        tvValidationCount.setText(getString(R.string.validation_count_format, passedRules));
+        int badgeColor = getColor(passedRules == ruleResults.length
+                ? R.color.tdt_success_bg : R.color.tdt_neutral_bg);
+        tvValidationCount.setBackgroundTintList(ColorStateList.valueOf(badgeColor));
+        tvValidationCount.setTextColor(getColor(passedRules == ruleResults.length
+                ? R.color.tdt_success : R.color.tdt_text_secondary));
+
+        updateStrengthMeter(newPassword, evaluation.getScore());
+        btnSubmit.setEnabled(!isSubmitting
+                && !currentPassword.isEmpty()
+                && passedRules == ruleResults.length);
+    }
+
+    private void updateRuleIndicator(int index, boolean passed) {
+        ImageView icon = ruleIcons[index];
+        View circle = ruleCircles[index];
+
+        icon.setImageResource(passed
+                ? R.drawable.ic_check_circle
+                : R.drawable.ic_radio_button_unchecked);
+        icon.setColorFilter(getColor(passed
+                ? R.color.tdt_success : R.color.tdt_text_secondary));
+
+        circle.setBackgroundTintList(ColorStateList.valueOf(getColor(passed
+                ? R.color.tdt_success_bg : R.color.tdt_neutral_bg)));
+    }
+
+    private void updateStrengthMeter(String password, int score) {
+        boolean empty = password.isEmpty();
+        int strengthColor;
+        int labelResource;
+
+        if (empty) {
+            labelResource = R.string.password_strength_empty;
+            strengthColor = R.color.tdt_text_secondary;
+        } else if (score <= 1) {
+            labelResource = R.string.password_strength_weak;
+            strengthColor = R.color.tdt_error_alert;
+        } else if (score == 2) {
+            labelResource = R.string.password_strength_medium;
+            strengthColor = R.color.tdt_warning;
+        } else if (score == 3) {
+            labelResource = R.string.password_strength_strong;
+            strengthColor = R.color.tdt_brand_primary;
+        } else {
+            labelResource = R.string.strength_very_strong;
+            strengthColor = R.color.tdt_success;
+        }
+
+        tvPasswordStrength.setText(labelResource);
+        tvPasswordStrength.setTextColor(getColor(strengthColor));
+
+        int activeColor = getColor(strengthColor);
+        int inactiveColor = getColor(R.color.tdt_neutral_border);
+        for (int i = 0; i < strengthSegments.length; i++) {
+            boolean active = !empty && i < score;
+            strengthSegments[i].setBackgroundTintList(
+                    ColorStateList.valueOf(active ? activeColor : inactiveColor));
+        }
     }
 
     private void changePassword() {
@@ -52,7 +203,7 @@ public class ChangePasswordActivity extends BaseSecureActivity {
             return;
         }
         if (!isStrongPassword(newPassword)) {
-            etNew.setError("Mật khẩu mới cần tối thiểu 8 ký tự, có chữ hoa, chữ thường và ký tự đặc biệt.");
+            etNew.setError(getString(R.string.change_password_strength_error));
             etNew.requestFocus();
             return;
         }
@@ -100,10 +251,7 @@ public class ChangePasswordActivity extends BaseSecureActivity {
     }
 
     private boolean isStrongPassword(String password) {
-        return password.length() >= 8
-                && password.matches(".*[A-Z].*")
-                && password.matches(".*[a-z].*")
-                && password.matches(".*[^A-Za-z0-9].*");
+        return PasswordStrengthEvaluator.evaluate(password).isStrong();
     }
 
     private String value(EditText input) {
@@ -111,7 +259,24 @@ public class ChangePasswordActivity extends BaseSecureActivity {
     }
 
     private void setSubmitting(boolean submitting) {
-        btnSubmit.setEnabled(!submitting);
-        btnSubmit.setText(submitting ? "Đang xác thực..." : getString(R.string.change_password_submit_button));
+        isSubmitting = submitting;
+        btnSubmit.setEnabled(!submitting && isFormValid());
+        btnSubmit.setText(submitting
+                ? "Đang xác thực..."
+                : getString(R.string.change_password_submit_button));
+    }
+
+    private boolean isFormValid() {
+        String newPassword = value(etNew);
+        String currentPassword = value(etCurrent);
+        String confirmation = value(etConfirm);
+        PasswordStrengthEvaluator.Evaluation evaluation =
+                PasswordStrengthEvaluator.evaluate(newPassword);
+
+        return evaluation.isStrong()
+                && !currentPassword.isEmpty()
+                && !newPassword.equals(currentPassword)
+                && !confirmation.isEmpty()
+                && newPassword.equals(confirmation);
     }
 }
