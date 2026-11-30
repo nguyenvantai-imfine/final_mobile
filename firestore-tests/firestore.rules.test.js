@@ -878,6 +878,11 @@ describe("T30 high-value transaction face-check gate", () => {
     await assertFails(cashDepositBatch(db, true, "t30-cash-face-unneeded", 100000).commit());
   });
 
+  it("keeps the low-value cash path available without a face check", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(cashDepositBatch(db, false, "t30-cash-low-value-no-face", 100000).commit());
+  });
+
   it("denies a high-value internal transfer without the face-check result on both ledger rows", async () => {
     await seedLargeTransferBalances();
     const db = customerDb("alice");
