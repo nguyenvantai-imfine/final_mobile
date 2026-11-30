@@ -1,6 +1,7 @@
 package com.example.ck_mobile.ui.customer;
 
 import android.content.ClipData;
+import android.content.Intent;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
@@ -187,11 +188,25 @@ public class CheckingDetailActivity extends BaseSecureActivity {
                 R.id.btn_more_checking,
                 R.id.btn_action_transfer,
                 R.id.btn_action_scan_qr,
-                R.id.btn_action_deposit,
                 R.id.btn_action_manage_card,
                 R.id.btn_advanced_filter,
                 R.id.btn_export_statement
         };
+
+        View depositAction = findViewById(R.id.btn_action_deposit);
+        if (depositAction != null) {
+            depositAction.setOnClickListener(v -> {
+                if (currentAccount == null) {
+                    Toast.makeText(this, "Tài khoản chưa sẵn sàng.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                Intent intent = new Intent(this, CashTransactionActivity.class);
+                intent.putExtra(CashTransactionActivity.EXTRA_TYPE, "DEPOSIT");
+                intent.putExtra(CashTransactionActivity.EXTRA_ACCOUNT_ID, currentAccount.getAccountId());
+                startActivity(intent);
+            });
+        }
+
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         for (int id : devIds) {
             View v = findViewById(id);

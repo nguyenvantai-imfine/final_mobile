@@ -7,6 +7,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.model.AccountTransaction;
@@ -315,6 +316,20 @@ public class CustomerMainActivity extends BaseSecureActivity {
         startActivity(intent);
     }
 
+
+    private void showCashTransactionPicker() {
+        new AlertDialog.Builder(this)
+                .setTitle("Nạp / Rút tiền")
+                .setItems(new String[]{"Nạp tiền", "Rút tiền"}, (dialog, which) -> {
+                    String type = which == 0 ? "DEPOSIT" : "WITHDRAW";
+                    Intent intent = new Intent(this, CashTransactionActivity.class);
+                    intent.putExtra(CashTransactionActivity.EXTRA_TYPE, type);
+                    startActivity(intent);
+                })
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
     private void bindCustomerActions() {
         CustomerNavigation.bind(this);
 
@@ -341,9 +356,12 @@ public class CustomerMainActivity extends BaseSecureActivity {
                     startActivity(new Intent(this, TransactionHistoryActivity.class)));
         }
 
+        View cashAction = findViewById(R.id.btn_quick_deposit_withdraw);
+        if (cashAction != null) cashAction.setOnClickListener(v -> showCashTransactionPicker());
+
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
-                R.id.btn_quick_deposit_withdraw, R.id.btn_quick_transfer,
+                R.id.btn_quick_transfer,
                 R.id.btn_quick_pay_bill, R.id.btn_quick_scan_qr,
                 R.id.util_electricity, R.id.util_water,
                 R.id.util_topup_phone, R.id.util_movie_ticket, R.id.util_flight,
