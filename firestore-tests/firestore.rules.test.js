@@ -868,6 +868,11 @@ describe("T30 high-value transaction face-check gate", () => {
     await assertSucceeds(cashDepositBatch(db, true, "t30-cash-face-ok").commit());
   });
 
+  it("requires face verification at the exact configured threshold (inclusive)", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(cashDepositBatch(db, true, "t30-cash-face-exact", 10000000).commit());
+  });
+
   it("denies a low-value cash transaction if it is mislabeled as face verified", async () => {
     const db = customerDb("alice");
     await assertFails(cashDepositBatch(db, true, "t30-cash-face-unneeded", 100000).commit());
