@@ -18,6 +18,7 @@ public final class SessionManager {
     public static final String EXTRA_LOGOUT_REASON = "extra_logout_reason";
     public static final String REASON_TIMEOUT = "TIMEOUT";
     public static final String REASON_TASK_REMOVED = "TASK_REMOVED";
+    public static final String REASON_PASSWORD_CHANGED = "PASSWORD_CHANGED";
 
     private static final String PREF_NAME = "tdt_bank_session_prefs";
     private static final String KEY_LAST_ACTIVE_AT = "last_active_at";
