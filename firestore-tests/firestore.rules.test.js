@@ -235,7 +235,8 @@ describe("T26 demo internal transfer", () => {
     await assertSucceeds(batch.commit());
 
     const source = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
-    const destination = await assertSucceeds(getDoc(doc(db, "accounts/bob-checking")));
+    const bobDb = customerDb("bob");
+    const destination = await assertSucceeds(getDoc(doc(bobDb, "accounts/bob-checking")));
     assert.equal(source.get("balance"), 900000);
     assert.equal(source.get("availableBalance"), 800000);
     assert.equal(destination.get("balance"), 2100000);
