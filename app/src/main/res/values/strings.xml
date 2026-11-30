@@ -490,6 +490,8 @@
     <string name="scan_qr_button">Quét mã QR</string>
     <string name="add_recipient_button">Thêm người nhận</string>
 
+    <!-- T26 Internal transfer demo -->
+    <string name="t26_recipient_account_hint">Nhập số tài khoản TDT Bank</string>
     <!-- Internal Transfer Screen -->
     <string name="internal_transfer_form_title">Chuyển Tiền Nội Bộ</string>
     <string name="account_payment_title">Tài khoản thanh toán</string>
