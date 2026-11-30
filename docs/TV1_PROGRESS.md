@@ -3143,3 +3143,66 @@ Record the exact command output and fix any failure before device acceptance. Af
 6. Confirm a Customer account cannot open the Officer screen or read the Officer customer list.
 
 No Firestore Rules deployment, live data mutation, seed operation, billing change or merge to `main` was performed. Do not start T14 until T13 passes Owner acceptance.
+
+
+---
+
+## Session 48 — T13 rollback by Owner request; T14 seed audit/start (2026-11-30)
+
+### T13 — restore the previously working Officer customer list
+
+**Owner request and observed build failure**
+- After pulling the RecyclerView attempt, the Owner ran `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+- Both tasks failed at Java compilation because `OfficerCustomerManagementActivity.java:92` still called `showListMessage(String, boolean)` while the method accepted only `showListMessage(String)`. The unit-test task failed at the same compilation step; no unit tests executed.
+- Owner stated that the earlier Officer implementation had already displayed all Firestore customers correctly and requested restoration of that known-working version, then directed the Coordinator to continue with T14.
+
+**Rollback performed on `feature/tv1-phase-1`**
+- Restored `OfficerCustomerManagementActivity.java` to the pre-T13 implementation (source blob SHA `0c40edf44ce4969589ba96817315ce89be412277`).
+- Restored `activity_customer_management.xml` to the pre-T13 implementation (source blob SHA `22cda199069f8072e4340b2df90095c014a76dd6`).
+- Restored `app/build.gradle.kts` to the pre-T13 dependency set (source blob SHA `4b32c6e6d9028aa5ae41663f7f0c07ef3d805b1f`).
+- Deleted the temporary `OfficerCustomerAdapter.java` and `item_officer_customer.xml` files.
+- Re-fetched all affected paths from GitHub and verified that the three restored file blob SHAs exactly match the pre-T13 baseline; both temporary files return NOT_FOUND; the RecyclerView dependency is absent.
+- No changes were made to `BankDataRepository`, `OfficerMainActivity`, `OfficerNavigation`, `BaseSecureActivity`, Firestore Rules or Firebase data.
+
+**T13 disposition**
+- Owner confirms the pre-existing Officer customer list was functional and explicitly requested its restoration and continuation to T14. Record the existing list behavior as **OWNER-ACCEPTED FUNCTIONAL IMPLEMENTATION**.
+- Important scope deviation: the original workbook names RecyclerView as an implementation detail. The Owner-directed final implementation intentionally retains the proven LinearLayout + dynamic MaterialCardView rendering. Do not claim a RecyclerView implementation remains in the project.
+- The build output supplied by the Owner belongs to the reverted RecyclerView attempt. **Build and unit tests have NOT YET been rerun after rollback**, so the restored branch's compile status still requires confirmation.
+- Rollback commits: Activity `35d1b0527fc6e8b11472d2fabd2740dba165cb4b`; layout `d441923af4951f9d40b3d1ec3be181570bb90904`; Gradle `f7d334ee949200fb1c0393d8aa9f69759bfb15fb`; delete adapter `c568e3ef87a6bbc8b524818414b160b083a0e23b`; delete item layout `7ce8f1882a3b7a83f6ba833b9ff2119ed31d07b3`.
+
+### T14 — demo data seed audit and hardening
+
+**Authoritative workbook task (sheet “Lộ trình”)**
+- T14: “Dữ liệu mẫu: user officer/customer, tài khoản 3 loại, giao dịch mẫu, 6–8 chi nhánh mẫu quanh TP.HCM”.
+- Planned owner TV3; effort 2 hours; high priority; dependencies T04 and T07.
+- Deliverable/acceptance: seed script or file plus demo accounts; data structure supports demoing Officer and Customer roles, Checking/Saving/Mortgage, sample transactions and 6–8 simulated HCMC branches.
+
+**Existing source audited on `feature/tv1-phase-1`**
+- `firebase-seed/seed.js`, `firebase-seed/README.md`, `firebase-seed/.env.example`, `firebase-seed/package.json` already exist in the integration branch.
+- Seed plan declares 2 Officers and 12 Customers (11 ACTIVE, 1 LOCKED), 28 accounts (Checking + Saving for 12 customers and Mortgage for the first 4), 396 transaction records, 72 orders, 12 KYC records, 96 chat messages, 48 loan installments, 42 login_lookup aliases, 24 account_lookup records, 12 service catalog entries, 8 branches, 8 banks, 4 savings rates, 16 audit entries and 1 config document: **781 Firestore documents + 14 Firebase Authentication users**.
+- Eight branch records cover simulated locations in Quận 1, Quận 3, Quận 7, Bình Thạnh, Tân Bình, Thủ Đức, Gò Vấp and Quận 5. Coordinates and addresses are explicitly demo/simulated data, not proof of actual TDT Bank branch locations.
+- Demo login identifiers include `officer001@tdtbank.demo`, `officer002@tdtbank.demo`, `customer001@tdtbank.demo` through `customer012@tdtbank.demo`, plus configured phone/account aliases. All users created by the script share the locally configured `DEMO_DEFAULT_PASSWORD`; never put this password in source control or documentation.
+- Script defaults to dry-run. It only writes when `--apply` is passed, requires a local Service Account JSON, checks that the key belongs to `ebank-final`, and rejects the placeholder/short demo password. Existing Auth users keep their existing password unless `RESET_DEMO_PASSWORD=true`; leave it false unless a deliberate password reset is approved.
+- Stable document IDs make seeded Firestore documents repeatable upserts; script does not remove records outside its managed ID set. Firebase Admin SDK bypasses Firestore Rules, so apply must only target the demo project.
+- Firestore Rules permit Officer list access to the required `users`, `accounts` and `kyc` collections; `transactions` and other administrative collections are also Officer-only. No Rules change is required for the seed plan.
+
+**T14 hardening change**
+- The script previously accepted any syntactically valid `DEMO_EMAIL_DOMAIN`, while current Firestore Rules intentionally allow unauthenticated `login_lookup` gets only for emails ending in `@tdtbank.demo`.
+- Added an apply-time guard requiring `DEMO_EMAIL_DOMAIN=tdtbank.demo`; a different value now aborts before loading the Admin SDK or writing data. This keeps the generated lookup documents compatible with the deployed demo-only Rules.
+- Commit: `2be067df1a9ba111e8545dfde158c4dc8e5067a3`.
+
+**Safety and validation boundary**
+- No Service Account key, `.env`, demo password or real customer data was accessed or committed.
+- No `node seed.js --apply` command was run. No Firebase Authentication users or Firestore data were created, overwritten or deleted by Session 48.
+- No dry-run or `node --check` was run after the domain-guard patch. Prior handoff documentation records an earlier syntax check for the seed script; it is not treated as validation of the latest edit.
+- T14 status: **EXISTING SEED IMPLEMENTATION AUDITED + DOMAIN GUARD ADDED — LOCAL SYNTAX / DRY-RUN / OWNER DEMO VALIDATION PENDING**.
+
+**Next exact Owner validation**
+1. Pull latest `feature/tv1-phase-1`.
+2. Run `git status --short` to ensure existing local changes are safe.
+3. Run `node --check seed.js` and `node seed.js` from `firebase-seed/`. The second command is dry-run by default and must not write Firebase data.
+4. Confirm the printed project and expected totals (781 Firestore documents + 14 Auth users).
+5. Review `.env.example`, create a local untracked `.env` with a private password, and keep `RESET_DEMO_PASSWORD=false`.
+6. **Do not run `node seed.js --apply` until the Owner separately authorizes writing demo users/documents to `ebank-final`.** After authorization, verify the intended Firebase target and Service Account project first, then test Officer and Customer sign-in with the locally configured password.
+
+No T14 live seed, Firebase deployment, billing change, Rules modification or merge to `main` was performed. Do not begin T15 until T14 validation and Owner acceptance.
