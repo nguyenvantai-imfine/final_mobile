@@ -103,7 +103,12 @@ beforeEach(async () => {
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
-      ["rates/rate-12", { active: true, annualRateBps: 580 }],
+      ["rates/rate-12", {
+        rateId: "rate-12", productType: "SAVING", termMonths: 12,
+        active: true, isDemo: true, annualRateBps: 580,
+        effectiveFrom: new Date("2026-11-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-11-01T00:00:00.000Z"), updatedBy: "officer"
+      }],
       ["service_catalog/electricity", { active: true, displayOrder: 1 }],
       ["branches/branch-01", { active: true, branchName: "Demo Branch" }],
       ["banks/TDT", { active: true }],
@@ -601,5 +606,118 @@ describe("Pre-auth account lookup", () => {
     await assertFails(getDoc(doc(lockedDb, "account_lookup/012345678901")));
     await assertFails(getDoc(doc(unauthenticatedDb, "account_lookup/012345678901")));
     await assertFails(getDocs(collection(activeDb, "account_lookup")));
+  });
+});
+
+
+describe("T28 Officer saving-rate change and audit pairing", () => {
+  function rateUpdateBatch(db, options = {}) {
+    const logId = options.logId || "t28-rate-audit-0001";
+    const newBps = options.newBps ?? 625;
+    const beforeBps = options.beforeBps ?? 580;
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "rates/rate-12"), {
+      annualRateBps: newBps,
+      effectiveFrom: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      updatedBy: "officer",
+      lastAuditLogId: logId
+    });
+    batch.set(doc(db, "audit_logs/" + logId), {
+      logId,
+      actorUid: "officer",
+      actorRole: "OFFICER",
+      action: "UPDATE_SAVING_RATE",
+      targetType: "RATE",
+      targetId: "rate-12",
+      detail: "Điều chỉnh theo chính sách demo",
+      before: { annualRateBps: beforeBps },
+      after: { annualRateBps: newBps },
+      createdAt: serverTimestamp(),
+      isDemo: true
+    });
+    return batch;
+  }
+
+  it("allows an active Officer to atomically change a demo saving rate and append its immutable audit log", async () => {
+    const db = officerDb();
+    const logId = "t28-rate-audit-valid";
+    await assertSucceeds(rateUpdateBatch(db, { logId, newBps: 625 }).commit());
+
+    const rate = await assertSucceeds(getDoc(doc(db, "rates/rate-12")));
+    const audit = await assertSucceeds(getDoc(doc(db, "audit_logs/" + logId)));
+    assert.equal(rate.get("annualRateBps"), 625);
+    assert.equal(rate.get("lastAuditLogId"), logId);
+    assert.equal(rate.get("updatedBy"), "officer");
+    assert.equal(audit.get("action"), "UPDATE_SAVING_RATE");
+    assert.equal(audit.get("targetId"), "rate-12");
+    assert.equal(audit.get("before.annualRateBps"), 580);
+    assert.equal(audit.get("after.annualRateBps"), 625);
+  });
+
+  it("denies Customer changes to rates and audit logs", async () => {
+    const db = customerDb();
+    await assertFails(updateDoc(doc(db, "rates/rate-12"), {
+      annualRateBps: 700
+    }));
+    await assertFails(setDoc(doc(db, "audit_logs/customer-forged-rate-audit"), {
+      logId: "customer-forged-rate-audit",
+      actorUid: "alice",
+      actorRole: "OFFICER",
+      action: "UPDATE_SAVING_RATE",
+      targetType: "RATE",
+      targetId: "rate-12",
+      detail: "Forged customer audit",
+      before: { annualRateBps: 580 },
+      after: { annualRateBps: 700 },
+      createdAt: serverTimestamp(),
+      isDemo: true
+    }));
+  });
+
+  it("denies an Officer rate update without the matching audit record", async () => {
+    const db = officerDb();
+    await assertFails(updateDoc(doc(db, "rates/rate-12"), {
+      annualRateBps: 625,
+      effectiveFrom: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      updatedBy: "officer",
+      lastAuditLogId: "missing-audit-record"
+    }));
+  });
+
+  it("denies an audit record that is not paired with a rate update", async () => {
+    const db = officerDb();
+    await assertFails(setDoc(doc(db, "audit_logs/orphan-rate-audit"), {
+      logId: "orphan-rate-audit",
+      actorUid: "officer",
+      actorRole: "OFFICER",
+      action: "UPDATE_SAVING_RATE",
+      targetType: "RATE",
+      targetId: "rate-12",
+      detail: "Orphan rate audit",
+      before: { annualRateBps: 580 },
+      after: { annualRateBps: 625 },
+      createdAt: serverTimestamp(),
+      isDemo: true
+    }));
+  });
+
+  it("denies a mismatched before-value in the audit record", async () => {
+    const db = officerDb();
+    await assertFails(rateUpdateBatch(db, {
+      logId: "t28-rate-audit-mismatch",
+      newBps: 625,
+      beforeBps: 500
+    }).commit());
+  });
+
+  it("denies a rate above the demo guardrail even when a matching audit is supplied", async () => {
+    const db = officerDb();
+    await assertFails(rateUpdateBatch(db, {
+      logId: "t28-rate-audit-too-high",
+      newBps: 3001
+    }).commit());
   });
 });
