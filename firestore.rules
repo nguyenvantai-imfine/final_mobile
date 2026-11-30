@@ -66,12 +66,16 @@ service cloud.firestore {
     // A balance update is accepted only when the same atomic write creates
     // a matching demo ledger row. The in-app OTP itself remains demo-only.
     function validCashAccountUpdate(accountId, txId) {
+      return !exists(cashTransactionPath(txId))
+        && existsAfter(cashTransactionPath(txId))
+        && validCashAccountUpdateAgainstTransaction(accountId, txId);
+    }
+
+    function validCashAccountUpdateAgainstTransaction(accountId, txId) {
       let tx = getAfter(cashTransactionPath(txId)).data;
       let amount = tx.amount;
       let delta = tx.type == 'DEPOSIT' ? amount : -amount;
-      return !exists(cashTransactionPath(txId))
-        && existsAfter(cashTransactionPath(txId))
-        && tx.txId == txId
+      return tx.txId == txId
         && tx.ownerUid == request.auth.uid
         && tx.accountId == accountId
         && tx.type in ['DEPOSIT', 'WITHDRAW']
@@ -88,6 +92,7 @@ service cloud.firestore {
         && request.resource.data.availableBalance == resource.data.availableBalance + delta
         && request.resource.data.balance >= 0
         && request.resource.data.availableBalance >= 0
+        && request.resource.data.lastTransactionId == txId
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
@@ -97,6 +102,8 @@ service cloud.firestore {
       return activeUser()
         && currentUser().role == 'CUSTOMER'
         && request.resource.data.accountId is string
+        && !exists(cashTransactionPath(txId))
+        && exists(cashAccountPath(request.resource.data.accountId))
         && request.resource.data.txId == txId
         && request.resource.data.ownerUid == request.auth.uid
         && request.resource.data.actorUid == request.auth.uid
