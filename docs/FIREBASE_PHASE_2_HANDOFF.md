@@ -142,3 +142,12 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - `account_lookup` exposes the destination account ID, owner UID and masked owner name only; it does not expose destination balance/type. Do not loosen `/accounts` read permissions to reveal another customer's financial data.
 - Proposed demo contract: use a sender-owned ACTIVE demo Checking account and a recipient ACTIVE demo Checking account; atomically debit source, increment destination, and create paired immutable TRANSFER_OUT / TRANSFER_IN ledger records. Validate the complete pair with Firestore Rules and Emulator tests.
 - Keep the T25 local OTP behavior demo-only. Do not deploy any new Rules until the Owner reviews and explicitly approves.
+
+
+### T26 implementation source update — 2026-11-30
+- Implemented source on `feature/tv1-phase-1`: internal transfer form, account lookup, confirmation, reused local demo OTP, paired transfer repository, and success receipt.
+- Transfer transaction reads only the sender's own Checking account. The recipient's account is updated using atomic increments and validated by Rules via `get()` / `getAfter()`; the client does not read the recipient's private account balance.
+- Each transfer creates paired `TRANSFER_OUT` and `TRANSFER_IN` ledger records with a shared transfer ID. Rules deny incomplete or mismatched pairs.
+- Added Rules Emulator tests, but they have **not yet been executed**. Gradle/JUnit and device tests are also pending.
+- Updated Rules are repository source only and have **not been deployed** to `ebank-final`. Do not deploy until Owner reviews the test results and explicitly approves.
+- Demo OTP is local/on-device and bypassable. This is not production-grade 2FA and must not be used for real money.
