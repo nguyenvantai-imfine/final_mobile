@@ -659,3 +659,17 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Source re-fetch/static audit confirms all three toggle views are clickable/focusable, all Activity XML ID references resolve, and the password-change success path uses the centralized sign-out flow.
 - Gradle build/unit tests and device testing have not yet run after these changes. Owner must verify independent field toggles, task-stack clearing, new-password login, old-password rejection and wrong-current-password behavior.
 - T12 remains **IN PROGRESS** pending Gradle/device acceptance and final decision on the deferred phone-edit scope. Do not start T13.
+
+
+### 10.17 T12 Owner closure and T13 start (2026-11-30)
+
+- Owner explicitly confirmed T12 is fixed and complete and authorized moving to T13. Mark T12 **OWNER CONFIRMED COMPLETE**. The earlier Sections 10.15–10.16 remain historical evidence of the work and intermediate validation state; this entry records the later Owner closure.
+- Preserve the approved T12 boundary: direct Firestore self-edit is limited to `fullName` and `address`; phone remains read-only/deferred pending a safe unique `login_lookup` synchronization design; password change uses Firebase Auth reauthentication + `updatePassword`, never Firestore.
+- T13 authoritative definition (workbook sheet “Lộ trình”): **Officer Home + customer list (RecyclerView + Firestore)**; planned owner TV3; effort 4; high priority; dependency T09; acceptance: Officer can see the customer list.
+- T13 source audit found the Officer dashboard, role guard, navigation to customer management, Firestore-backed `getCustomers()`, search and status counters already exist on `feature/tv1-phase-1`.
+- Gap: customer rows are currently built as MaterialCardViews inside a LinearLayout, not a RecyclerView. The XML contains static sample cards, but the Activity clears the container at runtime before rendering Firestore results.
+- Current Rules allow active Officers to list root `users`, `accounts` and `kyc`; do not weaken these Rules or expose the collections to Customers. Keep the existing `BaseSecureActivity` Officer role guard.
+- **T13 status: STARTED — EXISTING DASHBOARD / FIRESTORE LIST PARTIALLY IMPLEMENTED — RECYCLERVIEW REQUIREMENT OUTSTANDING.** Next: add a RecyclerView adapter and item layout, wire search/counters/empty/error/loading states, preserve visual design, then build/test and Owner device acceptance.
+- Session 46 in `docs/TV1_PROGRESS.md` contains the detailed source audit and validation boundary. No application source, Firebase Rules, live data, deployment, or billing was changed during the documentation update. No Gradle/device test was run in Session 46.
+- Keep all work on `feature/tv1-phase-1`; do not merge to `main`. Do not begin T14 until T13 is accepted by the Owner.
+
