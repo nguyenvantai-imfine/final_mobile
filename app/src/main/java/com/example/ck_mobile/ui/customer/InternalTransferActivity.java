@@ -206,6 +206,9 @@ public class InternalTransferActivity extends BaseSecureActivity {
                     lookupInProgress = false;
                     if (lookup != null) lookup.setEnabled(true);
                     if (isFinishing() || isDestroyed()) return;
+                    String currentInput = recipientInput == null || recipientInput.getText() == null
+                            ? "" : recipientInput.getText().toString().replaceAll("\\D", "");
+                    if (!number.equals(currentInput)) return;
                     if (!document.exists()
                             || !Boolean.TRUE.equals(document.getBoolean("isDemo"))
                             || !"ACTIVE".equals(document.getString("status"))) {
