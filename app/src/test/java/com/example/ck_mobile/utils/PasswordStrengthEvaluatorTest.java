@@ -42,6 +42,14 @@ public class PasswordStrengthEvaluatorTest {
     }
 
     @Test
+    public void strengthScoreIncreasesAsEachMeterRequirementIsSatisfied() {
+        assertEquals(1, PasswordStrengthEvaluator.evaluate("abcdefgh").getScore());
+        assertEquals(2, PasswordStrengthEvaluator.evaluate("Abcdefgh").getScore());
+        assertEquals(3, PasswordStrengthEvaluator.evaluate("Abcdefg1").getScore());
+        assertEquals(4, PasswordStrengthEvaluator.evaluate("Abcdef1!").getScore());
+    }
+
+    @Test
     public void passwordBelowEightCharactersDoesNotPassLengthCheck() {
         PasswordStrengthEvaluator.Evaluation result =
                 PasswordStrengthEvaluator.evaluate("Abcde1!");
