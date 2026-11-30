@@ -688,3 +688,24 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Owner must run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`, then verify Officer login → dashboard → customer list, Firestore-backed records, search, empty/error states and Customer role denial.
 - Do not mark T13 complete or start T14 until Owner acceptance. Keep all work on `feature/tv1-phase-1`; do not merge to `main`.
 
+
+
+### 10.19 T13 Owner-directed rollback and T14 seed audit/start (2026-11-30)
+
+**T13 correction / final disposition**
+- Owner's local build of the RecyclerView attempt failed at OfficerCustomerManagementActivity.java:92 because a call passed two arguments to showListMessage while the method accepted one. The unit-test task stopped at the same Java compile failure; JUnit tests did not execute.
+- On feature/tv1-phase-1, restored the Activity, customer-management XML and Gradle file to the exact pre-T13 blobs; removed the temporary adapter and item layout. Re-fetch verification confirms exact baseline blob SHAs and no remaining RecyclerView dependency in these files.
+- Owner accepts the original Firestore-backed Officer list as functionally complete and authorized proceeding to T14. Document the deliberate deviation: the final implementation uses dynamic MaterialCardViews in a LinearLayout, not RecyclerView, despite the workbook's implementation-detail wording. Do not reintroduce RecyclerView without a separate explicit authorization.
+- Build/unit tests have not yet been rerun after rollback. The failed build output applies only to the reverted RecyclerView attempt.
+
+**T14 — sample data seed**
+- Workbook definition: sample Officer/Customer users, Checking/Saving/Mortgage accounts, sample transactions and 6–8 HCMC branch records; planned owner TV3; 2 hours; high priority; dependencies T04/T07; deliverable seed script + demo accounts.
+- Existing firebase-seed implementation was audited. It declares 2 Officers, 12 Customers, 28 accounts across the three account types, 396 transactions, 72 orders, 12 KYC docs, 96 chat messages, 48 mortgage installments, 42 login aliases, 24 account-lookup docs, 12 service catalog items, 8 simulated branches, 8 banks, 4 savings rates, 16 audit logs and 1 config doc (781 Firestore documents + 14 Auth users).
+- Branch addresses/coordinates are simulation data, not verified physical TDT Bank locations. The script uses stable IDs and repeatable writes, and does not delete documents outside its managed set.
+- Seed is dry-run by default. Applying requires --apply, local Service Account credentials for ebank-final, and a private non-placeholder password. Existing user passwords are preserved unless RESET_DEMO_PASSWORD=true; keep it false by default.
+- Hardened the script to require DEMO_EMAIL_DOMAIN=tdtbank.demo, matching the current deployed demo-only login_lookup Rules. Commit: 2be067df1a9ba111e8545dfde158c4dc8e5067a3.
+- **T14 status: EXISTING SEED SOURCE AUDITED + DOMAIN GUARD ADDED — NODE SYNTAX / DRY-RUN / LIVE DEMO VALIDATION PENDING.** No --apply, Auth write, Firestore write, Rules deployment or billing change was performed.
+- Detailed source audit, T13 rollback evidence, commit list, safety boundaries and Owner commands are in Session 48 of docs/TV1_PROGRESS.md.
+- Owner must pull the branch, run node --check seed.js and node seed.js from firebase-seed/ (dry-run), and share the output before any live seed. Do not run node seed.js --apply until separately authorized. Do not begin T15 until T14 is validated and accepted.
+- Keep all integration on feature/tv1-phase-1; do not merge to main.
+
