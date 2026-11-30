@@ -59,7 +59,7 @@ public class CashTransactionRepository {
      * This is intentionally restricted to fabricated demo Checking accounts.
      */
     public void executeDemoCashTransaction(String uid, String accountId, String type,
-                                           long amount, Callback callback) {
+                                           long amount, boolean faceVerified, Callback callback) {
         if (callback == null) return;
         if (uid == null || uid.trim().isEmpty() ||
                 accountId == null || accountId.trim().isEmpty()) {
@@ -146,7 +146,7 @@ public class CashTransactionRepository {
                     ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng");
             ledgerEntry.put("status", "SUCCESS");
             ledgerEntry.put("otpVerified", true);
-            ledgerEntry.put("faceVerified", false);
+            ledgerEntry.put("faceVerified", faceVerified);
             ledgerEntry.put("channel", "TDT_DEMO");
             ledgerEntry.put("createdAt", FieldValue.serverTimestamp());
             ledgerEntry.put("completedAt", FieldValue.serverTimestamp());
