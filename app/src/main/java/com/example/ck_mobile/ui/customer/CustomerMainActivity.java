@@ -359,9 +359,12 @@ public class CustomerMainActivity extends BaseSecureActivity {
         View cashAction = findViewById(R.id.btn_quick_deposit_withdraw);
         if (cashAction != null) cashAction.setOnClickListener(v -> showCashTransactionPicker());
 
+        View transferAction = findViewById(R.id.btn_quick_transfer);
+        if (transferAction != null) transferAction.setOnClickListener(v ->
+                startActivity(new Intent(this, InternalTransferActivity.class)));
+
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
-                R.id.btn_quick_transfer,
                 R.id.btn_quick_pay_bill, R.id.btn_quick_scan_qr,
                 R.id.util_electricity, R.id.util_water,
                 R.id.util_topup_phone, R.id.util_movie_ticket, R.id.util_flight,
