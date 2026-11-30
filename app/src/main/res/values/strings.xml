@@ -1657,13 +1657,7 @@
     <string name="profile_kpi3_value">86</string>
     <string name="profile_kpi3_label">Tài khoản mở mới</string>
     <string name="profile_change_password">Đổi mật khẩu tài khoản Officer</string>
-    <string name="profile_handover">Đăng xuất</string>
     <string name="officer_profile_disclaimer">Thông tin hồ sơ và nhật ký hiển thị dựa trên dữ liệu hiện có trong hệ thống.</string>
-    <string name="profile_modal_handover_title">Xác nhận bàn giao ca trực</string>
-    <string name="profile_modal_handover_subtitle">Thao tác này kết thúc phiên giao dịch của EMP-042</string>
-    <string name="profile_modal_handover_desc">Bàn giao toàn bộ quyền tiếp nhận quầy và ca trực cho đồng nghiệp tiếp quản, đồng thời đăng xuất khỏi hệ thống an toàn?</string>
-    <string name="profile_modal_handover_confirm">Xác nhận bàn giao &amp; Đăng xuất</string>
-    <string name="profile_modal_handover_cancel">Hủy bỏ &amp; Tiếp tục ca</string>
 
     <!-- Transaction Result - Success (27a) -->
     <string name="tx_result_success_logo">TDT</string>
