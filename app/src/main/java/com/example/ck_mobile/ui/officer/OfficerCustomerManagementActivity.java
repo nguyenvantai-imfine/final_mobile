@@ -60,7 +60,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
             resultsRecyclerView.setNestedScrollingEnabled(false);
             resultsRecyclerView.setAdapter(customerAdapter);
         }
-        showListMessage("Đang tải danh sách khách hàng...", false);
+        showListMessage("Đang tải danh sách khách hàng...");
         if (tvTotalCount != null) tvTotalCount.setText("Đang tải...");
 
         OfficerNavigation.bind(this);
@@ -105,7 +105,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
                 customerAdapter.submitList(new ArrayList<>());
-                showListMessage("Không thể tải danh sách khách hàng: " + message, true);
+                showListMessage("Không thể tải danh sách khách hàng: " + message);
                 if (tvTotalCount != null) tvTotalCount.setText("—");
                 Toast.makeText(OfficerCustomerManagementActivity.this, message, Toast.LENGTH_LONG).show();
             }
@@ -141,19 +141,19 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         if (filtered.isEmpty()) {
             showListMessage(allCustomers.isEmpty()
                     ? "Firestore chưa có khách hàng nào."
-                    : "Không tìm thấy khách hàng phù hợp.", true);
+                    : "Không tìm thấy khách hàng phù hợp.");
         } else {
-            showListMessage("", false);
+            showListMessage("");
         }
     }
 
-    private void showListMessage(String message, boolean visible) {
+    private void showListMessage(String message) {
         if (tvListMessage == null) return;
-        tvListMessage.setText(message);
-        tvListMessage.setVisibility(visible || message != null && !message.isEmpty()
-                ? View.VISIBLE : View.GONE);
+        boolean hasMessage = message != null && !message.isEmpty();
+        tvListMessage.setText(hasMessage ? message : "");
+        tvListMessage.setVisibility(hasMessage ? View.VISIBLE : View.GONE);
         if (resultsRecyclerView != null) {
-            resultsRecyclerView.setVisibility(visible ? View.GONE : View.VISIBLE);
+            resultsRecyclerView.setVisibility(hasMessage ? View.GONE : View.VISIBLE);
         }
     }
 
