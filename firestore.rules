@@ -351,7 +351,7 @@ service cloud.firestore {
     }
 
     // Root-level account documents follow the approved ERD.
-    // Only a Customer's own ACTIVE demo Checking balance may change, paired atomically with a ledger row.
+    // Only an ACTIVE demo Checking account may change through a valid T25 cash pair or T26 internal-transfer pair.
     match /accounts/{accountId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
@@ -375,7 +375,7 @@ service cloud.firestore {
       allow list, create, update, delete: if false;
     }
 
-    // Immutable ledger. Trusted backend/Admin SDK is the only writer.
+    // Immutable ledger. Only narrowly validated T25/T26 demo client pairs are writable; all other client mutations are denied.
     match /transactions/{txId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
