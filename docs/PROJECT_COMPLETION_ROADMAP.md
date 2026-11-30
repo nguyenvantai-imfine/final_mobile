@@ -44,7 +44,7 @@
 
 ### 1.3. Bảo mật và nghiệp vụ ngân hàng
 
-- Android client không được tự quyết định hoặc ghi trực tiếp số dư, ledger, trạng thái thanh toán, giao dịch tài chính, OTP verifier state, kết quả duyệt KYC, audit log hoặc quyền/role.
+- Default: Android client không được tự quyết định hoặc ghi trực tiếp số dư, ledger, trạng thái thanh toán, OTP verifier state, kết quả duyệt KYC, audit log hoặc quyền/role. **Ngoại lệ demo có giới hạn do Owner phê duyệt:** T25 (và T26 nếu được triển khai theo cùng phạm vi demo) có thể dùng Firestore client transaction + Rules kiểm tra cặp ghi nguyên tử trên dữ liệu giả lập בלבד; OTP tạo trong app không phải trusted 2FA. Ngoại lệ này không được mở rộng sang dữ liệu thật hoặc production.
 - Không giả lập giao dịch thành công bằng cách cập nhật số dư cục bộ/Firestore client.
 - Giao dịch phải được xác minh số dư, hạn mức, chống xử lý lặp, ghi ledger nguyên tử và xác thực OTP phía trusted backend.
 - Giao dịch giá trị cao cần quy trình xác minh danh tính/khuôn mặt có độ tin cậy phù hợp; ML Kit face detection trên thiết bị chỉ phát hiện khuôn mặt, không tự chứng minh danh tính.
@@ -311,8 +311,8 @@ Các mục dưới đây là trạng thái từ tiến độ/hội thoại trư�
 | T48 Firestore Rules test setup | ACCEPTED / COMPLETE FOR CURRENT SCOPE | 12 test cases đã tạo; chưa chạy thành công do Firebase CLI yêu cầu JDK 21+; tuyệt đối không ghi là 12 tests passed |
 | T49 Loading/offline/network error handling | NEXT TASK / NOT STARTED | Đã phát hiện nguy cơ transient Firestore failure bị xử lý như sign-out; cần xử lý an toàn, fail-closed khi chưa xác minh role |
 | T17 Mortgage schedule enhancement | DEFERRED | Chủ dự án đã yêu cầu bỏ qua phần 120 kỳ/2 tuần; không tự khởi động lại |
-| T23/T24 OTP + atomic transaction backend | BLOCKED pending trusted backend contract | Không fake bằng client |
-| T30 High-value face verification | BLOCKED pending trusted verification backend | Không gọi ML Kit face detection là identity verification |
+| T23/T24 trusted OTP + transaction backend | BLOCKED pending trusted backend contract | Không được gọi OTP client-side là trusted; T25 có ngoại lệ demo-only được Owner duyệt |
+| T30 High-value face verification | BLOCKED pending trusted verification backend | Không gọi ML Kit face detection là identity verification |\n| T25 Customer demo deposit / withdraw | CORE HAPPY PATH OWNER-VERIFIED (2026-11-30) | Firestore Rules deployed to ebank-final; Owner confirmed deposit confirmation succeeds. Remaining negative/edge tests not fully evidenced. Client OTP is demo-only. |\n| T26 Internal demo transfer | NEXT TASK / SOURCE AUDIT IN PROGRESS | Workbook row 30; select recipient, confirmation and OTP; dependencies T24/T23. Proposed demo-only atomic paired transfer pending implementation and Owner review. |
 
 Các trạng thái này là context handoff, không thay thế bằng chứng build/test mới.
 
@@ -758,3 +758,23 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - No live data, Auth provider, billing or Firebase deployment was changed. Android build, JUnit, Rules Emulator and device testing are pending.
 - Security boundary: in-app OTP is client-generated and can be bypassed by a modified client. This is demo-only and not suitable for real funds.
 - This section supersedes the SMS/phone-link approach described in sections 10.21–10.22.
+
+
+---
+
+## 8.1. T25 acceptance update and T26 next-task handoff (2026-11-30)
+
+### T25 — Customer demo deposit / withdraw
+- Owner reports that the updated Firestore Rules were deployed successfully to `ebank-final` and the deposit confirmation now succeeds; the earlier `PERMISSION_DENIED` blocker is resolved for the tested deposit happy path.
+- This does not prove all T25 cases passed. Withdrawal, insufficient funds, wrong/expired OTP, resend, concurrent/replayed requests, ledger reconciliation, and automated build/Rules tests remain unconfirmed unless separately evidenced.
+- The in-app OTP is generated/verified on-device and is only a coursework demo UX check. It is not secure OTP delivery or trusted production 2FA.
+- Do not run seed apply, reset balances, deploy Functions, upgrade billing, or broaden Rules as part of T25 follow-up.
+
+### T26 — Internal transfer
+- Authoritative workbook row: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`, row 30.
+- Requirement: **Chuyển tiền nội bộ: chọn tài khoản nhận, xác nhận, OTP**; 4 hours; TV2; High priority; dependencies T24 and T23; acceptance: internal transfer works correctly.
+- Current integration branch has an existing `activity_internal_transfer.xml` layout, but its Java wiring, account recipient lookup, confirmation, OTP, Firestore write contract and ledger integration must be audited before reuse.
+- Initial implementation proposal: demo-only transfer between ACTIVE demo Checking accounts; recipient resolution through the existing `account_lookup` collection; validate source ownership, recipient account eligibility, amount, available balance and self-transfer; show confirmation; use the existing local demo OTP UX; atomically debit sender + credit recipient + create paired immutable ledger records with a shared transfer identifier.
+- Security must be enforced by narrowly scoped Firestore Rules that validate the complete atomic transfer pair and both account before/after balances. Do not add broad client writes or change unrelated Rules. Client OTP remains bypassable and must not be called trusted 2FA.
+- No external bank integration, settlement, transfer fee charging, or production-money behavior is included in this demo scope unless separately specified and backed by a trusted service.
+- Work only on `feature/tv1-phase-1`; do not merge to `main`. No live Rules deployment until the Owner reviews and explicitly approves it.
