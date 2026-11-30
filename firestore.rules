@@ -295,18 +295,18 @@ service cloud.firestore {
       let sourceAfter = getAfter(sourcePath).data;
       let destinationBefore = get(destinationPath).data;
       let destinationAfter = getAfter(destinationPath).data;
-      let recipientProfile = get(recipientPath).data;
+      let recipient = get(recipientPath).data;
       let amount = outTx.amount;
 
+      // Validate only the invariants that protect ownership, paired ledger
+      // integrity, authorization and both account balance movements. Avoid
+      // re-evaluating display-only fields and reciprocal checks already implied
+      // by the pair IDs/account IDs.
       return exists(sourcePath)
         && exists(destinationPath)
         && exists(recipientPath)
         && outTx.type == 'TRANSFER_OUT'
         && inTx.type == 'TRANSFER_IN'
-        && inTx.transferId == outTx.transferId
-        && inTx.amount is int
-        && inTx.counterpartyUid == request.auth.uid
-        && inTx.counterpartyAccountId == outTx.accountId
         && outTx.transferId is string
         && outTx.transferId.size() >= 16
         && outTx.transferId.size() <= 80
@@ -324,10 +324,9 @@ service cloud.firestore {
         && inTx.initiatedBy == 'CUSTOMER'
         && outTx.counterpartyUid != request.auth.uid
         && inTx.counterpartyUid == request.auth.uid
-        && outTx.accountId == inTx.counterpartyAccountId
-        && outTx.counterpartyAccountId == inTx.accountId
-        && outTx.counterpartyUid == inTx.ownerUid
-        && outTx.amount is int
+        && inTx.accountId == outTx.counterpartyAccountId
+        && inTx.counterpartyAccountId == outTx.accountId
+        && amount is int
         && amount > 0
         && inTx.amount == amount
         && outTx.credit == false
@@ -340,21 +339,19 @@ service cloud.firestore {
         && inTx.status == 'SUCCESS'
         && outTx.isDemo == true
         && inTx.isDemo == true
+        && outTx.faceVerified is bool
         && outTx.otpVerified == !outTx.faceVerified
+        && inTx.faceVerified == outTx.faceVerified
         && inTx.otpVerified == !inTx.faceVerified
         && faceVerificationMatchesThreshold(amount, outTx.faceVerified)
-        && inTx.faceVerified == outTx.faceVerified
         && outTx.channel == 'TDT_DEMO'
         && inTx.channel == 'TDT_DEMO'
         && outTx.createdAt == request.time
         && inTx.createdAt == request.time
         && outTx.completedAt == request.time
         && inTx.completedAt == request.time
-        && outTx.description is string
-        && outTx.description.size() <= 100
-        && inTx.description == outTx.description
-        && recipientProfile.role == 'CUSTOMER'
-        && recipientProfile.status == 'ACTIVE'
+        && recipient.role == 'CUSTOMER'
+        && recipient.status == 'ACTIVE'
         && sourceBefore.ownerUid == request.auth.uid
         && destinationBefore.ownerUid == outTx.counterpartyUid
         && sourceBefore.type == 'CHECKING'
@@ -369,8 +366,6 @@ service cloud.firestore {
         && destinationBefore.availableBalance is int
         && outTx.accountNumber == sourceBefore.number
         && outTx.counterpartyAccountNumber == destinationBefore.number
-        && inTx.accountNumber == destinationBefore.number
-        && inTx.counterpartyAccountNumber == sourceBefore.number
         && outTx.balanceBefore == sourceBefore.balance
         && outTx.availableBalanceBefore == sourceBefore.availableBalance
         && outTx.balanceAfter == sourceBefore.balance - amount
