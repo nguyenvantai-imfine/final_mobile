@@ -4,6 +4,8 @@ import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.text.method.HideReturnsTransformationMethod;
+import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -16,6 +18,7 @@ import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.PasswordStrengthEvaluator;
+import com.example.ck_mobile.utils.SessionManager;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.EmailAuthProvider;
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException;
@@ -26,6 +29,9 @@ public class ChangePasswordActivity extends BaseSecureActivity {
     private EditText etNew;
     private EditText etConfirm;
     private MaterialButton btnSubmit;
+    private ImageView ivToggleCurrent;
+    private ImageView ivToggleNew;
+    private ImageView ivToggleConfirm;
     private TextView tvPasswordStrength;
     private TextView tvValidationCount;
     private View[] strengthSegments;
@@ -64,6 +70,9 @@ public class ChangePasswordActivity extends BaseSecureActivity {
         etNew = findViewById(R.id.et_new_password);
         etConfirm = findViewById(R.id.et_confirm_password);
         btnSubmit = findViewById(R.id.btn_submit);
+        ivToggleCurrent = findViewById(R.id.iv_toggle_current);
+        ivToggleNew = findViewById(R.id.iv_toggle_new);
+        ivToggleConfirm = findViewById(R.id.iv_toggle_confirm);
 
         tvPasswordStrength = findViewById(R.id.tv_password_strength);
         tvValidationCount = findViewById(R.id.tv_validation_count);
@@ -92,6 +101,10 @@ public class ChangePasswordActivity extends BaseSecureActivity {
         View back = findViewById(R.id.btn_back);
         if (back != null) back.setOnClickListener(v -> finish());
         btnSubmit.setOnClickListener(v -> changePassword());
+
+        bindPasswordVisibilityToggle(etCurrent, ivToggleCurrent);
+        bindPasswordVisibilityToggle(etNew, ivToggleNew);
+        bindPasswordVisibilityToggle(etConfirm, ivToggleConfirm);
 
         etCurrent.addTextChangedListener(feedbackWatcher);
         etNew.addTextChangedListener(feedbackWatcher);
@@ -231,8 +244,12 @@ public class ChangePasswordActivity extends BaseSecureActivity {
                 .addOnSuccessListener(unused -> user.updatePassword(newPassword)
                         .addOnSuccessListener(done -> {
                             if (isFinishing() || isDestroyed()) return;
-                            Toast.makeText(this, "Đổi mật khẩu thành công.", Toast.LENGTH_SHORT).show();
-                            finish();
+                            Toast.makeText(this,
+                                    "Đổi mật khẩu thành công. Vui lòng đăng nhập lại bằng mật khẩu mới.",
+                                    Toast.LENGTH_LONG).show();
+                            // End the authenticated session and clear the entire protected task stack.
+                            SessionManager.getInstance(this)
+                                    .logoutAndRedirectToLogin(SessionManager.REASON_PASSWORD_CHANGED);
                         })
                         .addOnFailureListener(this::showPasswordError))
                 .addOnFailureListener(this::showPasswordError);
@@ -248,6 +265,36 @@ public class ChangePasswordActivity extends BaseSecureActivity {
             Toast.makeText(this, "Không thể đổi mật khẩu. Hãy kiểm tra mật khẩu hiện tại và thử lại.",
                     Toast.LENGTH_LONG).show();
         }
+    }
+
+    private void bindPasswordVisibilityToggle(EditText input, ImageView toggle) {
+        if (input == null || toggle == null) return;
+
+        toggle.setClickable(true);
+        toggle.setFocusable(true);
+        toggle.setContentDescription("Hiện mật khẩu");
+        toggle.setOnClickListener(v -> togglePasswordVisibility(input, toggle));
+    }
+
+    private void togglePasswordVisibility(EditText input, ImageView toggle) {
+        boolean currentlyVisible = Boolean.TRUE.equals(toggle.getTag());
+        boolean showPassword = !currentlyVisible;
+        int selection = input.getSelectionStart();
+
+        input.setTransformationMethod(showPassword
+                ? HideReturnsTransformationMethod.getInstance()
+                : PasswordTransformationMethod.getInstance());
+
+        if (selection >= 0) {
+            int safeSelection = Math.min(selection, input.getText().length());
+            input.setSelection(safeSelection);
+        }
+
+        toggle.setTag(showPassword);
+        toggle.setImageResource(showPassword
+                ? R.drawable.ic_visibility_off
+                : R.drawable.ic_visibility);
+        toggle.setContentDescription(showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu");
     }
 
     private boolean isStrongPassword(String password) {
