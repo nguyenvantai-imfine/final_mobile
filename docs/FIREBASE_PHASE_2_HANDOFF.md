@@ -58,3 +58,21 @@ The current `main` login flow reads `login_lookup/{lookupId}` and expects fields
 ## Important compatibility follow-up
 
 The approved ERD uses root-level `accounts` and `transactions`. The current `main` dashboard still displays a hardcoded aggregate balance and the `tai` branch AccountRepository uses nested subcollections. Do not assume account UI is migrated merely because the database seed completes. That code migration belongs to the subsequent app-integration phase.
+
+
+## T14 sample data status and safe execution handoff (2026-11-30)
+
+The existing firebase-seed folder is the T14 seed deliverable. Source audit on feature/tv1-phase-1 confirms it plans:
+- 2 Officer + 12 Customer Firebase Authentication users and matching users documents (11 active Customers, 1 locked Customer).
+- 28 root accounts: 12 Checking, 12 Saving and 4 Mortgage accounts.
+- 396 sample transactions; 72 demo orders; 12 KYC docs; 96 chat messages; 48 mortgage installments.
+- 42 login_lookup records; 24 account_lookup records; 12 service catalog records; 8 simulated HCMC branches; 8 banks; 4 savings rates; 16 demo audit logs; 1 config document.
+- Total planned Firestore documents: 781. Total Firebase Auth users: 14.
+
+The eight branch names/addresses/coordinates are illustrative demo records only, not verified TDT Bank offices. Every seeded data family is fabricated and intended for coursework/demo use.
+
+The seed script is dry-run by default. Run node seed.js from this folder to print the plan without writing to Firebase. The script requires node seed.js --apply to perform writes, checks that the Admin Service Account belongs to ebank-final, and refuses an empty/placeholder/short demo password. Existing Auth account passwords are preserved unless RESET_DEMO_PASSWORD=true; leave that setting false unless explicitly approved.
+
+T14 hardening: current Firestore Rules permit unauthenticated login_lookup document get only for demo emails ending @tdtbank.demo. seed.js now enforces DEMO_EMAIL_DOMAIN=tdtbank.demo at apply time to prevent an incompatible domain override. Commit: 2be067df1a9ba111e8545dfde158c4dc8e5067a3.
+
+Validation remains pending after the latest domain-guard patch: run node --check seed.js and node seed.js (dry-run). No --apply was run in this session. Do not run --apply, create Auth users, or write Firestore documents until the Project Owner separately approves the live seed operation and confirms credentials/project target. Keep Service Account JSON and .env local and untracked.
