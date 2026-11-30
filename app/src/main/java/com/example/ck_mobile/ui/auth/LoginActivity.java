@@ -89,7 +89,7 @@ public class LoginActivity extends AppCompatActivity {
         } else if (SessionManager.REASON_PASSWORD_CHANGED.equals(logoutReason)) {
             showBannerError("Mật khẩu đã được thay đổi. Vui lòng đăng nhập bằng mật khẩu mới.");
         } else if (SessionManager.REASON_MANUAL_LOGOUT.equals(logoutReason)) {
-            showBannerError("Bạn đã đăng xuất thành công. Vui lòng đăng nhập để tiếp tục.");
+            Toast.makeText(this, "Bạn đã đăng xuất thành công.", Toast.LENGTH_SHORT).show();
         }
     }
 
