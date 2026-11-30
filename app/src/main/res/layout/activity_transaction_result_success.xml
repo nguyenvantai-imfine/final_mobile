@@ -169,6 +169,7 @@
                     android:orientation="horizontal">
 
                     <TextView
+                                    android:id="@+id/text_transfer_result_amount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tx_result_success_amount"
@@ -207,6 +208,7 @@
                         android:textSize="11sp" />
 
                     <TextView
+                                    android:id="@+id/text_transfer_result_reference"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="6dp"
@@ -238,6 +240,7 @@
                         app:tint="@color/tdt_text_secondary" />
 
                     <TextView
+                                    android:id="@+id/text_transfer_result_time"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tx_result_success_time"
@@ -386,6 +389,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/text_transfer_result_recipient_name"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/tx_result_success_recipient_name"
@@ -394,6 +398,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/text_transfer_result_recipient_account"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/tx_result_success_recipient_bank"
@@ -438,6 +443,7 @@
                                 </FrameLayout>
 
                                 <TextView
+                                    android:id="@+id/text_transfer_result_sender_account"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/tx_result_success_sender_account"
@@ -462,6 +468,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
+                                    android:id="@+id/text_transfer_result_memo"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
@@ -497,6 +504,7 @@
                                 android:orientation="horizontal">
 
                                 <TextView
+                                    android:id="@+id/text_transfer_result_fee"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/tx_result_success_fee_value"
@@ -555,6 +563,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                                    android:id="@+id/text_transfer_result_demo_notice"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/tx_result_success_security_desc"
