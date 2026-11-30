@@ -3550,3 +3550,15 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 
 ### Next action
 - Owner pulls feature/tv1-phase-1, runs Gradle assemble/unit tests and the full Firestore Rules Emulator suite, then tests T29 camera challenge and T30 below/at/above-threshold transaction paths on a physical Android device. Deploy only Firestore Rules after the Emulator suite passes and the Owner reviews/approves.
+
+
+---
+
+## Session 56 — Owner-reported Android build validation (2026-12-01)
+
+- Owner ran `./gradlew :app:assembleDebug` on `feature/tv1-phase-1`: **BUILD SUCCESSFUL** (38 actionable tasks; 9 executed, 29 up-to-date).
+- Owner then ran `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL** (25 actionable tasks; 3 executed, 22 up-to-date).
+- Gradle emitted only deprecation notes and an incubating Problems report; no task failure was shown.
+- **Still pending:** Firestore Rules Emulator suite (`cd firestore-tests && npm test`) and physical-device T29/T30 acceptance.
+- Owner transcript then shows `cd ..` before the Rules deploy command. Since the working directory had been the repository root, this moves one directory above `final_mobile`. No Firebase CLI deployment result is present in the transcript; T28/T30 Rules must still be treated as not confirmed deployed.
+- Next: return to the repo root, run the Emulator suite, review its result, then deploy only Firestore Rules from the root if tests pass and the Owner approves.
