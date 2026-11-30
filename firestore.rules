@@ -157,6 +157,161 @@ service cloud.firestore {
         && request.resource.data.description.size() <= 100;
     }
 
+    function transferTransactionPath(txId) {
+      return /databases/$(database)/documents/transactions/$(txId);
+    }
+
+    // Validate both sides of one demo-only internal transfer. The sender's private
+    // account is debited and the recipient's private account is incremented in the
+    // same atomic write. The recipient balance is never exposed to the sender.
+    function validDemoTransferPair(outTx, inTx) {
+      let sourcePath = cashAccountPath(outTx.accountId);
+      let destinationPath = cashAccountPath(outTx.counterpartyAccountId);
+      let recipientPath = userPath(outTx.counterpartyUid);
+      let sourceBefore = get(sourcePath).data;
+      let sourceAfter = getAfter(sourcePath).data;
+      let destinationBefore = get(destinationPath).data;
+      let destinationAfter = getAfter(destinationPath).data;
+      let recipientProfile = get(recipientPath).data;
+      let amount = outTx.amount;
+
+      return exists(sourcePath)
+        && exists(destinationPath)
+        && exists(recipientPath)
+        && outTx.type == 'TRANSFER_OUT'
+        && inTx.type == 'TRANSFER_IN'
+        && outTx.transferId is string
+        && outTx.transferId.size() >= 16
+        && outTx.transferId.size() <= 80
+        && outTx.txId == outTx.transferId + '_OUT'
+        && inTx.txId == outTx.transferId + '_IN'
+        && outTx.pairedTxId == inTx.txId
+        && inTx.pairedTxId == outTx.txId
+        && outTx.ownerUid == request.auth.uid
+        && outTx.actorUid == request.auth.uid
+        && outTx.actorRole == 'CUSTOMER'
+        && outTx.initiatedBy == 'CUSTOMER'
+        && inTx.ownerUid == outTx.counterpartyUid
+        && inTx.actorUid == request.auth.uid
+        && inTx.actorRole == 'CUSTOMER'
+        && inTx.initiatedBy == 'CUSTOMER'
+        && outTx.counterpartyUid != request.auth.uid
+        && inTx.counterpartyUid == request.auth.uid
+        && outTx.accountId == inTx.counterpartyAccountId
+        && outTx.counterpartyAccountId == inTx.accountId
+        && outTx.counterpartyUid == inTx.ownerUid
+        && outTx.amount is int
+        && amount > 0
+        && inTx.amount == amount
+        && outTx.credit == false
+        && inTx.credit == true
+        && outTx.fee == 0
+        && inTx.fee == 0
+        && outTx.idempotencyKey == outTx.transferId
+        && inTx.idempotencyKey == outTx.transferId
+        && outTx.status == 'SUCCESS'
+        && inTx.status == 'SUCCESS'
+        && outTx.isDemo == true
+        && inTx.isDemo == true
+        && outTx.otpVerified == true
+        && inTx.otpVerified == true
+        && outTx.faceVerified == false
+        && inTx.faceVerified == false
+        && outTx.channel == 'TDT_DEMO'
+        && inTx.channel == 'TDT_DEMO'
+        && outTx.createdAt == request.time
+        && inTx.createdAt == request.time
+        && outTx.completedAt == request.time
+        && inTx.completedAt == request.time
+        && outTx.description is string
+        && outTx.description.size() <= 100
+        && inTx.description == outTx.description
+        && recipientProfile.role == 'CUSTOMER'
+        && recipientProfile.status == 'ACTIVE'
+        && sourceBefore.ownerUid == request.auth.uid
+        && destinationBefore.ownerUid == outTx.counterpartyUid
+        && sourceBefore.type == 'CHECKING'
+        && destinationBefore.type == 'CHECKING'
+        && sourceBefore.status == 'ACTIVE'
+        && destinationBefore.status == 'ACTIVE'
+        && sourceBefore.isDemo == true
+        && destinationBefore.isDemo == true
+        && sourceBefore.balance is int
+        && sourceBefore.availableBalance is int
+        && destinationBefore.balance is int
+        && destinationBefore.availableBalance is int
+        && outTx.accountNumber == sourceBefore.number
+        && outTx.counterpartyAccountNumber == destinationBefore.number
+        && inTx.accountNumber == destinationBefore.number
+        && inTx.counterpartyAccountNumber == sourceBefore.number
+        && outTx.balanceBefore == sourceBefore.balance
+        && outTx.availableBalanceBefore == sourceBefore.availableBalance
+        && outTx.balanceAfter == sourceBefore.balance - amount
+        && outTx.availableBalanceAfter == sourceBefore.availableBalance - amount
+        && sourceAfter.balance == sourceBefore.balance - amount
+        && sourceAfter.availableBalance == sourceBefore.availableBalance - amount
+        && destinationAfter.balance == destinationBefore.balance + amount
+        && destinationAfter.availableBalance == destinationBefore.availableBalance + amount
+        && sourceAfter.balance >= 0
+        && sourceAfter.availableBalance >= 0
+        && destinationAfter.balance >= 0
+        && destinationAfter.availableBalance >= 0
+        && sourceAfter.lastTransactionId == outTx.txId
+        && destinationAfter.lastTransactionId == inTx.txId
+        && sourceAfter.updatedAt == request.time
+        && destinationAfter.updatedAt == request.time;
+    }
+
+    function validDemoTransferTransactionCreate(txId) {
+      let data = request.resource.data;
+      let paired = getAfter(transferTransactionPath(data.pairedTxId)).data;
+      let outTx = data.type == 'TRANSFER_OUT' ? data : paired;
+      let inTx = data.type == 'TRANSFER_IN' ? data : paired;
+
+      return activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && !exists(transferTransactionPath(txId))
+        && existsAfter(transferTransactionPath(txId))
+        && data.txId == txId
+        && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
+        && data.pairedTxId is string
+        && existsAfter(transferTransactionPath(data.pairedTxId))
+        && data.keys().hasOnly([
+          'txId', 'transferId', 'pairedTxId',
+          'ownerUid', 'actorUid', 'actorRole', 'initiatedBy',
+          'accountId', 'accountNumber', 'counterpartyUid',
+          'counterpartyAccountId', 'counterpartyAccountNumber', 'counterpartyNameMasked',
+          'idempotencyKey', 'type', 'credit', 'amount', 'fee',
+          'balanceBefore', 'balanceAfter', 'availableBalanceBefore', 'availableBalanceAfter',
+          'description', 'status', 'otpVerified', 'faceVerified', 'channel',
+          'createdAt', 'completedAt', 'isDemo'
+        ])
+        && validDemoTransferPair(outTx, inTx);
+    }
+
+    function validDemoTransferAccountUpdate(accountId, txId) {
+      let data = getAfter(transferTransactionPath(txId)).data;
+      let paired = getAfter(transferTransactionPath(data.pairedTxId)).data;
+      let outTx = data.type == 'TRANSFER_OUT' ? data : paired;
+      let inTx = data.type == 'TRANSFER_IN' ? data : paired;
+
+      return !exists(transferTransactionPath(txId))
+        && existsAfter(transferTransactionPath(txId))
+        && data.txId == txId
+        && data.accountId == accountId
+        && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
+        && validDemoTransferPair(outTx, inTx)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && (
+          (accountId == outTx.accountId
+            && request.resource.data.lastTransactionId == outTx.txId)
+          || (accountId == outTx.counterpartyAccountId
+            && request.resource.data.lastTransactionId == inTx.txId)
+        );
+    }
+
     // USER PROFILE: only an active customer may update their own fullName/address.
     // Account creation/deletion and all privileged profile fields remain server-only.
     match /users/{uid} {
@@ -199,12 +354,15 @@ service cloud.firestore {
       allow create, delete: if false;
       allow update: if activeUser()
         && currentUser().role == 'CUSTOMER'
-        && resource.data.ownerUid == request.auth.uid
-        && resource.data.type == 'CHECKING'
-        && resource.data.status == 'ACTIVE'
-        && resource.data.isDemo == true
         && request.resource.data.lastTransactionId is string
-        && validCashAccountUpdate(accountId, request.resource.data.lastTransactionId);
+        && (
+          (resource.data.ownerUid == request.auth.uid
+            && resource.data.type == 'CHECKING'
+            && resource.data.status == 'ACTIVE'
+            && resource.data.isDemo == true
+            && validCashAccountUpdate(accountId, request.resource.data.lastTransactionId))
+          || validDemoTransferAccountUpdate(accountId, request.resource.data.lastTransactionId)
+        );
     }
 
     // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
@@ -217,7 +375,8 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create: if validDemoCashTransactionCreate(txId);
+      allow create: if validDemoCashTransactionCreate(txId)
+        || validDemoTransferTransactionCreate(txId);
       allow update, delete: if false;
     }
 
