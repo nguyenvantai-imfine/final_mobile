@@ -24,15 +24,11 @@ import com.google.firebase.auth.FirebaseUser;
 public class LogoutConfirmDialogFragment extends DialogFragment {
 
     public static final String TAG = "LogoutConfirmDialog";
+    public static final String REQUEST_KEY = "logout_confirmed";
     private static final String ARG_EMAIL = "arg_email";
 
     private ActivityLogoutDialogBinding binding;
-    private OnLogoutConfirmedListener listener;
     private final Handler handler = new Handler(Looper.getMainLooper());
-
-    public interface OnLogoutConfirmedListener {
-        void onLogoutConfirmed();
-    }
 
     public static LogoutConfirmDialogFragment newInstance(@Nullable String email) {
         LogoutConfirmDialogFragment fragment = new LogoutConfirmDialogFragment();
@@ -40,10 +36,6 @@ public class LogoutConfirmDialogFragment extends DialogFragment {
         args.putString(ARG_EMAIL, email);
         fragment.setArguments(args);
         return fragment;
-    }
-
-    public void setOnLogoutConfirmedListener(@Nullable OnLogoutConfirmedListener listener) {
-        this.listener = listener;
     }
 
     @Override
@@ -127,9 +119,7 @@ public class LogoutConfirmDialogFragment extends DialogFragment {
             handler.postDelayed(() -> {
                 if (!isAdded()) return;
                 dismissAllowingStateLoss();
-                if (listener != null) {
-                    listener.onLogoutConfirmed();
-                }
+                getParentFragmentManager().setFragmentResult(REQUEST_KEY, new Bundle());
             }, 350);
         });
     }
