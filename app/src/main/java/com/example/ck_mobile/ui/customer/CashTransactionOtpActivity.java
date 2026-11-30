@@ -56,7 +56,6 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private TextView timerText;
     private CountDownTimer countDownTimer;
     private boolean processingCredential;
-    private int linkAttempts;
 
     @Override
     protected String getRequiredRole() {
@@ -283,15 +282,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         createChallengeAfterPhoneLink();
                     })
                     .addOnFailureListener(error -> {
-                        processingCredential = false;
-                        linkAttempts++;
-                        if (linkAttempts >= 3) {
-                            Toast.makeText(this, "Đã vượt quá 3 lần xác thực. Vui lòng thử lại sau.", Toast.LENGTH_LONG).show();
-                            finish();
+                        if (error instanceof FirebaseAuthInvalidCredentialsException) {
+                            registerInvalidOtpAttempt();
                         } else {
-                            enteredCode.setLength(0);
-                            updateDigitSlots();
-                            if (confirmButton != null) confirmButton.setEnabled(verificationId != null);
+                            processingCredential = false;
+                            if (confirmButton != null) confirmButton.setEnabled(true);
                             Toast.makeText(this, "Không thể liên kết số điện thoại: " + error.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     });
