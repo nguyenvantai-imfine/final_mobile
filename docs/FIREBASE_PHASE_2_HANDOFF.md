@@ -164,3 +164,15 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - **Deployment state:** T28 Rules are committed on `feature/tv1-phase-1` only. The Owner previously deployed T26 Rules to `ebank-final`, but that does not include this T28 change. No T28 Rules deployment, Functions deployment, Storage deployment, seed apply, or live data mutation has occurred.
 - Run `cd firestore-tests && npm test` and Android Gradle build/unit tests before deploying. After successful tests and Owner approval, deploy only `firebase deploy --only firestore:rules --project ebank-final`.
 - Demo limitation: changing a shared rate document affects all demo accounts that reference that rateId. This does not implement production contractual rate versioning.
+
+ 
+## T30 high-value face-check Rules — source-only update (2026-12-01)
+
+- Added faceVerificationMatchesThreshold(amount, faceVerified), which reads config/limits.highValueThreshold and requires faceVerified=false below the threshold and true at/above it.
+- Cash transaction creation and paired internal transfer ledger validation both enforce the configured flag. Both rows of an internal transfer must carry the same face flag.
+- The Rules Emulator fixture now seeds config/limits.highValueThreshold = 10000000; seven T30 tests cover missing/valid flags, exact threshold, low-value regression and both transfer cases.
+- Android loads the same config before OTP generation. High-value transaction path opens the T29 CameraX/ML Kit challenge and only starts the in-app OTP flow after a successful camera challenge and capture result.
+- T29 camera image stays temporarily in app cache and is deleted when the Activity exits. No Storage upload or KYC document write occurs in T29/T30.
+- **Deployment state:** T30 Rules are committed to feature/tv1-phase-1 only. Owner deployment of earlier T26 Rules does not include T28/T30. No T30 Rules deployment, Functions/Storage deployment, seed apply or live data mutation occurred.
+- Run Android Gradle assemble + JUnit and cd firestore-tests && npm test before deploying. After successful Rules tests and Owner approval, deploy only firebase deploy --only firestore:rules --project ebank-final.
+- Security limitation: Rules validate a client-supplied boolean, not proof of trusted ML Kit execution. A modified client can forge the flag. Do not use this as production biometric authentication; a real implementation needs trusted server-side verification/attestation and anti-spoof controls.
