@@ -99,3 +99,20 @@ The T14 seed config otpValiditySeconds was aligned from 300 to 60 seconds for th
 First-use phone linking is now preceded by a backend OTP challenge so wrong phone-link codes are counted server-side. Once linked, a second fresh challenge and SMS OTP are required for the financial transaction. maxOtpAttempts comes from config/limits (demo seed value 3). T25 UI labels and server restrictions keep the flow demo-only.
 
 An isolated compile and six Node tests for the pure input/phone/idempotency validator passed 6/6. This does not establish that the full Functions package, Android app or live Firebase flow builds/runs. Full package tests, Auth/Firestore/Functions Emulator verification, Android Gradle tests and device acceptance remain pending. No live deployment or data change occurred.
+
+
+
+
+## T25 simplified flow update — 2026-11-30
+
+The Owner changed T25 to a demo-only in-app OTP flow to avoid phone-number and Blaze/Cloud Functions requirements:
+- Android locally generates a six-digit OTP and displays it in the OTP screen's in-app notification panel (60-second expiry, three attempts, resend).
+- Android then runs one Firestore transaction to update the owned demo Checking account's `balance` and `availableBalance`, preserve `holdAmount`, and append the matching `transactions` ledger row.
+- Firestore Rules source has been updated to allow only the matching atomic account+ledger write for an ACTIVE Customer's own ACTIVE demo Checking account. The paired records are linked by `lastTransactionId` and checked with `getAfter()`.
+- The T25 callable exports were removed from `functions/src/index.ts`; T12 `updateCustomerProfile` remains exported. T25 Cloud Functions are no longer needed or called by the app.
+
+**Deployment state:** Rules source is updated but not deployed. No live balances/data, Firebase Authentication phone provider, Cloud Functions, billing or other Firebase settings were changed.
+
+**Security limitation:** This is not real OTP delivery. The code is generated and checked in the Android client, so a modified client can bypass it. Use only fabricated demo accounts; do not use for real money or production banking.
+
+This update supersedes the earlier T25 source-only Callable/Phone Auth handoff above. Android build, Rules Emulator and device tests are pending.
