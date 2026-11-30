@@ -56,7 +56,6 @@ service cloud.firestore {
     function validSavingRateUpdate(rateId) {
       let auditId = request.resource.data.lastAuditLogId;
       let auditPath = rateAuditPath(auditId);
-      let audit = getAfter(auditPath).data;
       let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
 
       return officer()
@@ -78,23 +77,21 @@ service cloud.firestore {
         && auditId is string
         && !exists(auditPath)
         && existsAfter(auditPath)
-        && audit.logId == auditId
-        && audit.actorUid == request.auth.uid
-        && audit.actorRole == 'OFFICER'
-        && audit.action == 'UPDATE_SAVING_RATE'
-        && audit.targetType == 'RATE'
-        && audit.targetId == rateId
-        && audit.before.annualRateBps == resource.data.annualRateBps
-        && audit.after.annualRateBps == request.resource.data.annualRateBps
-        && audit.createdAt == request.time
-        && audit.isDemo == true;
+        && getAfter(auditPath).data.logId == auditId
+        && getAfter(auditPath).data.actorUid == request.auth.uid
+        && getAfter(auditPath).data.actorRole == 'OFFICER'
+        && getAfter(auditPath).data.action == 'UPDATE_SAVING_RATE'
+        && getAfter(auditPath).data.targetType == 'RATE'
+        && getAfter(auditPath).data.targetId == rateId
+        && getAfter(auditPath).data.before.annualRateBps == resource.data.annualRateBps
+        && getAfter(auditPath).data.after.annualRateBps == request.resource.data.annualRateBps
+        && getAfter(auditPath).data.createdAt == request.time
+        && getAfter(auditPath).data.isDemo == true;
     }
 
     function validSavingRateAuditCreate(logId) {
       let rateId = request.resource.data.targetId;
       let rateDocPath = savingRatePath(rateId);
-      let before = get(rateDocPath).data;
-      let after = getAfter(rateDocPath).data;
 
       return officer()
         && !exists(rateAuditPath(logId))
@@ -121,20 +118,20 @@ service cloud.firestore {
         && request.resource.data.isDemo == true
         && exists(rateDocPath)
         && existsAfter(rateDocPath)
-        && before.productType == 'SAVING'
-        && before.active == true
-        && before.isDemo == true
-        && before.annualRateBps is int
-        && after.annualRateBps is int
-        && after.annualRateBps >= 1
-        && after.annualRateBps <= 3000
-        && before.annualRateBps != after.annualRateBps
-        && request.resource.data.before.annualRateBps == before.annualRateBps
-        && request.resource.data.after.annualRateBps == after.annualRateBps
-        && after.updatedBy == request.auth.uid
-        && after.updatedAt == request.time
-        && after.effectiveFrom == request.time
-        && after.lastAuditLogId == logId;
+        && get(rateDocPath).data.productType == 'SAVING'
+        && get(rateDocPath).data.active == true
+        && get(rateDocPath).data.isDemo == true
+        && get(rateDocPath).data.annualRateBps is int
+        && getAfter(rateDocPath).data.annualRateBps is int
+        && getAfter(rateDocPath).data.annualRateBps >= 1
+        && getAfter(rateDocPath).data.annualRateBps <= 3000
+        && get(rateDocPath).data.annualRateBps != getAfter(rateDocPath).data.annualRateBps
+        && request.resource.data.before.annualRateBps == get(rateDocPath).data.annualRateBps
+        && request.resource.data.after.annualRateBps == getAfter(rateDocPath).data.annualRateBps
+        && getAfter(rateDocPath).data.updatedBy == request.auth.uid
+        && getAfter(rateDocPath).data.updatedAt == request.time
+        && getAfter(rateDocPath).data.effectiveFrom == request.time
+        && getAfter(rateDocPath).data.lastAuditLogId == logId;
     }
 
     function self(uid) {
@@ -379,11 +376,37 @@ service cloud.firestore {
         && destinationAfter.updatedAt == request.time;
     }
 
+    // Full transfer validation is performed on the TRANSFER_OUT row only.
+    // The paired TRANSFER_IN row must also be newly created in the same batch and
+    // point back to the OUT row. This avoids evaluating the large pair validator twice.
+    function validDemoTransferInboundCreate(data, paired) {
+      return paired.type == 'TRANSFER_OUT'
+        && paired.pairedTxId == data.txId
+        && paired.txId == data.pairedTxId
+        && paired.transferId == data.transferId
+        && paired.amount == data.amount
+        && paired.ownerUid == data.counterpartyUid
+        && paired.counterpartyUid == data.ownerUid
+        && paired.accountId == data.counterpartyAccountId
+        && paired.counterpartyAccountId == data.accountId
+        && paired.status == 'SUCCESS'
+        && paired.isDemo == true
+        && data.type == 'TRANSFER_IN'
+        && data.ownerUid == paired.counterpartyUid
+        && data.counterpartyUid == paired.ownerUid
+        && data.accountId == paired.counterpartyAccountId
+        && data.counterpartyAccountId == paired.accountId
+        && data.otpVerified == !data.faceVerified
+        && paired.otpVerified == !paired.faceVerified
+        && data.faceVerified == paired.faceVerified
+        && data.status == 'SUCCESS'
+        && data.isDemo == true;
+    }
+
     function validDemoTransferTransactionCreate(txId) {
       let data = request.resource.data;
-      let paired = getAfter(transferTransactionPath(data.pairedTxId)).data;
-      let outTx = data.type == 'TRANSFER_OUT' ? data : paired;
-      let inTx = data.type == 'TRANSFER_IN' ? data : paired;
+      let pairedPath = transferTransactionPath(data.pairedTxId);
+      let paired = getAfter(pairedPath).data;
 
       return activeUser()
         && currentUser().role == 'CUSTOMER'
@@ -392,7 +415,8 @@ service cloud.firestore {
         && data.txId == txId
         && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
         && data.pairedTxId is string
-        && existsAfter(transferTransactionPath(data.pairedTxId))
+        && !exists(pairedPath)
+        && existsAfter(pairedPath)
         && data.keys().hasOnly([
           'txId', 'transferId', 'pairedTxId',
           'ownerUid', 'actorUid', 'actorRole', 'initiatedBy',
@@ -403,7 +427,12 @@ service cloud.firestore {
           'description', 'status', 'otpVerified', 'faceVerified', 'channel',
           'createdAt', 'completedAt', 'isDemo'
         ])
-        && validDemoTransferPair(outTx, inTx);
+        && (
+          (data.type == 'TRANSFER_OUT'
+            && validDemoTransferPair(data, paired))
+          || (data.type == 'TRANSFER_IN'
+            && validDemoTransferInboundCreate(data, paired))
+        );
     }
 
     // Account updates validate only the local balance delta and the paired-row
