@@ -16,12 +16,14 @@ import {
   doc,
   getDoc,
   getDocs,
+  increment,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
   updateDoc,
-  where
+  where,
+  writeBatch
 } from "firebase/firestore";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -76,13 +78,17 @@ beforeEach(async () => {
       }],
 
       ["accounts/alice-checking", {
-        accountId: "alice-checking", ownerUid: "alice", type: "CHECKING", balance: 1000000
+        accountId: "alice-checking", number: "100000000001",
+        ownerUid: "alice", type: "CHECKING", status: "ACTIVE", isDemo: true,
+        balance: 1000000, availableBalance: 900000, holdAmount: 100000
       }],
       ["accounts/alice-mortgage", {
         accountId: "alice-mortgage", ownerUid: "alice", type: "MORTGAGE", outstandingPrincipal: 50000000
       }],
       ["accounts/bob-checking", {
-        accountId: "bob-checking", ownerUid: "bob", type: "CHECKING", balance: 2000000
+        accountId: "bob-checking", number: "100000000002",
+        ownerUid: "bob", type: "CHECKING", status: "ACTIVE", isDemo: true,
+        balance: 2000000, availableBalance: 2000000, holdAmount: 0
       }],
 
       ["transactions/tx-alice", {
@@ -122,7 +128,11 @@ beforeEach(async () => {
       ["login_lookup/invalid-domain", {
         isDemo: true, status: "ACTIVE", email: "alice@gmail.com"
       }],
-      ["account_lookup/012345678901", { isDemo: true, ownerUid: "alice" }]
+      ["account_lookup/012345678901", { isDemo: true, ownerUid: "alice" }],
+      ["account_lookup/100000000002", {
+        accountNumber: "100000000002", accountId: "bob-checking",
+        ownerUid: "bob", ownerNameMasked: "B*** C***", status: "ACTIVE", isDemo: true
+      }]
     ];
 
     for (const [documentPath, data] of seedDocuments) {
@@ -138,6 +148,155 @@ function customerDb(uid = "alice") {
 function officerDb() {
   return testEnv.authenticatedContext("officer").firestore();
 }
+
+describe("T26 demo internal transfer", () => {
+  it("allows one atomic paired debit, credit and immutable ledger write", async () => {
+    const db = customerDb("alice");
+    const transferId = "t26_demo_transfer_0001";
+    const outId = transferId + "_OUT";
+    const inId = transferId + "_IN";
+    const amount = 100000;
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: 900000,
+      availableBalance: 800000,
+      lastTransactionId: outId,
+      updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, "accounts/bob-checking"), {
+      balance: increment(amount),
+      availableBalance: increment(amount),
+      lastTransactionId: inId,
+      updatedAt: serverTimestamp()
+    });
+
+    batch.set(doc(db, "transactions/" + outId), {
+      txId: outId,
+      transferId,
+      pairedTxId: inId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      counterpartyUid: "bob",
+      counterpartyAccountId: "bob-checking",
+      counterpartyAccountNumber: "100000000002",
+      counterpartyNameMasked: "B*** C***",
+      idempotencyKey: transferId,
+      type: "TRANSFER_OUT",
+      credit: false,
+      amount,
+      fee: 0,
+      balanceBefore: 1000000,
+      balanceAfter: 900000,
+      availableBalanceBefore: 900000,
+      availableBalanceAfter: 800000,
+      description: "Demo transfer",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+
+    batch.set(doc(db, "transactions/" + inId), {
+      txId: inId,
+      transferId,
+      pairedTxId: outId,
+      ownerUid: "bob",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "bob-checking",
+      accountNumber: "100000000002",
+      counterpartyUid: "alice",
+      counterpartyAccountId: "alice-checking",
+      counterpartyAccountNumber: "100000000001",
+      idempotencyKey: transferId,
+      type: "TRANSFER_IN",
+      credit: true,
+      amount,
+      fee: 0,
+      description: "Demo transfer",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+
+    await assertSucceeds(batch.commit());
+
+    const source = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    const destination = await assertSucceeds(getDoc(doc(db, "accounts/bob-checking")));
+    assert.equal(source.get("balance"), 900000);
+    assert.equal(source.get("availableBalance"), 800000);
+    assert.equal(destination.get("balance"), 2100000);
+    assert.equal(destination.get("availableBalance"), 2100000);
+  });
+
+  it("denies a transfer if the sender omits the paired recipient ledger and credit", async () => {
+    const db = customerDb("alice");
+    const transferId = "t26_demo_transfer_0002";
+    const outId = transferId + "_OUT";
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: 900000,
+      availableBalance: 800000,
+      lastTransactionId: outId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + outId), {
+      txId: outId,
+      transferId,
+      pairedTxId: transferId + "_IN",
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      counterpartyUid: "bob",
+      counterpartyAccountId: "bob-checking",
+      counterpartyAccountNumber: "100000000002",
+      idempotencyKey: transferId,
+      type: "TRANSFER_OUT",
+      credit: false,
+      amount: 100000,
+      fee: 0,
+      balanceBefore: 1000000,
+      balanceAfter: 900000,
+      availableBalanceBefore: 900000,
+      availableBalanceAfter: 800000,
+      description: "Incomplete transfer",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+
+    await assertFails(batch.commit());
+  });
+
+  it("allows safe recipient lookup but does not expose another customer's account balance", async () => {
+    const db = customerDb("alice");
+    const lookup = await assertSucceeds(getDoc(doc(db, "account_lookup/100000000002")));
+    assert.equal(lookup.get("ownerNameMasked"), "B*** C***");
+    assert.equal(lookup.get("accountId"), "bob-checking");
+    await assertFails(getDoc(doc(db, "accounts/bob-checking")));
+  });
+});
 
 describe("TDT Bank Firestore Rules – unauthenticated access", () => {
   it("denies private banking data but permits only valid demo login lookup", async () => {
