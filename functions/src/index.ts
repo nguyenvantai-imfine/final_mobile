@@ -130,8 +130,3 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
   }
 });
 
-export {
-  createCashTransactionChallenge,
-  registerCashOtpFailure,
-  executeCashTransaction
-} from "./cashTransactions";
