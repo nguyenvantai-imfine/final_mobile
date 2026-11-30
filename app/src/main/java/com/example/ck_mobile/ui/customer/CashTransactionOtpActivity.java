@@ -11,6 +11,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
@@ -19,6 +22,8 @@ import com.example.ck_mobile.repository.InternalTransferRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.NumberFormat;
 import java.security.SecureRandom;
@@ -40,6 +45,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
+    private static final long DEFAULT_HIGH_VALUE_THRESHOLD_VND = 10_000_000L;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private String accountId;
@@ -57,6 +63,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private int failedAttempts;
     private boolean otpExpired;
     private boolean processing;
+    private boolean securityCheckComplete;
+    private boolean faceVerified;
+    private long highValueThresholdVnd = DEFAULT_HIGH_VALUE_THRESHOLD_VND;
+
+    private final ActivityResultLauncher<Intent> faceAuthorizationLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), this::onFaceAuthorizationResult);
 
     private final StringBuilder enteredCode = new StringBuilder();
     private final List<TextView> digitSlots = new ArrayList<>();
@@ -102,7 +114,101 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
 
         bindOtpControls();
         bindTransactionSummary();
+        loadThresholdAndStartSecurityStep();
+    }
+
+    private void loadThresholdAndStartSecurityStep() {
+        securityCheckComplete = false;
+        setOtpKeypadEnabled(false);
+        if (notificationText != null) {
+            notificationText.setText("Đang tải ngưỡng xác thực giao dịch từ cấu hình ngân hàng...");
+        }
+        if (timerText != null) timerText.setText("Đang kiểm tra yêu cầu bảo mật");
+
+        FirebaseFirestore.getInstance().collection("config").document("limits").get()
+                .addOnSuccessListener(this, (DocumentSnapshot document) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Object rawThreshold = document == null || !document.exists()
+                            ? null : document.get("highValueThreshold");
+                    if (!(rawThreshold instanceof Number)) {
+                        failSecurityConfiguration("Thiếu ngưỡng giao dịch giá trị cao trong config/limits.");
+                        return;
+                    }
+                    double raw = ((Number) rawThreshold).doubleValue();
+                    long configured = ((Number) rawThreshold).longValue();
+                    if (!Double.isFinite(raw) || raw != (double) configured || configured <= 0L) {
+                        failSecurityConfiguration("Ngưỡng giao dịch giá trị cao không hợp lệ.");
+                        return;
+                    }
+
+                    highValueThresholdVnd = configured;
+                    if (amount >= highValueThresholdVnd) {
+                        launchFaceAuthorization();
+                    } else {
+                        securityCheckComplete = true;
+                        setOtpKeypadEnabled(true);
+                        generateDemoOtp();
+                    }
+                })
+                .addOnFailureListener(this, error -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        failSecurityConfiguration(
+                                "Không thể tải cấu hình bảo mật. Giao dịch đã bị dừng để an toàn.");
+                    }
+                });
+    }
+
+    private void launchFaceAuthorization() {
+        if (isFinishing() || isDestroyed()) return;
+        setOtpKeypadEnabled(false);
+        if (notificationText != null) {
+            notificationText.setText("Giao dịch từ " + formatVnd(highValueThresholdVnd)
+                    + " cần hoàn thành bước kiểm tra khuôn mặt trước khi tạo OTP.");
+        }
+        if (timerText != null) timerText.setText("Đang chờ kiểm tra khuôn mặt");
+        Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+        intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE,
+                CustomerEkycFaceActivity.PURPOSE_TRANSACTION_AUTH);
+        faceAuthorizationLauncher.launch(intent);
+    }
+
+    private void onFaceAuthorizationResult(ActivityResult result) {
+        if (isFinishing() || isDestroyed()) return;
+        Intent data = result == null ? null : result.getData();
+        boolean passed = result != null && result.getResultCode() == RESULT_OK
+                && data != null
+                && data.getBooleanExtra(CustomerEkycFaceActivity.EXTRA_FACE_VERIFIED, false);
+        if (!passed) {
+            Toast.makeText(this,
+                    "Giao dịch giá trị cao cần hoàn thành kiểm tra khuôn mặt. Giao dịch đã bị hủy.",
+                    Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        faceVerified = true;
+        securityCheckComplete = true;
+        setOtpKeypadEnabled(true);
         generateDemoOtp();
+    }
+
+    private void setOtpKeypadEnabled(boolean enabled) {
+        GridLayout keypad = findViewById(R.id.keypad_otp);
+        if (keypad != null) {
+            for (int i = 0; i < keypad.getChildCount(); i++) {
+                keypad.getChildAt(i).setEnabled(enabled);
+            }
+        }
+        ImageButton backspace = findViewById(R.id.button_otp_backspace);
+        if (backspace != null) backspace.setEnabled(enabled);
+        if (confirmButton != null) confirmButton.setEnabled(false);
+    }
+
+    private void failSecurityConfiguration(String message) {
+        securityCheckComplete = false;
+        setOtpKeypadEnabled(false);
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        finish();
     }
 
     private void bindOtpControls() {
@@ -179,9 +285,13 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
 
         expiresAtMs = System.currentTimeMillis() + OTP_VALIDITY_MS;
         if (notificationText != null) {
-            notificationText.setText("THÔNG BÁO TDT BANK\n"
+            String faceNotice = faceVerified
+                    ? "\\nKiểm tra khuôn mặt demo: Đã hoàn tất."
+                    : "";
+            notificationText.setText("THÔNG BÁO TDT BANK\\n"
                     + "Mã OTP demo của bạn: " + generatedOtp
-                    + "\nMã có hiệu lực trong 60 giây. Đây là mã mô phỏng hiển thị trong ứng dụng.");
+                    + "\\nMã có hiệu lực trong 60 giây. Đây là mã mô phỏng hiển thị trong ứng dụng."
+                    + faceNotice);
         }
         if (timerText != null) timerText.setText("Mã OTP còn hiệu lực 01:00");
         if (confirmButton != null) confirmButton.setEnabled(false);
@@ -217,7 +327,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     }
 
     private void appendDigit(String digit) {
-        if (processing || otpExpired || enteredCode.length() >= 6) return;
+        if (!securityCheckComplete || processing || otpExpired || enteredCode.length() >= 6) return;
         enteredCode.append(digit);
         updateDigitSlots();
         if (enteredCode.length() == 6 && confirmButton != null) {
@@ -226,7 +336,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     }
 
     private void removeDigit() {
-        if (processing || otpExpired || enteredCode.length() == 0) return;
+        if (!securityCheckComplete || processing || otpExpired || enteredCode.length() == 0) return;
         enteredCode.deleteCharAt(enteredCode.length() - 1);
         updateDigitSlots();
         if (confirmButton != null) confirmButton.setEnabled(false);
@@ -240,7 +350,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     }
 
     private void submitEnteredCode() {
-        if (processing) return;
+        if (!securityCheckComplete || processing) return;
         if (otpExpired || System.currentTimeMillis() >= expiresAtMs) {
             expireOtp("Mã OTP đã hết hạn. Vui lòng tạo mã mới.");
             return;
@@ -285,7 +395,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             new InternalTransferRepository().executeDemoInternalTransfer(
                     user.getUid(), transferId, accountId, accountNumber,
                     recipientUid, recipientAccountId, recipientAccountNumber,
-                    recipientNameMasked, amount, description,
+                    recipientNameMasked, amount, description, faceVerified,
                     new InternalTransferRepository.Callback() {
                         @Override
                         public void onSuccess(InternalTransferRepository.Result result) {
@@ -324,7 +434,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         }
 
         new CashTransactionRepository().executeDemoCashTransaction(
-                user.getUid(), accountId, type, amount,
+                user.getUid(), accountId, type, amount, faceVerified,
                 new CashTransactionRepository.Callback() {
                     @Override
                     public void onSuccess(CashTransactionRepository.Result result) {
