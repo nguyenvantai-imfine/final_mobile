@@ -100,3 +100,14 @@ Android Phone Authentication must be enabled and configured with test phone numb
 If a signed-in Customer's Firebase Auth account has no linked phone provider, Android first creates a server challenge and then links the profile phone using Firebase Phone Auth. Incorrect link OTP entries are counted by the server challenge. After linking succeeds, Android creates a fresh cash-transaction challenge and requires a second SMS OTP before execution. This avoids treating the phone-link OTP itself as the financial transaction approval.
 
 The configured config/limits.maxOtpAttempts is bounded by the server (1–5); the demo seed sets it to 3. The challenge validity is 60 seconds. Configure Firebase Phone Authentication and test numbers before device testing.
+
+
+
+
+## T25 status update — 2026-11-30
+
+The Android T25 demo flow no longer calls Cloud Functions. The three historical callable implementations in `src/cashTransactions.ts` are no longer exported from `src/index.ts`, so they are not part of the deployed Functions API. The T12 `updateCustomerProfile` export remains.
+
+T25 now uses a six-digit OTP generated and displayed inside the Android app, then performs a Firestore transaction that updates an owned demo Checking account and creates the matching ledger entry. The Firestore Rules source constrains the paired writes; Rules deployment and Emulator/device verification are still pending.
+
+The in-app OTP is client-generated and is not production-grade security. This path is only for fabricated coursework/demo accounts. Do not use it for real funds.
