@@ -492,6 +492,8 @@
 
     <!-- T26 Internal transfer demo -->
     <string name="t26_recipient_account_hint">Nhập số tài khoản TDT Bank</string>
+    <string name="t26_recipient_account_label">Số tài khoản TDT Bank người nhận</string>
+    <string name="t26_demo_notice">Chỉ chuyển tiền giữa tài khoản demo TDT Bank. Không dùng cho tiền thật.</string>
     <!-- Internal Transfer Screen -->
     <string name="internal_transfer_form_title">Chuyển Tiền Nội Bộ</string>
     <string name="account_payment_title">Tài khoản thanh toán</string>
