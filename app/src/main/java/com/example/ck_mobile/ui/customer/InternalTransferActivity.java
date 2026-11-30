@@ -76,6 +76,24 @@ public class InternalTransferActivity extends BaseSecureActivity {
         charCountView = findViewById(R.id.char_count);
         continueButton = findViewById(R.id.btn_continue);
 
+        if (recipientInput != null) {
+            recipientInput.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    String entered = s == null ? "" : s.toString().replaceAll("\\D", "");
+                    if (recipientAccountNumber != null && !recipientAccountNumber.equals(entered)) {
+                        recipientUid = null;
+                        recipientAccountId = null;
+                        recipientAccountNumber = null;
+                        recipientNameMasked = null;
+                        View card = findViewById(R.id.recipient_verified_card);
+                        if (card != null) card.setVisibility(View.GONE);
+                    }
+                }
+                @Override public void afterTextChanged(Editable s) {}
+            });
+        }
+
         View lookup = findViewById(R.id.btn_lookup_recipient);
         if (lookup != null) lookup.setOnClickListener(v -> lookupRecipient());
         View clear = findViewById(R.id.btn_clear_recipient);
@@ -204,6 +222,7 @@ public class InternalTransferActivity extends BaseSecureActivity {
                         return;
                     }
 
+                    if (recipientInput != null) recipientInput.setText(number);
                     recipientUid = owner;
                     recipientAccountId = accountId;
                     recipientAccountNumber = number;
@@ -217,7 +236,6 @@ public class InternalTransferActivity extends BaseSecureActivity {
                     }
                     View card = findViewById(R.id.recipient_verified_card);
                     if (card != null) card.setVisibility(View.VISIBLE);
-                    if (recipientInput != null) recipientInput.setText(number);
                     Toast.makeText(this, "Đã tìm thấy người nhận demo.", Toast.LENGTH_SHORT).show();
                 })
                 .addOnFailureListener(error -> {
