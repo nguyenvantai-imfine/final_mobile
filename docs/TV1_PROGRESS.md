@@ -3058,3 +3058,35 @@ Record the exact command output and fix any failure before device acceptance. Af
 - Dynamic password-strength feedback: **SOURCE FIX COMMITTED — PREVIOUS STATIC RESOURCE AUDIT PASS — ISOLATED LOGIC CHECK 14/14 — GRADLE / DEVICE CHECK PENDING**.
 - Visibility controls + forced logout: **SOURCE FIX COMMITTED — STATIC REFERENCE AUDIT PASS — GRADLE / DEVICE CHECK PENDING**.
 - T12 remains **IN PROGRESS** until current-source build/unit tests and complete Change Password device acceptance pass, and the Owner resolves the phone-edit deferral decision. Do not start T13.
+
+
+---
+
+## Session 46 — T12 Owner acceptance and T13 start (2026-11-30)
+
+### T12 closure — Owner confirmation
+- Owner explicitly confirmed that the T12 fixes are complete and authorized moving to T13.
+- Record T12 as **OWNER CONFIRMED COMPLETE** on the integration branch. This is Owner-reported acceptance; the Coordinator did not independently rerun the Android build or device scenarios in this session.
+- Preserve the approved Spark-compatible security boundary: Customer self-edit is restricted to `fullName` and `address`; phone remains read-only/deferred because it is a login alias requiring a safe uniqueness + `login_lookup` synchronization design; password changes use Firebase Auth reauthentication + `updatePassword` and never Firestore.
+- Firestore Rules Emulator 19/19 PASS, Android `assembleDebug` / `testDebugUnitTest` PASS, Rules deployment to `ebank-final`, and Owner's profile/password acceptance are recorded in the preceding sessions and conversation. Do not claim these were rerun in Session 46.
+- No new source, Firebase, production data, deployment, or billing changes were made as part of this documentation update.
+
+### T13 — Officer Home + Customer List (STARTED)
+**Authoritative task definition from `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet “Lộ trình”:**
+- Task: **T13**; group: Officer; planned owner: TV3; effort: 4; priority: High; dependency: T09.
+- Scope: Officer Home + customer list using RecyclerView + Firestore.
+- Acceptance criterion: Officer can see the customer list.
+
+**Source audit on `feature/tv1-phase-1` (read-only):**
+- `OfficerMainActivity` exists, extends `BaseSecureActivity`, requires `ROLE_OFFICER`, and inflates `activity_officer_dashboard`. It loads the signed-in Officer profile and dashboard KPIs through `BankDataRepository`.
+- `OfficerNavigation` already routes the Officer “Khách hàng” tab to `OfficerCustomerManagementActivity`.
+- `OfficerCustomerManagementActivity` exists, extends `BaseSecureActivity`, requires `ROLE_OFFICER`, calls `BankDataRepository.getCustomers()`, and supports text search plus status counters.
+- The current customer list is **not yet RecyclerView-based**: the Activity creates MaterialCardView rows dynamically inside `customer_results_container` (a LinearLayout). The XML also contains static sample cards, which are cleared at runtime before Firestore results are rendered.
+- `BankDataRepository.getCustomers()` queries `users` filtered by `role == CUSTOMER`, then reads root `accounts` and `kyc` to enrich customer rows and sorts by name. Current Firestore Rules permit `users`, `accounts` and `kyc` list reads only for an active Officer through `officer()`.
+- Manifest already registers `OfficerMainActivity` and `OfficerCustomerManagementActivity`.
+
+**T13 implementation status:** **PARTIALLY IMPLEMENTED — RECYCLERVIEW REQUIREMENT NOT MET — VALIDATION PENDING.** Existing dashboard/navigation/Firestore list behavior should be preserved; next implementation slice is to replace the dynamic LinearLayout customer rows with a RecyclerView + dedicated adapter/item layout, preserving the current visual style, search and counters. Do not alter Customer navigation or weaken Firestore Rules. Verify the existing sample cards remain non-authoritative and that only Firestore data is shown at runtime.
+
+**Validation boundary:** No source files were changed; no Gradle build, unit test, Emulator test or device test was run in Session 46. No Firestore deployment or live data mutation was performed.
+
+**Next actions:** Implement the RecyclerView adapter and row layout; wire it into `OfficerCustomerManagementActivity`; audit search/filter behavior and empty/error/loading states; run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`; then have Owner verify Officer login → dashboard → customer tab → Firestore-backed list. Stop before T14 or other tasks until Owner accepts T13.
