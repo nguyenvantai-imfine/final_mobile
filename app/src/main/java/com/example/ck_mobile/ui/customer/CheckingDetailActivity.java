@@ -184,9 +184,19 @@ public class CheckingDetailActivity extends BaseSecureActivity {
             applyTransactionFilter();
         });
 
+        View transferAction = findViewById(R.id.btn_action_transfer);
+        if (transferAction != null) transferAction.setOnClickListener(v -> {
+            if (currentAccount == null) {
+                Toast.makeText(this, "Tài khoản chưa sẵn sàng.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent intent = new Intent(this, InternalTransferActivity.class);
+            intent.putExtra(InternalTransferActivity.EXTRA_SOURCE_ACCOUNT_ID, currentAccount.getAccountId());
+            startActivity(intent);
+        });
+
         int[] devIds = {
                 R.id.btn_more_checking,
-                R.id.btn_action_transfer,
                 R.id.btn_action_scan_qr,
                 R.id.btn_action_manage_card,
                 R.id.btn_advanced_filter,
