@@ -116,3 +116,22 @@ The Owner changed T25 to a demo-only in-app OTP flow to avoid phone-number and B
 **Security limitation:** This is not real OTP delivery. The code is generated and checked in the Android client, so a modified client can bypass it. Use only fabricated demo accounts; do not use for real money or production banking.
 
 This update supersedes the earlier T25 source-only Callable/Phone Auth handoff above. Android build, Rules Emulator and device tests are pending.
+
+
+## T25 Firestore Rules deployment confirmation — 2026-11-30
+
+- The Owner reports that the updated repository Firestore Rules were successfully deployed to the live Firebase project `ebank-final`.
+- After deployment, the Owner confirmed the Customer demo deposit confirmation succeeds; the earlier `PERMISSION_DENIED: Missing or insufficient permissions` error no longer blocks that tested path.
+- This is Owner-reported evidence. No independent Firebase Console inspection or live-document read was performed by the Coordinator in this update.
+- Do not infer that all T25 cases have passed. Withdrawal, insufficient available balance, incorrect/expired OTP, resend, concurrent/replayed requests and ledger reconciliation still need separate evidence.
+- The deployed client-write exception is strictly demo-only. The OTP is generated and verified in the Android client and is not trusted production 2FA. Do not use for real funds.
+- Only Firestore Rules were deployed; this does not imply deployment of Functions, Storage Rules, indexes or Hosting. No seed apply, balance reset, Auth provider change or billing upgrade is reported.
+
+## T26 internal transfer — implementation handoff
+
+- Workbook: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`, row 30.
+- Requirement: choose an internal recipient account, review/confirm the transfer, and pass the existing demo OTP step. Planned effort 4 hours; dependencies T24 and T23; acceptance: internal transfer works correctly.
+- Existing `activity_internal_transfer.xml` is a UI starting point only. Audit its bindings, navigation, recipient lookup, account schema and existing confirmation/OTP/result screens before coding.
+- Proposed coursework-only contract: transfer between ACTIVE demo Checking accounts; validate owner/source, recipient, amount, available balance and self-transfer; atomically debit source, credit destination and create reconciled immutable sender/recipient ledger rows sharing a transfer ID.
+- Any new Firestore Rules must validate the complete atomic transfer pair and both account deltas, while denying arbitrary client balance or ledger writes. Do not deploy changed Rules without explicit Owner approval.
+- Local in-app OTP is demo-only and bypassable. No trusted backend, production 2FA, interbank rail or real-money settlement is implied.
