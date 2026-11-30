@@ -226,7 +226,7 @@ service cloud.firestore {
         && faceVerificationMatchesThreshold(
           request.resource.data.amount, request.resource.data.faceVerified)
         && request.resource.data.isDemo == true
-        && request.resource.data.otpVerified == true
+        && request.resource.data.otpVerified == !request.resource.data.faceVerified
         && request.resource.data.status == 'SUCCESS'
         && request.resource.data.channel == 'TDT_DEMO'
         && request.resource.data.createdAt == request.time
@@ -330,8 +330,8 @@ service cloud.firestore {
         && inTx.status == 'SUCCESS'
         && outTx.isDemo == true
         && inTx.isDemo == true
-        && outTx.otpVerified == true
-        && inTx.otpVerified == true
+        && outTx.otpVerified == !outTx.faceVerified
+        && inTx.otpVerified == !inTx.faceVerified
         && faceVerificationMatchesThreshold(amount, outTx.faceVerified)
         && inTx.faceVerified == outTx.faceVerified
         && outTx.channel == 'TDT_DEMO'
