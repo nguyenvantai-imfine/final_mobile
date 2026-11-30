@@ -21,13 +21,10 @@ import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.functions.FirebaseFunctions;
 
 import java.text.NumberFormat;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
 public class CashTransactionActivity extends BaseSecureActivity {
     public static final String EXTRA_TYPE = "cash_transaction_type";
@@ -211,7 +208,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
                 withdrawBalanceView.setText(formatVnd((long) checkingAccount.getBalance()));
             }
             TextView amountInWords = findViewById(R.id.amount_in_words);
-            if (amountInWords != null) amountInWords.setText("Số dư khả dụng được kiểm tra lại phía máy chủ.");
+            if (amountInWords != null) amountInWords.setText("Số dư khả dụng được kiểm tra lại trước khi cập nhật.");
         }
     }
 
@@ -257,6 +254,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
             Toast.makeText(this, "Tài khoản đang được tải. Vui lòng thử lại.", Toast.LENGTH_SHORT).show();
             return;
         }
+
         long amount;
         try {
             if ("DEPOSIT".equals(transactionType)) {
@@ -270,94 +268,29 @@ public class CashTransactionActivity extends BaseSecureActivity {
             Toast.makeText(this, "Số tiền không hợp lệ.", Toast.LENGTH_SHORT).show();
             return;
         }
+
         if (amount <= 0) {
             Toast.makeText(this, "Vui lòng nhập số tiền nguyên dương.", Toast.LENGTH_SHORT).show();
             return;
         }
         if ("WITHDRAW".equals(transactionType) && amount > checkingAccount.getBalance()) {
-            Toast.makeText(this, "Số dư khả dụng trên màn hình không đủ. Máy chủ sẽ kiểm tra lại khi xác nhận.",
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Số dư khả dụng không đủ để rút tiền.", Toast.LENGTH_LONG).show();
             return;
         }
-        if (continueButton != null) continueButton.setEnabled(false);
+
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             finish();
             return;
         }
-        db.collection("users").document(user.getUid()).get()
-                .addOnSuccessListener(profile -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    String phone = toE164(profile.getString("phone"));
-                    if (phone.isEmpty()) {
-                        enableContinue();
-                        Toast.makeText(this, "Hồ sơ chưa có số điện thoại hợp lệ để nhận OTP.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    String authPhone = toE164(user.getPhoneNumber());
-                    if (!authPhone.isEmpty() && !authPhone.equals(phone)) {
-                        enableContinue();
-                        Toast.makeText(this,
-                                "Số điện thoại Firebase Auth không khớp hồ sơ. Cần xử lý liên kết số điện thoại trước khi giao dịch.",
-                                Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    boolean needsPhoneLink = authPhone.isEmpty();
-                    createChallengeAndLaunch(phone, amount, needsPhoneLink);
-                })
-                .addOnFailureListener(error -> {
-                    enableContinue();
-                    Toast.makeText(this, "Không đọc được số điện thoại hồ sơ. Vui lòng thử lại.", Toast.LENGTH_LONG).show();
-                });
-    }
 
-    private void createChallengeAndLaunch(String phone, long amount, boolean needsPhoneLink) {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("accountId", checkingAccount.getAccountId());
-        payload.put("type", transactionType);
-        payload.put("amount", amount);
-        FirebaseFunctions.getInstance("asia-southeast1")
-                .getHttpsCallable("createCashTransactionChallenge")
-                .call(payload)
-                .addOnSuccessListener(result -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    Object data = result.getData();
-                    if (!(data instanceof Map)) {
-                        enableContinue();
-                        Toast.makeText(this, "Phản hồi tạo OTP không hợp lệ.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    Map<?, ?> response = (Map<?, ?>) data;
-                    String challengeId = response.get("challengeId") == null
-                            ? null : String.valueOf(response.get("challengeId"));
-                    String serverPhone = response.get("phoneNumber") == null
-                            ? null : String.valueOf(response.get("phoneNumber"));
-                    if (challengeId == null || !phone.equals(serverPhone)) {
-                        enableContinue();
-                        Toast.makeText(this, "Số điện thoại OTP không khớp hồ sơ.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    launchOtp(phone, amount, challengeId, needsPhoneLink);
-                })
-                .addOnFailureListener(error -> {
-                    enableContinue();
-                    Toast.makeText(this, readableFunctionError(error), Toast.LENGTH_LONG).show();
-                });
-    }
-
-    private void launchOtp(String phone, long amount, @Nullable String challengeId, boolean needsPhoneLink) {
         Intent intent = new Intent(this, CashTransactionOtpActivity.class);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, checkingAccount.getAccountId());
         intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, checkingAccount.getAccountNumber());
         intent.putExtra(CashTransactionOtpActivity.EXTRA_TYPE, transactionType);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, amount);
-        intent.putExtra(CashTransactionOtpActivity.EXTRA_PHONE, phone);
-        intent.putExtra(CashTransactionOtpActivity.EXTRA_CHALLENGE_ID, challengeId);
-        intent.putExtra(CashTransactionOtpActivity.EXTRA_NEEDS_PHONE_LINK, needsPhoneLink);
         startActivity(intent);
-        enableContinue();
     }
-
 
     private void setNestedText(View root, String... values) {
         java.util.ArrayList<TextView> textViews = new java.util.ArrayList<>();
@@ -380,18 +313,6 @@ public class CashTransactionActivity extends BaseSecureActivity {
         }
     }
 
-    private void enableContinue() {
-        if (continueButton != null) continueButton.setEnabled(true);
-    }
-
-    private String toE164(String raw) {
-        if (raw == null) return "";
-        String value = raw.trim().replaceAll("[\\s\\-().]", "");
-        if (value.startsWith("0")) value = "+84" + value.substring(1);
-        else if (value.startsWith("84")) value = "+" + value;
-        return value.matches("^\\+84\\d{9,10}$") ? value : "";
-    }
-
     private String maskAccountNumber(String value) {
         if (value == null) return "••••";
         String digits = value.replaceAll("\\s+", "");
@@ -402,9 +323,4 @@ public class CashTransactionActivity extends BaseSecureActivity {
         return NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(amount) + " đ";
     }
 
-    private String readableFunctionError(Exception error) {
-        String message = error == null ? "" : error.getMessage();
-        if (message == null || message.trim().isEmpty()) return "Không thể khởi tạo giao dịch. Vui lòng thử lại.";
-        return message.replace("INTERNAL: ", "").replace("FAILED_PRECONDITION: ", "");
-    }
 }
