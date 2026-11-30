@@ -26,6 +26,100 @@ service cloud.firestore {
       return activeUser() && currentUser().role == 'OFFICER';
     }
 
+    function savingRatePath(rateId) {
+      return /databases/$(database)/documents/rates/$(rateId);
+    }
+
+    function rateAuditPath(logId) {
+      return /databases/$(database)/documents/audit_logs/$(logId);
+    }
+
+    // T28: a saving-rate update must be paired with one immutable audit row
+    // in the same atomic Firestore write. Client writes are limited to demo rates.
+    function validSavingRateUpdate(rateId) {
+      let auditId = request.resource.data.lastAuditLogId;
+      let auditPath = rateAuditPath(auditId);
+      let audit = getAfter(auditPath).data;
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+
+      return officer()
+        && resource.data.productType == 'SAVING'
+        && resource.data.active == true
+        && resource.data.isDemo == true
+        && changedKeys.hasAll([
+          'annualRateBps', 'effectiveFrom', 'updatedAt', 'updatedBy', 'lastAuditLogId'
+        ])
+        && changedKeys.hasOnly([
+          'annualRateBps', 'effectiveFrom', 'updatedAt', 'updatedBy', 'lastAuditLogId'
+        ])
+        && request.resource.data.annualRateBps is int
+        && request.resource.data.annualRateBps >= 1
+        && request.resource.data.annualRateBps <= 3000
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.effectiveFrom == request.time
+        && auditId is string
+        && !exists(auditPath)
+        && existsAfter(auditPath)
+        && audit.logId == auditId
+        && audit.actorUid == request.auth.uid
+        && audit.actorRole == 'OFFICER'
+        && audit.action == 'UPDATE_SAVING_RATE'
+        && audit.targetType == 'RATE'
+        && audit.targetId == rateId
+        && audit.before.annualRateBps == resource.data.annualRateBps
+        && audit.after.annualRateBps == request.resource.data.annualRateBps
+        && audit.createdAt == request.time
+        && audit.isDemo == true;
+    }
+
+    function validSavingRateAuditCreate(logId) {
+      let rateId = request.resource.data.targetId;
+      let rateDocPath = savingRatePath(rateId);
+      let before = get(rateDocPath).data;
+      let after = getAfter(rateDocPath).data;
+
+      return officer()
+        && !exists(rateAuditPath(logId))
+        && request.resource.data.keys().hasAll([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId',
+          'detail', 'before', 'after', 'createdAt', 'isDemo'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId',
+          'detail', 'before', 'after', 'createdAt', 'isDemo'
+        ])
+        && request.resource.data.logId == logId
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole == 'OFFICER'
+        && request.resource.data.action == 'UPDATE_SAVING_RATE'
+        && request.resource.data.targetType == 'RATE'
+        && request.resource.data.targetId is string
+        && request.resource.data.detail is string
+        && request.resource.data.detail.trim().size() >= 5
+        && request.resource.data.detail.size() <= 200
+        && request.resource.data.before.keys().hasOnly(['annualRateBps'])
+        && request.resource.data.after.keys().hasOnly(['annualRateBps'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.isDemo == true
+        && exists(rateDocPath)
+        && existsAfter(rateDocPath)
+        && before.productType == 'SAVING'
+        && before.active == true
+        && before.isDemo == true
+        && before.annualRateBps is int
+        && after.annualRateBps is int
+        && after.annualRateBps >= 1
+        && after.annualRateBps <= 3000
+        && before.annualRateBps != after.annualRateBps
+        && request.resource.data.before.annualRateBps == before.annualRateBps
+        && request.resource.data.after.annualRateBps == after.annualRateBps
+        && after.updatedBy == request.auth.uid
+        && after.updatedAt == request.time
+        && after.effectiveFrom == request.time
+        && after.lastAuditLogId == logId;
+    }
+
     function self(uid) {
       return signedIn() && request.auth.uid == uid;
     }
@@ -408,7 +502,8 @@ service cloud.firestore {
 
     match /rates/{rateId} {
       allow get, list: if activeUser();
-      allow create, update, delete: if false;
+      allow update: if validSavingRateUpdate(rateId);
+      allow create, delete: if false;
     }
 
     match /service_catalog/{serviceId} {
@@ -433,7 +528,8 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow get, list: if officer();
-      allow create, update, delete: if false;
+      allow create: if validSavingRateAuditCreate(logId);
+      allow update, delete: if false;
     }
 
     // Deny everything not explicitly included above.
