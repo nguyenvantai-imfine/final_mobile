@@ -312,7 +312,9 @@ Các mục dưới đây là trạng thái từ tiến độ/hội thoại trư�
 | T49 Loading/offline/network error handling | NEXT TASK / NOT STARTED | Đã phát hiện nguy cơ transient Firestore failure bị xử lý như sign-out; cần xử lý an toàn, fail-closed khi chưa xác minh role |
 | T17 Mortgage schedule enhancement | DEFERRED | Chủ dự án đã yêu cầu bỏ qua phần 120 kỳ/2 tuần; không tự khởi động lại |
 | T23/T24 trusted OTP + transaction backend | BLOCKED pending trusted backend contract | Không được gọi OTP client-side là trusted; T25 có ngoại lệ demo-only được Owner duyệt |
-| T30 High-value face verification | BLOCKED pending trusted verification backend | Không gọi ML Kit face detection là identity verification |\n| T25 Customer demo deposit / withdraw | CORE HAPPY PATH OWNER-VERIFIED (2026-11-30) | Firestore Rules deployed to ebank-final; Owner confirmed deposit confirmation succeeds. Remaining negative/edge tests not fully evidenced. Client OTP is demo-only. |\n| T26 Internal demo transfer | NEXT TASK / SOURCE AUDIT IN PROGRESS | Workbook row 30; select recipient, confirmation and OTP; dependencies T24/T23. Proposed demo-only atomic paired transfer pending implementation and Owner review. |
+| T30 High-value face verification | BLOCKED pending trusted verification backend | Không gọi ML Kit face detection là identity verification |
+| T25 Customer demo deposit / withdraw | CORE HAPPY PATH OWNER-VERIFIED (2026-11-30) | Firestore Rules deployed to ebank-final; Owner confirmed deposit confirmation succeeds. Remaining negative/edge tests not fully evidenced. Client OTP is demo-only. |
+| T26 Internal demo transfer | IMPLEMENTATION SOURCE ADDED — VALIDATION PENDING | Form, confirmation, local demo OTP, atomic paired account/ledger repository and narrow Rules source added. Gradle / Rules Emulator / device tests not run; Rules not deployed. |
 
 Các trạng thái này là context handoff, không thay thế bằng chứng build/test mới.
 
