@@ -14,49 +14,47 @@ import android.widget.Toast;
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.repository.CashTransactionRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
-import com.google.firebase.FirebaseException;
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
 import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.auth.PhoneAuthCredential;
-import com.google.firebase.auth.PhoneAuthOptions;
-import com.google.firebase.auth.PhoneAuthProvider;
-import com.google.firebase.functions.FirebaseFunctions;
 
+import java.text.NumberFormat;
+import java.security.SecureRandom;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
+import java.util.Locale;
 
 public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_ACCOUNT_ID = "otp_account_id";
     public static final String EXTRA_ACCOUNT_NUMBER = "otp_account_number";
     public static final String EXTRA_TYPE = "otp_transaction_type";
     public static final String EXTRA_AMOUNT = "otp_amount";
-    public static final String EXTRA_PHONE = "otp_phone";
-    public static final String EXTRA_CHALLENGE_ID = "otp_challenge_id";
-    public static final String EXTRA_NEEDS_PHONE_LINK = "otp_needs_phone_link";
+
+    private static final long OTP_VALIDITY_MS = 60_000L;
+    private static final int MAX_OTP_ATTEMPTS = 3;
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     private String accountId;
     private String accountNumber;
     private String type;
-    private String phoneNumber;
-    private String challengeId;
     private long amount;
-    private boolean needsPhoneLink;
-    private String verificationId;
-    private PhoneAuthProvider.ForceResendingToken resendToken;
-    private final String idempotencyKey = UUID.randomUUID().toString();
+    private String generatedOtp;
+    private long expiresAtMs;
+    private int failedAttempts;
+    private boolean otpExpired;
+    private boolean processing;
+
     private final StringBuilder enteredCode = new StringBuilder();
     private final List<TextView> digitSlots = new ArrayList<>();
+
     private Button confirmButton;
     private Button resendButton;
     private TextView timerText;
+    private TextView notificationText;
+    private TextView transactionTargetText;
+    private TextView transactionAmountText;
     private CountDownTimer countDownTimer;
-    private boolean processingCredential;
 
     @Override
     protected String getRequiredRole() {
@@ -71,33 +69,33 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         accountId = getIntent().getStringExtra(EXTRA_ACCOUNT_ID);
         accountNumber = getIntent().getStringExtra(EXTRA_ACCOUNT_NUMBER);
         type = getIntent().getStringExtra(EXTRA_TYPE);
-        phoneNumber = getIntent().getStringExtra(EXTRA_PHONE);
-        challengeId = getIntent().getStringExtra(EXTRA_CHALLENGE_ID);
-        amount = getIntent().getLongExtra(EXTRA_AMOUNT, 0);
-        needsPhoneLink = getIntent().getBooleanExtra(EXTRA_NEEDS_PHONE_LINK, false);
+        amount = getIntent().getLongExtra(EXTRA_AMOUNT, 0L);
 
-        if (accountId == null || phoneNumber == null || amount <= 0 ||
+        if (accountId == null || accountId.trim().isEmpty() || amount <= 0 ||
                 (!"DEPOSIT".equals(type) && !"WITHDRAW".equals(type))) {
-            Toast.makeText(this, "Thông tin xác thực giao dịch không đầy đủ.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
         bindOtpControls();
-        startPhoneVerification(null);
+        bindTransactionSummary();
+        generateDemoOtp();
     }
 
     private void bindOtpControls() {
         timerText = findViewById(R.id.text_otp_timer);
+        notificationText = findViewById(R.id.text_otp_demo_notice);
         confirmButton = findViewById(R.id.button_otp_confirm);
         resendButton = findViewById(R.id.button_otp_resend);
-        if (resendButton != null) {
-            resendButton.setVisibility(View.GONE);
-            resendButton.setOnClickListener(v -> resendCode());
-        }
+
         if (confirmButton != null) {
             confirmButton.setEnabled(false);
             confirmButton.setOnClickListener(v -> submitEnteredCode());
+        }
+        if (resendButton != null) {
+            resendButton.setVisibility(View.GONE);
+            resendButton.setOnClickListener(v -> generateDemoOtp());
         }
 
         LinearLayout slots = findViewById(R.id.otp_digits);
@@ -128,124 +126,83 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if (back != null) back.setOnClickListener(v -> finish());
     }
 
-    private void startPhoneVerification(@Nullable PhoneAuthProvider.ForceResendingToken token) {
-        FirebaseUser user = auth.getCurrentUser();
-        if (user == null) {
-            finish();
-            return;
+    private void bindTransactionSummary() {
+        transactionTargetText = findViewById(R.id.text_otp_transaction_target);
+        transactionAmountText = findViewById(R.id.text_otp_transaction_amount);
+
+        if (transactionTargetText != null) {
+            transactionTargetText.setText("Tài khoản Checking • " + maskAccount(accountNumber));
         }
-        processingCredential = false;
-        verificationId = null;
+        if (transactionAmountText != null) {
+            String prefix = "DEPOSIT".equals(type) ? "+" : "−";
+            transactionAmountText.setText(prefix + formatVnd(amount));
+        }
+    }
+
+    /**
+     * Demo notification only: the code is displayed inside this screen and is not
+     * delivered by SMS or treated as production-grade OTP authentication.
+     */
+    private void generateDemoOtp() {
+        generatedOtp = String.format(Locale.ROOT, "%06d", RANDOM.nextInt(1_000_000));
+        failedAttempts = 0;
+        otpExpired = false;
         enteredCode.setLength(0);
         updateDigitSlots();
+
+        expiresAtMs = System.currentTimeMillis() + OTP_VALIDITY_MS;
+        if (notificationText != null) {
+            notificationText.setText("THÔNG BÁO TDT BANK\n"
+                    + "Mã OTP demo của bạn: " + generatedOtp
+                    + "\nMã có hiệu lực trong 60 giây. Đây là mã mô phỏng hiển thị trong ứng dụng.");
+        }
+        if (timerText != null) timerText.setText("Mã OTP còn hiệu lực 01:00");
         if (confirmButton != null) confirmButton.setEnabled(false);
         if (resendButton != null) resendButton.setVisibility(View.GONE);
-        if (timerText != null) {
-            timerText.setText(needsPhoneLink
-                    ? "Xác thực số điện thoại trước khi giao dịch"
-                    : "Mã OTP có hiệu lực trong 60 giây");
-        }
-
-        PhoneAuthOptions.Builder builder = PhoneAuthOptions.newBuilder(auth)
-                .setPhoneNumber(phoneNumber)
-                .setTimeout(60L, TimeUnit.SECONDS)
-                .setActivity(this)
-                .setCallbacks(new PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                    @Override
-                    public void onVerificationCompleted(PhoneAuthCredential credential) {
-                        processCredential(credential);
-                    }
-
-                    @Override
-                    public void onVerificationFailed(FirebaseException error) {
-                        processingCredential = false;
-                        if (timerText != null) timerText.setText("Không gửi được OTP. Vui lòng thử lại.");
-                        Toast.makeText(CashTransactionOtpActivity.this,
-                                error.getMessage() == null ? "Không thể gửi OTP." : error.getMessage(),
-                                Toast.LENGTH_LONG).show();
-                    }
-
-                    @Override
-                    public void onCodeSent(String id, PhoneAuthProvider.ForceResendingToken tokenValue) {
-                        verificationId = id;
-                        resendToken = tokenValue;
-                        if (confirmButton != null) confirmButton.setEnabled(true);
-                        startCountdown();
-                    }
-
-                    @Override
-                    public void onCodeAutoRetrievalTimeOut(String id) {
-                        verificationId = id;
-                    }
-                });
-        if (token != null) builder.setForceResendingToken(token);
-        PhoneAuthProvider.verifyPhoneNumber(builder.build());
+        startCountdown();
     }
 
     private void startCountdown() {
         if (countDownTimer != null) countDownTimer.cancel();
-        countDownTimer = new CountDownTimer(60_000L, 1_000L) {
+        countDownTimer = new CountDownTimer(OTP_VALIDITY_MS, 1_000L) {
             @Override
             public void onTick(long millisUntilFinished) {
                 if (timerText != null) {
-                    long seconds = Math.max(0, millisUntilFinished / 1000);
-                    timerText.setText(String.format(java.util.Locale.ROOT,
-                            "Mã OTP còn hiệu lực %02d:%02d", seconds / 60, seconds % 60));
+                    long seconds = Math.max(0L, millisUntilFinished / 1000L);
+                    timerText.setText(String.format(Locale.ROOT,
+                            "Mã OTP còn hiệu lực %02d:%02d", seconds / 60L, seconds % 60L));
                 }
             }
 
             @Override
             public void onFinish() {
-                if (timerText != null) timerText.setText("Mã OTP đã hết hạn. Hãy tạo yêu cầu mới.");
-                if (confirmButton != null) confirmButton.setEnabled(false);
-                if (resendButton != null) resendButton.setVisibility(View.VISIBLE);
+                expireOtp("Mã OTP đã hết hạn. Vui lòng tạo mã mới.");
             }
         }.start();
     }
 
-    private void resendCode() {
-        if (needsPhoneLink) {
-            startPhoneVerification(resendToken);
-            return;
-        }
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("accountId", accountId);
-        payload.put("type", type);
-        payload.put("amount", amount);
-        FirebaseFunctions.getInstance("asia-southeast1")
-                .getHttpsCallable("createCashTransactionChallenge")
-                .call(payload)
-                .addOnSuccessListener(result -> {
-                    Object data = result.getData();
-                    if (!(data instanceof Map)) {
-                        Toast.makeText(this, "Không thể tạo lại yêu cầu OTP.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    Map<?, ?> response = (Map<?, ?>) data;
-                    String newPhone = response.get("phoneNumber") == null ? "" : String.valueOf(response.get("phoneNumber"));
-                    if (!phoneNumber.equals(newPhone)) {
-                        Toast.makeText(this, "Số điện thoại xác thực đã thay đổi. Hãy đăng nhập lại.", Toast.LENGTH_LONG).show();
-                        finish();
-                        return;
-                    }
-                    challengeId = response.get("challengeId") == null ? null : String.valueOf(response.get("challengeId"));
-                    startPhoneVerification(resendToken);
-                })
-                .addOnFailureListener(error ->
-                        Toast.makeText(this, "Không thể tạo lại OTP: " + error.getMessage(), Toast.LENGTH_LONG).show());
+    private void expireOtp(String message) {
+        otpExpired = true;
+        if (countDownTimer != null) countDownTimer.cancel();
+        if (timerText != null) timerText.setText(message);
+        if (confirmButton != null) confirmButton.setEnabled(false);
+        if (resendButton != null) resendButton.setVisibility(View.VISIBLE);
     }
 
     private void appendDigit(String digit) {
-        if (processingCredential || enteredCode.length() >= 6) return;
+        if (processing || otpExpired || enteredCode.length() >= 6) return;
         enteredCode.append(digit);
         updateDigitSlots();
-        if (enteredCode.length() == 6 && confirmButton != null) confirmButton.setEnabled(true);
+        if (enteredCode.length() == 6 && confirmButton != null) {
+            confirmButton.setEnabled(true);
+        }
     }
 
     private void removeDigit() {
-        if (processingCredential || enteredCode.length() == 0) return;
+        if (processing || otpExpired || enteredCode.length() == 0) return;
         enteredCode.deleteCharAt(enteredCode.length() - 1);
         updateDigitSlots();
+        if (confirmButton != null) confirmButton.setEnabled(false);
     }
 
     private void updateDigitSlots() {
@@ -256,180 +213,92 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     }
 
     private void submitEnteredCode() {
-        if (verificationId == null || enteredCode.length() != 6 || processingCredential) {
+        if (processing) return;
+        if (otpExpired || System.currentTimeMillis() >= expiresAtMs) {
+            expireOtp("Mã OTP đã hết hạn. Vui lòng tạo mã mới.");
+            return;
+        }
+        if (enteredCode.length() != 6) {
             Toast.makeText(this, "Vui lòng nhập đủ 6 chữ số OTP.", Toast.LENGTH_SHORT).show();
             return;
         }
-        PhoneAuthCredential credential = PhoneAuthProvider.getCredential(
-                verificationId, enteredCode.toString());
-        processCredential(credential);
+
+        if (!generatedOtp.equals(enteredCode.toString())) {
+            failedAttempts++;
+            enteredCode.setLength(0);
+            updateDigitSlots();
+            if (confirmButton != null) confirmButton.setEnabled(false);
+
+            int attemptsLeft = MAX_OTP_ATTEMPTS - failedAttempts;
+            if (attemptsLeft <= 0) {
+                expireOtp("Bạn đã nhập sai OTP 3 lần. Hãy tạo mã mới.");
+            } else if (timerText != null) {
+                timerText.setText("OTP chưa đúng. Bạn còn " + attemptsLeft + " lần thử.");
+            }
+            Toast.makeText(this, "Mã OTP không chính xác.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        executeDemoTransaction();
     }
 
-    private void processCredential(PhoneAuthCredential credential) {
-        if (processingCredential) return;
-        processingCredential = true;
-        if (confirmButton != null) confirmButton.setEnabled(false);
+    private void executeDemoTransaction() {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
-        if (needsPhoneLink) {
-            user.linkWithCredential(credential)
-                    .addOnSuccessListener(result -> {
-                        needsPhoneLink = false;
-                        challengeId = null;
-                        createChallengeAfterPhoneLink();
-                    })
-                    .addOnFailureListener(error -> {
-                        if (error instanceof FirebaseAuthInvalidCredentialsException) {
-                            registerInvalidOtpAttempt();
-                        } else {
-                            processingCredential = false;
-                            if (confirmButton != null) confirmButton.setEnabled(true);
-                            Toast.makeText(this, "Không thể liên kết số điện thoại: " + error.getMessage(), Toast.LENGTH_LONG).show();
-                        }
-                    });
-            return;
-        }
+        processing = true;
+        if (confirmButton != null) confirmButton.setEnabled(false);
+        if (resendButton != null) resendButton.setEnabled(false);
 
-        user.reauthenticate(credential)
-                .addOnSuccessListener(result -> executeCashTransaction(user))
-                .addOnFailureListener(error -> {
-                    processingCredential = false;
-                    if (error instanceof FirebaseAuthInvalidCredentialsException) {
-                        registerInvalidOtpAttempt();
-                    } else {
-                        if (confirmButton != null) confirmButton.setEnabled(true);
-                        Toast.makeText(this, "Không thể xác thực lại: " + error.getMessage(), Toast.LENGTH_LONG).show();
-                    }
-                });
-    }
-
-    private void createChallengeAfterPhoneLink() {
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("accountId", accountId);
-        payload.put("type", type);
-        payload.put("amount", amount);
-        FirebaseFunctions.getInstance("asia-southeast1")
-                .getHttpsCallable("createCashTransactionChallenge")
-                .call(payload)
-                .addOnSuccessListener(result -> {
-                    Object data = result.getData();
-                    if (!(data instanceof Map)) {
-                        processingCredential = false;
-                        Toast.makeText(this, "Không tạo được yêu cầu giao dịch.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    Map<?, ?> response = (Map<?, ?>) data;
-                    challengeId = response.get("challengeId") == null ? null : String.valueOf(response.get("challengeId"));
-                    String returnedPhone = response.get("phoneNumber") == null ? "" : String.valueOf(response.get("phoneNumber"));
-                    if (challengeId == null || !phoneNumber.equals(returnedPhone)) {
-                        processingCredential = false;
-                        Toast.makeText(this, "Số điện thoại không khớp hồ sơ khách hàng.", Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    Toast.makeText(this, "Đã liên kết số điện thoại. Hệ thống gửi OTP xác nhận giao dịch.", Toast.LENGTH_LONG).show();
-                    startPhoneVerification(null);
-                })
-                .addOnFailureListener(error -> {
-                    processingCredential = false;
-                    Toast.makeText(this, error.getMessage(), Toast.LENGTH_LONG).show();
-                });
-    }
-
-    private void registerInvalidOtpAttempt() {
-        if (challengeId == null) {
-            Toast.makeText(this, "Mã OTP liên kết số điện thoại không đúng.", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        Map<String, Object> payload = new HashMap<>();
-        payload.put("challengeId", challengeId);
-        FirebaseFunctions.getInstance("asia-southeast1")
-                .getHttpsCallable("registerCashOtpFailure")
-                .call(payload)
-                .addOnSuccessListener(result -> {
-                    processingCredential = false;
-                    enteredCode.setLength(0);
-                    updateDigitSlots();
-                    Object data = result.getData();
-                    int attemptsLeft = 0;
-                    boolean locked = false;
-                    if (data instanceof Map) {
-                        Map<?, ?> response = (Map<?, ?>) data;
-                        Object left = response.get("attemptsLeft");
-                        if (left instanceof Number) attemptsLeft = ((Number) left).intValue();
-                        locked = Boolean.TRUE.equals(response.get("locked"));
-                    }
-                    if (locked) {
-                        Toast.makeText(this, "OTP bị khóa sau 3 lần nhập sai.", Toast.LENGTH_LONG).show();
+        new CashTransactionRepository().executeDemoCashTransaction(
+                user.getUid(), accountId, type, amount,
+                new CashTransactionRepository.Callback() {
+                    @Override
+                    public void onSuccess(CashTransactionRepository.Result result) {
+                        if (isFinishing() || isDestroyed()) return;
+                        Intent intent = new Intent(CashTransactionOtpActivity.this,
+                                CashTransactionReceiptActivity.class);
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TRANSACTION_ID,
+                                result.getTransactionId());
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TYPE, result.getType());
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_AMOUNT, result.getAmount());
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_BEFORE,
+                                result.getBalanceBefore());
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_AFTER,
+                                result.getBalanceAfter());
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_ID, accountId);
+                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_NUMBER,
+                                result.getAccountNumber());
+                        startActivity(intent);
                         finish();
-                    } else {
-                        if (timerText != null) timerText.setText("OTP không đúng. Còn " + attemptsLeft + " lần thử.");
-                        if (confirmButton != null) confirmButton.setEnabled(true);
                     }
-                })
-                .addOnFailureListener(error -> {
-                    processingCredential = false;
-                    if (confirmButton != null) confirmButton.setEnabled(true);
-                    Toast.makeText(this, "Không ghi nhận được lần nhập OTP sai. " + error.getMessage(), Toast.LENGTH_LONG).show();
+
+                    @Override
+                    public void onError(String message) {
+                        if (isFinishing() || isDestroyed()) return;
+                        processing = false;
+                        if (confirmButton != null) {
+                            confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
+                        }
+                        if (resendButton != null) resendButton.setEnabled(true);
+                        Toast.makeText(CashTransactionOtpActivity.this,
+                                message, Toast.LENGTH_LONG).show();
+                    }
                 });
     }
 
-    private void executeCashTransaction(FirebaseUser user) {
-        if (challengeId == null) {
-            processingCredential = false;
-            Toast.makeText(this, "Không tìm thấy yêu cầu giao dịch.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        user.getIdToken(true)
-                .addOnSuccessListener(token -> {
-                    Map<String, Object> payload = new HashMap<>();
-                    payload.put("challengeId", challengeId);
-                    payload.put("idempotencyKey", idempotencyKey);
-                    FirebaseFunctions.getInstance("asia-southeast1")
-                            .getHttpsCallable("executeCashTransaction")
-                            .call(payload)
-                            .addOnSuccessListener(result -> handleTransactionResult(result.getData()))
-                            .addOnFailureListener(error -> {
-                                processingCredential = false;
-                                if (confirmButton != null) confirmButton.setEnabled(true);
-                                Toast.makeText(this, "Giao dịch chưa được ghi nhận: " + error.getMessage(), Toast.LENGTH_LONG).show();
-                            });
-                })
-                .addOnFailureListener(error -> {
-                    processingCredential = false;
-                    if (confirmButton != null) confirmButton.setEnabled(true);
-                    Toast.makeText(this, "Không làm mới được phiên xác thực. Vui lòng thử lại.", Toast.LENGTH_LONG).show();
-                });
+    private String formatVnd(long value) {
+        return NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(value) + " đ";
     }
 
-    private void handleTransactionResult(Object data) {
-        if (!(data instanceof Map)) {
-            processingCredential = false;
-            Toast.makeText(this, "Phản hồi giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
-            return;
-        }
-        Map<?, ?> result = (Map<?, ?>) data;
-        Intent intent = new Intent(this, CashTransactionReceiptActivity.class);
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TRANSACTION_ID, stringValue(result.get("transactionId")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TYPE, stringValue(result.get("type")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_AMOUNT, numberValue(result.get("amount")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_BEFORE, numberValue(result.get("balanceBefore")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_AFTER, numberValue(result.get("balanceAfter")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_ID, stringValue(result.get("accountId")));
-        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_NUMBER, stringValue(result.get("accountNumber")));
-        startActivity(intent);
-        finish();
-    }
-
-    private String stringValue(Object value) {
-        return value == null ? "" : String.valueOf(value);
-    }
-
-    private long numberValue(Object value) {
-        return value instanceof Number ? ((Number) value).longValue() : 0L;
+    private String maskAccount(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "••••";
+        String digits = raw.replaceAll("\\s+", "");
+        return digits.length() <= 4 ? digits : "•••• " + digits.substring(digits.length() - 4);
     }
 
     @Override
