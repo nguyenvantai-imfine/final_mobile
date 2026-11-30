@@ -98,7 +98,7 @@ public class OfficerProfileActivity extends BaseSecureActivity {
 
     private void bindActions() {
         // Use one shared confirmation dialog for Officer and Customer logout.
-        View logout = findViewById(R.id.btn_handover);
+        View logout = findViewById(R.id.btn_officer_logout);
         if (logout != null) {
             logout.setOnClickListener(v -> {
                 FirebaseUser user = auth.getCurrentUser();
