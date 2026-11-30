@@ -31,6 +31,13 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         auth = FirebaseAuth.getInstance();
         db = FirebaseFirestore.getInstance();
+
+        // Listen from Activity lifecycle so a restored confirmation dialog still logs out safely.
+        getSupportFragmentManager().setFragmentResultListener(
+                LogoutConfirmDialogFragment.REQUEST_KEY,
+                this,
+                (requestKey, result) -> completeManualLogout()
+        );
     }
 
     @Override
@@ -139,13 +146,16 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
             return;
         }
         LogoutConfirmDialogFragment dialog = LogoutConfirmDialogFragment.newInstance(email);
-        dialog.setOnLogoutConfirmedListener(() -> {
-            if (!isFinishing() && !isDestroyed() && !isRedirecting) {
-                isRedirecting = true;
-                SessionManager.getInstance(this).logoutAndRedirectToLogin(null);
-                finish();
-            }
-        });
         dialog.show(getSupportFragmentManager(), LogoutConfirmDialogFragment.TAG);
+    }
+
+    private void completeManualLogout() {
+        if (isFinishing() || isDestroyed() || isRedirecting) {
+            return;
+        }
+        isRedirecting = true;
+        SessionManager.getInstance(this)
+                .logoutAndRedirectToLogin(SessionManager.REASON_MANUAL_LOGOUT);
+        finish();
     }
 }
