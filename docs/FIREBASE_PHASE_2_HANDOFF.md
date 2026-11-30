@@ -184,3 +184,13 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - Owner-reported `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL**.
 - Rules Emulator suite and device acceptance are still pending.
 - The supplied shell transcript changes directory with `cd ..` from the repository root before invoking `firebase deploy`. No deploy output/result is included, so do not treat T28/T30 Rules as deployed. Return to `final_mobile`, run `cd firestore-tests && npm test`, and only deploy from the repository root after tests pass and the Owner approves.
+
+## T30 face-only completion correction — source-only (2026-12-01)
+
+- High-value demo transaction no longer requires the local OTP after the face challenge. A successful CustomerEkycFaceActivity result now immediately calls the shared transaction execution path; only Firestore success navigates to the receipt.
+- Low-value demo transactions continue to use the local OTP.
+- Cash and transfer ledger flags now record the actual selected demo path: high-value face-only = faceVerified:true, otpVerified:false; low-value OTP = faceVerified:false, otpVerified:true.
+- Rules require otpVerified == !faceVerified and continue to validate face flag against configured threshold. Both paired transfer ledger rows must carry matching flags.
+- Two negative Emulator tests were added for high-value transactions that incorrectly mark OTP as verified.
+- These Rules changes are source-only until the full Emulator suite passes and the Owner approves deployment. Previous Gradle success predates this correction.
+- Never use the client-side face challenge/boolean as trusted biometric proof for real funds or production banking.
