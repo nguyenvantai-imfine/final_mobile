@@ -1,6 +1,7 @@
 package com.example.ck_mobile.ui.customer;
 
 import android.Manifest;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.View;
@@ -44,6 +45,10 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 public class CustomerEkycFaceActivity extends BaseSecureActivity {
+    public static final String EXTRA_PURPOSE = "face_challenge_purpose";
+    public static final String PURPOSE_TRANSACTION_AUTH = "TRANSACTION_AUTH";
+    public static final String EXTRA_FACE_VERIFIED = "face_verified";
+    public static final String EXTRA_FACE_CHECKED_AT = "face_checked_at";
 
     private FrameLayout cameraFrame;
     private View btnCapture;
@@ -67,6 +72,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private boolean cameraBound;
     private File capturedImageFile;
     private volatile String lastUiKey = "";
+    private boolean transactionAuthorizationMode;
 
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -91,6 +97,8 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_ekyc_face);
         AuthSessionHelper.applySystemBarInsets(findViewById(android.R.id.content));
+        transactionAuthorizationMode = PURPOSE_TRANSACTION_AUTH.equals(
+                getIntent().getStringExtra(EXTRA_PURPOSE));
 
         cameraFrame = findViewById(R.id.frame_customer_face_preview);
         btnCapture = findViewById(R.id.btn_continue_step3);
@@ -130,8 +138,15 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
 
         tvDetectionStatus.setText("Đang khởi tạo camera...");
         tvChallengeResult.setText("Chưa hoàn thành");
-        tvIdentityResult.setText("Chưa đối chiếu CCCD hoặc danh tính");
+        tvIdentityResult.setText(transactionAuthorizationMode
+                ? "Chưa hoàn tất kiểm tra khuôn mặt cho giao dịch"
+                : "Chưa đối chiếu CCCD hoặc danh tính");
         tvCameraBadge.setText("Đang mở camera");
+        if (transactionAuthorizationMode) {
+            TextView title = findViewById(R.id.tv_face_customer_name);
+            if (title != null) title.setText("Xác thực giao dịch giá trị cao (demo)");
+            tvCustomerCccd.setText("Kiểm tra thao tác khuôn mặt • Không xác minh danh tính");
+        }
         loadCustomerDisplayName();
 
         if (hasCameraPermission()) {
@@ -382,10 +397,24 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                                 "Ảnh đã được chụp và lưu tạm trong vùng cache riêng của ứng dụng."
                         );
                         tvChallengeResult.setText("Chuỗi thao tác camera đã hoàn thành.");
-                        tvIdentityResult.setText("Ảnh chưa được tải lên; danh tính/CCCD chưa được xác minh.");
-                        Toast.makeText(CustomerEkycFaceActivity.this,
-                                "Đã chụp ảnh tạm thời. Hồ sơ chưa được gửi lên ngân hàng.",
-                                Toast.LENGTH_LONG).show();
+                        tvIdentityResult.setText(transactionAuthorizationMode
+                                ? "Kiểm tra khuôn mặt demo hoàn tất; danh tính chưa được xác minh."
+                                : "Ảnh chưa được tải lên; danh tính/CCCD chưa được xác minh.");
+
+                        if (transactionAuthorizationMode) {
+                            Intent result = new Intent();
+                            result.putExtra(EXTRA_FACE_VERIFIED, true);
+                            result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
+                            setResult(RESULT_OK, result);
+                            Toast.makeText(CustomerEkycFaceActivity.this,
+                                    "Kiểm tra khuôn mặt demo thành công. Tiếp tục xác nhận giao dịch.",
+                                    Toast.LENGTH_LONG).show();
+                            finish();
+                        } else {
+                            Toast.makeText(CustomerEkycFaceActivity.this,
+                                    "Đã chụp ảnh tạm thời. Hồ sơ chưa được gửi lên ngân hàng.",
+                                    Toast.LENGTH_LONG).show();
+                        }
                     }
 
                     @Override
