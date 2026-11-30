@@ -15,6 +15,7 @@ import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.CashTransactionRepository;
+import com.example.ck_mobile.repository.InternalTransferRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.auth.FirebaseUser;
@@ -30,6 +31,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_ACCOUNT_NUMBER = "otp_account_number";
     public static final String EXTRA_TYPE = "otp_transaction_type";
     public static final String EXTRA_AMOUNT = "otp_amount";
+    public static final String EXTRA_RECIPIENT_UID = "otp_recipient_uid";
+    public static final String EXTRA_RECIPIENT_ACCOUNT_ID = "otp_recipient_account_id";
+    public static final String EXTRA_RECIPIENT_ACCOUNT_NUMBER = "otp_recipient_account_number";
+    public static final String EXTRA_RECIPIENT_NAME = "otp_recipient_name";
+    public static final String EXTRA_DESCRIPTION = "otp_description";
+    public static final String EXTRA_TRANSFER_ID = "otp_transfer_id";
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
@@ -39,6 +46,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private String accountNumber;
     private String type;
     private long amount;
+    private String recipientUid;
+    private String recipientAccountId;
+    private String recipientAccountNumber;
+    private String recipientNameMasked;
+    private String description;
+    private String transferId;
     private String generatedOtp;
     private long expiresAtMs;
     private int failedAttempts;
@@ -70,9 +83,18 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         accountNumber = getIntent().getStringExtra(EXTRA_ACCOUNT_NUMBER);
         type = getIntent().getStringExtra(EXTRA_TYPE);
         amount = getIntent().getLongExtra(EXTRA_AMOUNT, 0L);
+        recipientUid = getIntent().getStringExtra(EXTRA_RECIPIENT_UID);
+        recipientAccountId = getIntent().getStringExtra(EXTRA_RECIPIENT_ACCOUNT_ID);
+        recipientAccountNumber = getIntent().getStringExtra(EXTRA_RECIPIENT_ACCOUNT_NUMBER);
+        recipientNameMasked = getIntent().getStringExtra(EXTRA_RECIPIENT_NAME);
+        description = getIntent().getStringExtra(EXTRA_DESCRIPTION);
+        transferId = getIntent().getStringExtra(EXTRA_TRANSFER_ID);
 
-        if (accountId == null || accountId.trim().isEmpty() || amount <= 0 ||
-                (!"DEPOSIT".equals(type) && !"WITHDRAW".equals(type))) {
+        boolean cashType = "DEPOSIT".equals(type) || "WITHDRAW".equals(type);
+        boolean transferType = "TRANSFER".equals(type)
+                && recipientUid != null && recipientAccountId != null
+                && recipientAccountNumber != null && transferId != null;
+        if (accountId == null || accountId.trim().isEmpty() || amount <= 0 || (!cashType && !transferType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -131,7 +153,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         transactionAmountText = findViewById(R.id.text_otp_transaction_amount);
 
         if (transactionTargetText != null) {
-            transactionTargetText.setText("Tài khoản Checking • " + maskAccount(accountNumber));
+            if ("TRANSFER".equals(type)) {
+                String name = recipientNameMasked == null ? "Người nhận TDT Bank" : recipientNameMasked;
+                transactionTargetText.setText(name + " • " + maskAccount(recipientAccountNumber));
+            } else {
+                transactionTargetText.setText("Tài khoản Checking • " + maskAccount(accountNumber));
+            }
         }
         if (transactionAmountText != null) {
             String prefix = "DEPOSIT".equals(type) ? "+" : "−";
@@ -253,6 +280,48 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         processing = true;
         if (confirmButton != null) confirmButton.setEnabled(false);
         if (resendButton != null) resendButton.setEnabled(false);
+
+        if ("TRANSFER".equals(type)) {
+            new InternalTransferRepository().executeDemoInternalTransfer(
+                    user.getUid(), transferId, accountId, accountNumber,
+                    recipientUid, recipientAccountId, recipientAccountNumber,
+                    recipientNameMasked, amount, description,
+                    new InternalTransferRepository.Callback() {
+                        @Override
+                        public void onSuccess(InternalTransferRepository.Result result) {
+                            if (isFinishing() || isDestroyed()) return;
+                            Intent intent = new Intent(CashTransactionOtpActivity.this,
+                                    InternalTransferReceiptActivity.class);
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_TRANSFER_ID,
+                                    result.getTransferId());
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_AMOUNT,
+                                    result.getAmount());
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_SOURCE_NUMBER,
+                                    result.getSourceAccountNumber());
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_RECIPIENT_NUMBER,
+                                    result.getRecipientAccountNumber());
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_RECIPIENT_NAME,
+                                    recipientNameMasked);
+                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_DESCRIPTION,
+                                    result.getDescription());
+                            startActivity(intent);
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            processing = false;
+                            if (confirmButton != null) {
+                                confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
+                            }
+                            if (resendButton != null) resendButton.setEnabled(true);
+                            Toast.makeText(CashTransactionOtpActivity.this,
+                                    message, Toast.LENGTH_LONG).show();
+                        }
+                    });
+            return;
+        }
 
         new CashTransactionRepository().executeDemoCashTransaction(
                 user.getUid(), accountId, type, amount,
