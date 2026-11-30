@@ -3348,3 +3348,34 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
   - Server challenge before phone linking and server-enforced failed attempts: 3d7f1938ce12f1eb78b09e360cf9734356e0b522, 34c39ec0e714f2075822a699eb8f7cdb276dd74
 - No Functions deployment, Firebase Auth provider change, Firestore Rules change, live Firestore write, seed --apply or billing change was performed.
 - Current status remains SOURCE IMPLEMENTED — PARTIAL ISOLATED VALIDATION PASS — FULL BUILD / FUNCTIONS TEST / EMULATOR / DEVICE ACCEPTANCE PENDING.
+
+
+---
+
+## Session 51 — T25 simplified in-app demo OTP (2026-11-30)
+
+### Owner requirement and revised scope
+- The Owner requested a simpler T25 flow because not every demo profile has a valid phone number and Firebase Phone Auth / Cloud Functions deployment would require additional setup.
+- Revised flow: Customer chooses Deposit/Withdraw, enters an integer VND amount, taps Continue, receives a six-digit OTP in an in-app notification panel, enters it on the existing OTP screen, and the app writes the demo ledger transaction to Firestore.
+- No SMS, phone-number validation, phone linking, callable OTP challenge, or T25 Cloud Function is required.
+- The in-app OTP is generated locally using SecureRandom, expires after 60 seconds, and allows three incorrect attempts before the user must request a new demo code. This is a coursework/demo UX check only; it is not secure OTP delivery or production-grade transaction authentication.
+
+### Source changes on feature/tv1-phase-1
+- Added `CashTransactionRepository` to atomically update `accounts/{accountId}.balance` and `availableBalance`, preserve `holdAmount`, and create a matching `transactions/{txId}` record.
+- The repository accepts only an owned, ACTIVE Checking account with `isDemo == true`; withdrawal checks the current available balance in the Firestore transaction.
+- Added `lastTransactionId` to the account update so Firestore Rules can require the matching ledger row to be created in the same atomic write.
+- Replaced the phone-auth/callable flow in `CashTransactionActivity` and `CashTransactionOtpActivity` with local demo OTP generation, in-app notification display, expiry, three attempts, resend, and Firestore transaction execution.
+- Updated `activity_otp_2fa.xml` to show the demo notification and the actual transaction type/amount/account, and removed misleading hardcoded phone/SMS/security copy.
+- Updated `firestore.rules` to permit only paired atomic balance+ledger writes for an active Customer's own ACTIVE demo Checking account. Other account fields, account creation/deletion, transaction update/deletion, and default-deny behavior remain restricted.
+- Removed the three T25 Callable exports from `functions/src/index.ts`. The existing `updateCustomerProfile` Cloud Function remains exported for T12. Historical T25 source files remain in the repository but are no longer exported or called by the Android T25 flow.
+
+### Validation and deployment boundary
+- Source changes were committed to `feature/tv1-phase-1`; no merge to `main` was performed.
+- Firestore Rules changes are source-only and have NOT been deployed. Existing live Firestore Rules remain unchanged until the Owner reviews and explicitly deploys them.
+- No Firebase data, account balances, Auth users, phone providers, billing settings or Cloud Functions were changed in Firebase.
+- Android Gradle build, JUnit, Firestore Rules Emulator tests and device acceptance have NOT yet been run for this revision. Do not mark T25 complete until these checks pass.
+- Critical limitation: the displayed OTP is generated and verified inside the client. A modified client can bypass that check and submit a fabricated `otpVerified` value. The revised flow is suitable only for fabricated demo accounts and must not be used for real money or production banking.
+
+**Current status:** SIMPLIFIED SOURCE IMPLEMENTED — RULES SOURCE UPDATED — BUILD / RULES EMULATOR / DEVICE VALIDATION AND RULES DEPLOYMENT PENDING.
+
+This Session 51 design supersedes the SMS / first-use phone-link / two-OTP implementation recorded in Session 50.
