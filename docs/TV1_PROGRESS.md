@@ -3587,3 +3587,47 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - Improved face-authorized error callbacks in CashTransactionOtpActivity: show persistent "Giao dịch thất bại" state plus Toast; keep OTP controls disabled. Low-value OTP retry behavior remains.
 - Commits: Rules correction and Activity error-state correction are on feature/tv1-phase-1.
 - Not yet tested after this fix. Run Gradle assemble/JUnit and full Firestore Rules Emulator suite before deployment. No Firebase deployment performed.
+
+
+---
+
+## Session 59 — Firestore Rules test isolation and transfer write evaluation fix (2026-12-01)
+
+### Owner request
+- Stabilize Firestore database read/write/update/delete behavior so the existing demo flows persist correctly.
+- Avoid unnecessary complexity in Rules, while retaining the minimum invariants needed for account ownership, balance reconciliation and immutable financial history.
+- No live Firebase data changes or deployment authorized.
+
+### Repository inspection
+- Read `docs/TV1_PROGRESS.md`, `docs/FIREBASE_PHASE_2_HANDOFF.md`, `docs/ERD_TDT_BANK_COMPLETE.md`, `docs/T26_T27_COMPLETION_T28_HANDOFF.md`, `docs/T29_T30_FACE_SECURITY_HANDOFF.md`, and `docs/PROJECT_COMPLETION_ROADMAP.md`.
+- Confirmed the test harness loads the root `firestore.rules` directly through `initializeTestEnvironment({ firestore: { rules } })`; therefore the child test config must not reference `../firestore.rules` (Firebase CLI rejects a rules path outside that config's project directory).
+- The previous test command used the root emulator configuration and port 8080, which was already occupied on the Owner's machine. This prevented the emulator from starting; no Rules tests ran in that attempt.
+
+### Changes committed to `feature/tv1-phase-1`
+- `firestore-tests/firebase.json`: made a test-only emulator config, disabled Emulator UI, removed the invalid external Rules path, and assigned Firestore port 8081.
+- `firestore-tests/package.json`: changed `npm test` to use the test-local config and run `firestore.rules.test.js` from the test directory.
+- `firestore-tests/firestore.rules.test.js`: changed the Rules Unit Testing host port to 8081 to match the test-local emulator.
+- `firestore.rules`: reduced duplicated transfer-pair validation inside each account update. The transaction-create rule remains responsible for full pair validation; account updates now validate the corresponding paired-row linkage and the local debit/credit delta. This targets the prior 1000-expression-limit failure on T26/T30 transfer account updates without removing atomic balance/ledger checks.
+
+### Commit references
+- `c36488adbde83351e37199854608ef2262dc8896` — isolate test emulator config.
+- `f540ffe5f4cbad53ee9f6ceccd1bc82f941618cb` — use test-local emulator config in npm test.
+- `9541d36f20fdb9455a85aa28da4be545cba7320c` — use dedicated emulator port in test harness.
+- `818a3ad54db854673bc0f61bb21dacd31300738d` — reduce transfer account-update Rules evaluation cost.
+
+### Validation status
+- GitHub source updates completed on the requested feature branch.
+- **Not yet executed:** Firestore Emulator test suite after these commits. No claim of passing Rules tests is made.
+- The prior T28 rate/audit tests still require a fresh full-suite run to confirm their current result.
+- No Android source changed in this session; no Gradle build was required for these Rules/config-only edits.
+- No Firestore Rules deployment, Functions/Storage deployment, seed `--apply`, live Firestore read/write/delete or balance reset was performed.
+
+### Data mutation policy
+- Ordinary profile fields and user-authored content may support appropriate owner-scoped edits/deletes when the UI needs them.
+- Account balance changes must remain paired atomically with a matching ledger record.
+- Financial ledger rows, audit history, account ownership/role/status and server-managed records must not be client-deleted or arbitrarily overwritten; correcting a financial record should use a compensating/reversal entry rather than deleting history.
+- The current repository does not yet establish a user-facing delete requirement for each collection. Do not broadly enable delete on every collection just to make Rules appear permissive; first map each delete button/flow to its intended document and lifecycle.
+
+### Next validation
+- Owner pulls `feature/tv1-phase-1`, runs `cd firestore-tests && npm test`, and shares the complete result.
+- If any test fails, fix the specific rule/test contract from the failure output; do not deploy until the complete Emulator suite passes and Owner explicitly approves.
