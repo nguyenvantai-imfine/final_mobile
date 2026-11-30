@@ -82,6 +82,7 @@ public class TransferConfirmationActivity extends BaseSecureActivity {
 
         MaterialButton confirm = findViewById(R.id.btn_confirm);
         if (confirm != null) confirm.setOnClickListener(v -> {
+            confirm.setEnabled(false);
             Intent intent = new Intent(this, CashTransactionOtpActivity.class);
             intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, sourceId);
             intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, sourceNumber);
