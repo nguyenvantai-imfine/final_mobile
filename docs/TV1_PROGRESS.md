@@ -3234,7 +3234,7 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
   - `LogoutConfirmDialogFragment` publishes `REQUEST_KEY` only after the user confirms.
   - `BaseSecureActivity` registers the listener in `onCreate`, so a restored confirmation dialog remains connected to the host Activity.
   - Cancel, close and scrim dismiss only; they do not sign the user out.
-- Added `REASON_MANUAL_LOGOUT`; LoginActivity displays a success message after manual sign-out.
+- Added `REASON_MANUAL_LOGOUT`; LoginActivity displays a neutral success Toast after manual sign-out.
 - Made `SessionManager.logoutAndRedirectToLogin()` idempotent within the current process. Repeated confirmation/redirect calls are ignored until the next successful `startSession()`.
 - Preserved the existing centralized logout sequence: cancel inactivity timer, clear local session-active/last-active values, stop SessionWatchService, call FirebaseAuth.signOut(), then launch LoginActivity using `NEW_TASK | CLEAR_TASK`. This prevents Back navigation to protected Officer screens.
 
