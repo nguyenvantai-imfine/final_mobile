@@ -36,6 +36,9 @@
         <activity android:name=".ui.customer.CashTransactionActivity" android:exported="false" />
         <activity android:name=".ui.customer.CashTransactionOtpActivity" android:exported="false" />
         <activity android:name=".ui.customer.CashTransactionReceiptActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InternalTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.TransferConfirmationActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InternalTransferReceiptActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerAccountsActivity" android:exported="false" />
         <activity android:name=".ui.customer.CheckingDetailActivity" android:exported="false" />
         <activity android:name=".ui.customer.TransactionHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
