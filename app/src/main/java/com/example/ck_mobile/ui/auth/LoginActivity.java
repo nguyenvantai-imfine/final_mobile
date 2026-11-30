@@ -86,6 +86,8 @@ public class LoginActivity extends AppCompatActivity {
             showBannerError("Phiên làm việc đã hết hạn sau 10 phút. Vui lòng đăng nhập lại.");
         } else if (SessionManager.REASON_TASK_REMOVED.equals(logoutReason)) {
             showBannerError("Phiên đăng nhập đã kết thúc do ứng dụng bị đóng khỏi bộ nhớ tạm.");
+        } else if (SessionManager.REASON_PASSWORD_CHANGED.equals(logoutReason)) {
+            showBannerError("Mật khẩu đã được thay đổi. Vui lòng đăng nhập bằng mật khẩu mới.");
         }
     }
 
