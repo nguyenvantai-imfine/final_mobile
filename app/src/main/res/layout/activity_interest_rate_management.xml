@@ -604,12 +604,12 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Row 4 Active -->
+                    <!-- Row 4: 12 months — same neutral style as 1/3/6 months -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_rate_row_active"
+                        android:background="@drawable/bg_info_box"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:padding="12dp">
@@ -620,27 +620,14 @@
                             android:layout_weight="1"
                             android:orientation="vertical">
 
-                            <LinearLayout
+                            <TextView
+                                android:id="@+id/tv_rate_term_12"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal">
-
-                                <TextView
-                                    android:id="@+id/tv_rate_term_12"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/interest_rate_term_12m"
-                                    android:textColor="@color/tdt_primary"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold" />
-
-                                <View
-                                    android:layout_width="8dp"
-                                    android:layout_height="8dp"
-                                    android:layout_marginStart="6dp"
-                                    android:background="@drawable/bg_dot_primary_fixed" />
-                            </LinearLayout>
+                                android:text="@string/interest_rate_term_12m"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
 
                             <LinearLayout
                                 android:layout_width="wrap_content"
@@ -653,22 +640,22 @@
                                     android:id="@+id/tv_rate_status_12"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:background="@drawable/bg_step_fill_primary"
+                                    android:background="@drawable/bg_status_active"
                                     android:paddingStart="8dp"
                                     android:paddingTop="2dp"
                                     android:paddingEnd="8dp"
                                     android:paddingBottom="2dp"
-                                    android:text="@string/interest_rate_configuring"
-                                    android:textColor="@color/tdt_on_primary"
+                                    android:text="@string/interest_rate_active"
+                                    android:textColor="@color/tdt_emerald_text"
                                     android:textSize="11sp" />
 
                                 <TextView
-                                android:id="@+id/tv_rate_product_12"
+                                    android:id="@+id/tv_rate_product_12"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
                                     android:text="@string/interest_rate_main_product"
-                                    android:textColor="@color/tdt_primary"
+                                    android:textColor="@color/tdt_text_secondary"
                                     android:textSize="12sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -680,11 +667,11 @@
                             android:orientation="vertical">
 
                             <TextView
-                                    android:id="@+id/tv_rate_value_12"
+                                android:id="@+id/tv_rate_value_12"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/interest_rate_rate_580"
-                                android:textColor="@color/tdt_primary"
+                                android:textColor="@color/tdt_text_primary"
                                 android:textSize="18sp"
                                 android:textStyle="bold" />
 
@@ -700,8 +687,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
-                            android:background="@drawable/bg_button_primary"
-                            android:elevation="1dp"
+                            android:background="@drawable/bg_small_button_high"
                             android:gravity="center"
                             android:orientation="horizontal"
                             android:paddingStart="10dp"
@@ -713,22 +699,20 @@
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:layout_marginEnd="4dp"
-                                android:src="@drawable/ic_refresh"
-                                app:tint="@color/tdt_on_primary" />
+                                android:src="@drawable/ic_edit"
+                                app:tint="@color/tdt_primary" />
 
                             <TextView
                                 android:id="@+id/btn_rate_edit_12"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="@string/interest_rate_editing"
-                                android:textColor="@color/tdt_on_primary"
+                                android:text="@string/interest_rate_edit"
+                                android:textColor="@color/tdt_primary"
                                 android:textSize="11sp"
                                 android:clickable="true"
                                 android:focusable="true" />
                         </LinearLayout>
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
             <!-- Edit Form -->
             <com.google.android.material.card.MaterialCardView
