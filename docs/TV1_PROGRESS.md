@@ -2938,3 +2938,66 @@ Record the exact command output and fix any failure before device acceptance. Af
 **Current T12 status**
 - **SOURCE IMPLEMENTED — EMULATOR 19/19 PASS — ANDROID BUILD/UNIT TEST PASS (OWNER-REPORTED) — FIRESTORE RULES DEPLOYED TO ebank-final — ANDROID DEVICE / SCOPE ACCEPTANCE PENDING.**
 - Do not start T13 until the Owner completes device acceptance and resolves the deferred phone-edit acceptance condition.
+
+
+---
+
+## Session 44 — T12: Owner confirms profile edit; repair live password-strength feedback (2026-11-30)
+
+**Owner device feedback**
+- The Owner confirmed that editing profile information now succeeds in the Android app after the Firestore Rules deployment recorded in Session 43.
+- This is Owner-reported device evidence. Do not infer that the deferred phone-edit requirement has been completed.
+
+**Change Password source audit — root cause**
+- Reviewed `ChangePasswordActivity.java` and `activity_change_password.xml` on `feature/tv1-phase-1`.
+- The original meter was static: its four segment Views had no IDs, the label was hard-coded to “Rất mạnh”, and there was no `TextWatcher`.
+- The five checklist indicators and the `5/5 Đạt` badge were also hard-coded as passed; they did not represent the values currently typed into the fields.
+- A policy mismatch was found: the UI requirement stated that a password must contain a digit and a special character, but the previous Java validator did not require a digit.
+- The Firebase Auth password-change sequence itself remains reauthentication with the current email/password credential followed by `FirebaseUser.updatePassword()`. No password is written to Firestore.
+
+**Implemented on `feature/tv1-phase-1`**
+- Added pure Java `PasswordStrengthEvaluator` as the single source of truth for the strength meter and submit validation.
+- Four live meter checks: at least 8 Unicode code points, both uppercase and lowercase letters, at least one digit, and at least one non-letter/digit non-whitespace symbol.
+- The screen now listens to changes in the current, new and confirmation password fields. The four meter segments and the strength label update immediately:
+  - Empty → “Chưa nhập”
+  - 0–1 checks → “Yếu”
+  - 2 checks → “Trung bình”
+  - 3 checks → “Mạnh”
+  - 4 checks → “Rất mạnh”
+- All five checklist items now update independently: minimum length, mixed case, digit + symbol, new password different from current password, and confirmation match. The count badge reflects the actual number passed.
+- The submit button stays disabled until all five checklist conditions pass and the current password is present. The existing Firebase Auth reauthentication/updatePassword flow is preserved.
+- Whitespace is not treated as a special character. Unicode letters are evaluated using Java character categories.
+- Added 10 JUnit tests for empty/null input, full compliance, length boundary, uppercase/lowercase, digit, symbol, whitespace handling, Unicode case handling and score progression.
+
+**Files changed**
+- `app/src/main/java/com/example/ck_mobile/utils/PasswordStrengthEvaluator.java` (new)
+- `app/src/test/java/com/example/ck_mobile/utils/PasswordStrengthEvaluatorTest.java` (new)
+- `app/src/main/java/com/example/ck_mobile/ui/customer/ChangePasswordActivity.java`
+- `app/src/main/res/layout/activity_change_password.xml`
+- `app/src/main/res/values/strings.xml`
+- This progress log and `docs/PROJECT_COMPLETION_ROADMAP.md`.
+
+**Commits**
+- Evaluator: `3eb2e25cd48e7003f054ab15fb27ed52b2bd24be`
+- JUnit coverage: `2ea585989914dab61722150c45f2e74b010606d9`
+- Strength/status strings: `6b1a5da130863cb3a5f7b331d495ddf8398aa4f0`
+- Dynamic meter/checklist view IDs: `cd68ff859fe090d9ccd263734fb2a373ca67b49d`
+- Live Activity behavior: `3a6b0201ccc2ad274610fbec354a5f645c478041`
+- Score progression test: `d86bf5f9685495589bd5fc900b5d3690e4c27642`
+
+**Validation evidence and limits**
+- Re-fetched the updated Java/XML/resources from GitHub and checked that every Activity `R.id`, `R.string` and `R.color` reference resolves; the XML has balanced tags and no duplicate IDs.
+- Compiled the pure Java evaluator in an isolated JDK 21 smoke harness. **14/14 logic checks passed**, including strength progression from 1/4 to 4/4, Unicode letters, null/empty input and whitespace not counting as a symbol.
+- The Android Gradle build, Gradle JUnit task and actual Firebase Auth password-change device flow have **NOT RUN after this change**. The isolated smoke harness is not a substitute for `./gradlew :app:testDebugUnitTest`.
+- No Firestore Rules, live Firebase data, Firebase project configuration, Cloud Functions, billing, password records, or production deployment were changed.
+
+**Next owner validation**
+1. Pull `feature/tv1-phase-1`, then run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+2. On the device, verify the empty state; gradual bar/label changes; each checklist item; mismatch and same-as-current states; and that the button remains disabled until the count is 5/5.
+3. Test one successful password change using the account's real current password, then verify that the new password can sign in. Also test a wrong current password. Do not share either password or include it in logs/screenshots.
+4. Keep phone editing deferred until a safe phone + unique `login_lookup` synchronization mechanism is approved and tested.
+
+**Current T12 status**
+- Profile edit: **OWNER CONFIRMED SUCCESSFUL ON DEVICE**.
+- Password strength meter/checklist: **SOURCE FIX COMMITTED — STATIC XML/ID AUDIT PASS — ISOLATED JDK LOGIC CHECK 14/14 — GRADLE / DEVICE VALIDATION PENDING**.
+- T12 remains **IN PROGRESS**, because password device acceptance and the explicit phone-edit deferral decision are still open. Do not start T13.
