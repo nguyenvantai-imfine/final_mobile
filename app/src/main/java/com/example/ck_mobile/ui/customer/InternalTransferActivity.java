@@ -75,6 +75,8 @@ public class InternalTransferActivity extends BaseSecureActivity {
         amountWordsView = findViewById(R.id.amount_in_words);
         charCountView = findViewById(R.id.char_count);
         continueButton = findViewById(R.id.btn_continue);
+        TextView demoNotice = findViewById(R.id.text_t26_demo_notice);
+        if (demoNotice != null) demoNotice.setText(R.string.t26_demo_notice);
 
         if (recipientInput != null) {
             recipientInput.addTextChangedListener(new TextWatcher() {
