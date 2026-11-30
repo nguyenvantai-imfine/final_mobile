@@ -230,7 +230,7 @@ public class InternalTransferRepository {
         if (availableAfter != null) data.put("availableBalanceAfter", availableAfter);
         data.put("description", description);
         data.put("status", "SUCCESS");
-        data.put("otpVerified", true);
+        data.put("otpVerified", !faceVerified);
         data.put("faceVerified", faceVerified);
         data.put("channel", "TDT_DEMO");
         data.put("createdAt", FieldValue.serverTimestamp());
