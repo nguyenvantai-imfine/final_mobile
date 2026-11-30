@@ -189,8 +189,15 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
 
         faceVerified = true;
         securityCheckComplete = true;
-        setOtpKeypadEnabled(true);
-        generateDemoOtp();
+        // High-value flow: a successful face challenge is the final demo
+        // authorization step. Do not show or require the OTP screen.
+        setOtpKeypadEnabled(false);
+        if (countDownTimer != null) countDownTimer.cancel();
+        if (notificationText != null) {
+            notificationText.setText("Xác thực khuôn mặt thành công. Đang thực hiện giao dịch...");
+        }
+        if (timerText != null) timerText.setText("Đang xử lý giao dịch");
+        executeDemoTransaction();
     }
 
     private void setOtpKeypadEnabled(boolean enabled) {
