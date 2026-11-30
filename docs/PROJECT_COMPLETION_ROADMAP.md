@@ -737,3 +737,12 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - T25 status: SOURCE IMPLEMENTATION COMMITTED — STATIC/BUILD/UNIT/EMULATOR/DEVICE VALIDATION PENDING. The environment could not clone GitHub due DNS failure, so no Gradle, TypeScript, Node or Emulator tests were run and no pass is claimed.
 - Owner must run app build/unit tests, Functions npm test, Firestore/Auth/Functions Emulator tests, verify Phone Auth provider/test numbers, and exercise the transaction acceptance checklist recorded in Session 50 of docs/TV1_PROGRESS.md.
 - Functions have not been deployed; live data, Firestore Rules, Auth accounts and billing were not changed. Any Functions deployment must first confirm ebank-final and billing (Blaze may be required). Keep all work on feature/tv1-phase-1; do not merge to main.
+
+
+### 10.22 T25 validation addendum (2026-11-30)
+
+- Corrected the Firebase Phone Auth callback signature and TypeScript callable input/claim types.
+- First-use phone linking now begins with a server-side OTP challenge. Invalid link OTP attempts are counted by the backend and subject to the same challenge limit; a second fresh challenge/OTP confirms the actual deposit or withdrawal after phone linking.
+- The maximum OTP attempts are read from config/limits (seed value 3); deposit/withdraw method labels explicitly identify the demo ledger, and VNPay/Stripe/ATM external settlement remains disabled.
+- Static UI ID/entry-point/Manifest checks passed. Isolated validation helper compilation and six Node tests passed 6/6. The full Functions build/test suite, Android Gradle build, Firebase Emulator and device flow are not yet verified.
+- Follow-up commits are listed in Session 50 of docs/TV1_PROGRESS.md; the newest source fix is 34c39ec0e714f2075822a699eb8f7cdb276dd74.

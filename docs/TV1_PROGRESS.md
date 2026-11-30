@@ -3330,3 +3330,21 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
   4. Run Functions + Firestore + Auth Emulator tests before deployment. Deploy only the three cash-transaction functions after reviewing project ebank-final and billing plan; Functions deployment may require Blaze billing. No deployment has been performed.
   5. Test successful deposit and withdrawal, wrong OTP 1/2/3 times, OTP expiry, insufficient available balance, a repeated request/idempotency retry, and simultaneous withdrawals. Confirm balances and ledger records reconcile.
 - Do not mark T25 complete until build/tests, Emulator and device checks pass. Keep work on feature/tv1-phase-1; do not merge to main.
+
+
+## Session 50 validation addendum — T25 callback, OTP first-use and static checks (2026-11-30)
+
+- Fixed the Firebase Phone Auth callback signature to use FirebaseException rather than the broader Exception; added an explicit decoded-token claims type cast and a typed cash-transaction input.
+- Aligned demo transaction method labels so the UI clearly says “Nạp tiền mô phỏng” / “Rút tiền mô phỏng”; VNPay, Stripe and ATM payout choices remain hidden in T25.
+- Fixed first-use phone linking: the app now requests a server-side challenge before sending the phone-link OTP. Invalid link OTP attempts are recorded by registerCashOtpFailure and share the challenge's server-side attempt limit. After successful phone linking, a fresh transaction challenge is created and a second OTP is required to authorize the cash transaction.
+- maxOtpAttempts is now read from config/limits, bounded to 1–5, and used by both the failed-attempt and execution functions. The checked-in demo seed config sets the intended value to 3.
+- Static ID audit was repeated after the fixes: every R.id used by CashTransactionActivity, CashTransactionOtpActivity and CashTransactionReceiptActivity exists in its associated layout; the Customer Home and Checking Detail entry points and three Manifest registrations are present.
+- An isolated compile/test of the pure cashTransactionValidation.ts helper and the six corresponding Node test cases passed 6/6. This is not the same as running the repository's full Functions npm test: dependency installation, whole-project TypeScript build, existing Profile tests and Firebase Emulator tests are still pending.
+- Additional fix commits after the initial Session 50 implementation:
+  - Firebase Phone Auth callback signature: 6358d6b61100d48ff74d3272da32fe53a3c7b6aa
+  - Demo-only payment/payout labels: 521958fe5431f0d330b8872b0ff03fdc6f84e29c
+  - TypeScript input/claim typing: 07057f2442e407c45ac86bc1cbe7c57a3f6df80c
+  - Config-driven OTP attempt count: a39c89809c316c9d7a4fa654b6822f65d400d447
+  - Server challenge before phone linking and server-enforced failed attempts: 3d7f1938ce12f1eb78b09e360cf9734356e0b522, 34c39ec0e714f2075822a699eb8f7cdb276dd74
+- No Functions deployment, Firebase Auth provider change, Firestore Rules change, live Firestore write, seed --apply or billing change was performed.
+- Current status remains SOURCE IMPLEMENTED — PARTIAL ISOLATED VALIDATION PASS — FULL BUILD / FUNCTIONS TEST / EMULATOR / DEVICE ACCEPTANCE PENDING.

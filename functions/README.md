@@ -93,3 +93,10 @@ The current Firestore Rules intentionally permit unauthenticated direct reads fr
 The execute function checks account ownership/status, demo-only scope, available balance for withdrawals, configured daily amount limit and challenge state. It updates both ledger balance and available balance, writes a transaction record, consumes the OTP challenge, stores an idempotency result, updates a server-only daily counter and appends an audit record in one Firestore transaction.
 
 Android Phone Authentication must be enabled and configured with test phone numbers before device testing. First-use phone linking is followed by a separate OTP for the actual transaction. Functions are source-only and not deployed; deployment may require Blaze billing. The T25 UI intentionally does not claim real VNPay/Stripe settlement or ATM/card payout; those remain deferred to T35.
+
+
+### First-use phone linking
+
+If a signed-in Customer's Firebase Auth account has no linked phone provider, Android first creates a server challenge and then links the profile phone using Firebase Phone Auth. Incorrect link OTP entries are counted by the server challenge. After linking succeeds, Android creates a fresh cash-transaction challenge and requires a second SMS OTP before execution. This avoids treating the phone-link OTP itself as the financial transaction approval.
+
+The configured config/limits.maxOtpAttempts is bounded by the server (1–5); the demo seed sets it to 3. The challenge validity is 60 seconds. Configure Firebase Phone Authentication and test numbers before device testing.

@@ -92,3 +92,10 @@ Important scope limitation: all cash mutations are restricted server-side to acc
 Source added; no Functions deployment, Auth provider configuration, data write, Rules change or billing change has been performed. Before deployment, run cd functions && npm install && npm test, test with Auth/Firestore/Functions Emulators, confirm Phone Authentication and test numbers, verify project ebank-final and confirm billing. Cloud Functions deployment may require Blaze.
 
 The T14 seed config otpValiditySeconds was aligned from 300 to 60 seconds for the T23/T25 flow. Existing data is not modified by this source change; rerun only the dry-run to inspect. Do not run seed --apply without separate Owner approval.
+
+
+### T25 validation addendum — 2026-11-30
+
+First-use phone linking is now preceded by a backend OTP challenge so wrong phone-link codes are counted server-side. Once linked, a second fresh challenge and SMS OTP are required for the financial transaction. maxOtpAttempts comes from config/limits (demo seed value 3). T25 UI labels and server restrictions keep the flow demo-only.
+
+An isolated compile and six Node tests for the pure input/phone/idempotency validator passed 6/6. This does not establish that the full Functions package, Android app or live Firebase flow builds/runs. Full package tests, Auth/Firestore/Functions Emulator verification, Android Gradle tests and device acceptance remain pending. No live deployment or data change occurred.
