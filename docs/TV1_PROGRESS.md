@@ -3206,3 +3206,11 @@ No Firestore Rules deployment, live data mutation, seed operation, billing chang
 6. **Do not run `node seed.js --apply` until the Owner separately authorizes writing demo users/documents to `ebank-final`.** After authorization, verify the intended Firebase target and Service Account project first, then test Officer and Customer sign-in with the locally configured password.
 
 No T14 live seed, Firebase deployment, billing change, Rules modification or merge to `main` was performed. Do not begin T15 until T14 validation and Owner acceptance.
+
+
+### Session 48 addendum — T14 agent handoff files synchronized
+- Added the mandatory demo-domain restriction to firebase-seed/README.md and clarified in firebase-seed/.env.example that DEMO_EMAIL_DOMAIN must remain tdtbank.demo.
+- Added the T14 execution counts, demo-only branch caveat, dry-run/apply safety and current validation gate to docs/FIREBASE_PHASE_2_HANDOFF.md.
+- Updated docs/PROJECT_COMPLETION_ROADMAP.md with the T13 rollback deviation and T14 status.
+- Follow-up commits: seed README 57dc74e9432d9775dce2f0675607dfaae64def04; .env.example 128876a9e46a22046b06d8f87950fff2957d35e6; Firebase handoff 78857960ed207e59162d4a55cf1f65bfe643745e; roadmap 44a7776326a6a7a03f27021be49f48783711b323.
+- Final GitHub re-fetch verified the restored Officer Activity/layout/Gradle blobs match the pre-T13 versions; the RecyclerView adapter and item layout are absent; seed.js contains the exact domain guard; README and .env example pin tdtbank.demo.
