@@ -193,3 +193,30 @@ The Owner requested that a high-value transaction complete immediately after a s
 Run Gradle assemble + unit tests and the full Rules Emulator suite again after pulling the correction. The earlier successful Gradle output predates this correction. Do not deploy the changed Rules until Emulator tests pass and the Owner approves. The Firestore Rules deployment transcript supplied earlier did not include a completion result; current deployment state is unconfirmed.
 
 **Important:** This is still a demo-only client-side face challenge, not trusted biometric authentication. A modified client can forge the flag. Never use for real funds or production banking.
+
+## 10. T30 10,000,000 VND transaction hang / Rules mismatch fix (2026-12-01)
+
+Owner reported that after face challenge at exactly 10,000,000 VND the UI stayed on processing without a clear outcome.
+
+Source inspection found a concrete T25/T30 Rules regression:
+- The transaction-create rule already accepted the mutually exclusive face-only state (otpVerified=false, faceVerified=true) at/above the configured threshold.
+- However, the paired account-update helper validCashAccountUpdateAgainstTransaction() still required tx.otpVerified == true.
+- Therefore a face-only cash ledger create could satisfy its create rule while the associated account balance update was denied by Rules. The atomic transaction fails as a whole.
+- Updated the account-update rule to require tx.otpVerified == !tx.faceVerified, consistent with transaction-create validation and the configured threshold gate.
+
+Also improved both cash and transfer repository error callbacks in CashTransactionOtpActivity:
+- For face-authorized failures, the activity now shows a persistent failure message in the screen and a Toast, rather than restoring OTP controls that must remain disabled.
+- Low-value OTP error recovery remains unchanged.
+
+Files changed:
+- firestore.rules
+- app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
+
+Validation required after pull:
+- ./gradlew :app:assembleDebug
+- ./gradlew :app:testDebugUnitTest
+- cd firestore-tests && npm test
+- Device test at exactly 10,000,000 VND, then inspect balance and ledger.
+Do not retry the same transaction blindly before checking account balance and transactions; Firestore atomic batches do not partially apply, but verify there is no successful ledger row first. Do not deploy Rules until Emulator tests pass and Owner approves.
+
+Deployment state: Rules correction is committed to feature/tv1-phase-1; no new Firebase deploy was performed in this session.
