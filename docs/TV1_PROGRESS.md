@@ -3465,3 +3465,42 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 
 ### Next action
 - Owner runs local build, Rules Emulator and device validation. Fix any reported compilation, Rules or runtime failures before calling T26 complete.
+
+
+---
+
+## Session 54 — T26/T27 Owner acceptance and T28 rate-management implementation (2026-12-01)
+
+### T26 — Internal transfer
+- Owner confirms T26 is complete.
+- Owner supplied Firebase CLI output confirming the T26 Firestore Rules compiled and were released to project `ebank-final` via `firebase deploy --only firestore:rules --project ebank-final`.
+- Preserve the demo-only limitation: transfer between eligible demo Checking accounts, paired debit/credit and paired ledger rows; the local OTP is not production-grade 2FA. No real funds.
+
+### T27 — Transaction history and filters
+- Owner confirms T27 has been tested and the history filtering works successfully.
+- Mark T27 complete based on Owner acceptance. This entry does not claim unreported edge cases or automated tests were independently run in this session.
+
+### T28 — Officer changes savings interest rates
+- Workbook source: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`, row 32. Requirement: Officer edits savings rates, writes Firestore and an audit log; dependencies T13 and T20; acceptance: Customer sees the new rate.
+- Source audit: OfficerInterestRateActivity and the rate-management layout existed, but the prior screen was read-only. Customer SavingDetail already reloads the account through AccountRepository, which resolves the savings account's rateId against active /rates documents.
+- Added `InterestRateRepository.java`: one Firestore transaction reads the current demo SAVING rate, updates its basis points/effective timestamps/updatedBy/lastAuditLogId, and creates a corresponding immutable audit_logs record.
+- Wired Officer edit actions for 1-, 3-, 6- and 12-month terms. The form requires a reason; demo input is bounded to 0.01%–30.00%/year (1–3000 bps).
+- Updated Firestore Rules: only an active Officer can update an active demo SAVING rate, and only when the exact matching audit record is created in the same atomic write. Customer rate access remains read-only; audit update/delete remain denied.
+- Added six Rules Emulator tests: valid paired update, Customer denial, missing audit denial, orphan audit denial, mismatched before-value denial and out-of-range rate denial.
+- Customer visibility path: CustomerAccountsActivity passes EXTRA_ACCOUNT_ID; SavingDetailActivity reloads via AccountRepository.getAccountById(); AccountRepository loads active rates and maps rateId to annualRateBps. Reopening the affected saving detail should therefore show the new percentage and recalculate monthly interest.
+- Important demo behavior: all demo accounts referencing the same rateId see the new rate. A production system should preserve contractual rate snapshots / version rates rather than silently changing existing savings contracts.
+- T28 source and test changes are committed on `feature/tv1-phase-1`. Static checks in this session found no missing Activity-to-layout IDs or duplicate layout IDs; Java/rules/test brace balances are zero. This is not a substitute for Android compilation or Rules Emulator execution.
+- **Not yet run:** `:app:assembleDebug`, `:app:testDebugUnitTest`, T28 Rules Emulator suite, or Owner device acceptance. T28 Rules have NOT been deployed to `ebank-final`; only the earlier T26 Rules release was Owner-confirmed.
+- Do not deploy T28 Rules until the updated Rules Emulator suite passes and the Owner reviews/approves. Then deploy only `firestore:rules`, not Functions, Storage or Hosting.
+
+### Files changed in T28
+- Added: `app/src/main/java/com/example/ck_mobile/repository/InterestRateRepository.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerInterestRateActivity.java`
+- Updated: `app/src/main/res/layout/activity_interest_rate_management.xml`
+- Updated: `firestore.rules`
+- Updated: `firestore-tests/firestore.rules.test.js`
+- Added: `docs/T26_T27_COMPLETION_T28_HANDOFF.md`
+- Updated: this file, `docs/PROJECT_COMPLETION_ROADMAP.md`, and `docs/FIREBASE_PHASE_2_HANDOFF.md`
+
+### Next action
+- Owner pulls the feature branch, runs Gradle assemble/unit tests and `cd firestore-tests && npm test`, shares failures if any, then performs Officer → Customer device acceptance. Only after Rules tests pass should the T28 Rules be deployed.
