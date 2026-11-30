@@ -3371,11 +3371,47 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
 
 ### Validation and deployment boundary
 - Source changes were committed to `feature/tv1-phase-1`; no merge to `main` was performed.
-- Firestore Rules changes are source-only and have NOT been deployed. Existing live Firestore Rules remain unchanged until the Owner reviews and explicitly deploys them.
+- At the time of this Session 51 note, the Rules source had not yet been deployed. This deployment state was superseded by the Owner's successful deployment and test recorded in Session 52 below.
 - No Firebase data, account balances, Auth users, phone providers, billing settings or Cloud Functions were changed in Firebase.
 - Android Gradle build, JUnit, Firestore Rules Emulator tests and device acceptance have NOT yet been run for this revision. Do not mark T25 complete until these checks pass.
 - Critical limitation: the displayed OTP is generated and verified inside the client. A modified client can bypass that check and submit a fabricated `otpVerified` value. The revised flow is suitable only for fabricated demo accounts and must not be used for real money or production banking.
 
-**Current status:** SIMPLIFIED SOURCE IMPLEMENTED — RULES SOURCE UPDATED — BUILD / RULES EMULATOR / DEVICE VALIDATION AND RULES DEPLOYMENT PENDING.
+**Status at the end of Session 51:** SIMPLIFIED SOURCE IMPLEMENTED — OWNER DEPLOYMENT / DEVICE VALIDATION PENDING. See Session 52 for the later successful deployment and deposit test.
 
 This Session 51 design supersedes the SMS / first-use phone-link / two-OTP implementation recorded in Session 50.
+
+
+---
+
+## Session 52 — T25 Firestore Rules deployment and successful deposit confirmation; T26 handoff (2026-11-30)
+
+### Owner-reported T25 result
+- The Owner confirmed that the Firestore Rules update was successfully deployed to Firebase project `ebank-final` using the Firestore Rules-only deployment command.
+- After deployment, the Owner retried the Customer demo deposit flow and confirmed that tapping the deposit confirmation now succeeds; the previous `PERMISSION_DENIED: Missing or insufficient permissions` blocker is resolved for this tested deposit path.
+- This is owner-reported live-project/device evidence. The Coordinator did not independently access Firebase Console, inspect live documents, run the Android build, or execute the Rules Emulator in this session.
+- Do not infer that every T25 edge case has passed. Withdrawal, insufficient available balance, wrong OTP attempts, OTP expiry/resend, concurrent requests, and full ledger reconciliation still require explicit test evidence unless separately reported by the Owner.
+- No seed `--apply`, account reset, Auth provider change, billing upgrade, Cloud Functions deployment, Storage Rules deployment, or Firestore index deployment was performed as part of this confirmation.
+
+### T25 status
+- **CORE HAPPY PATH: OWNER-VERIFIED — RULES DEPLOYED — DEPOSIT CONFIRMATION SUCCESSFUL.**
+- The local in-app OTP remains a demo-only UI check. It is generated and verified on the Android client and is not a trusted 2FA mechanism. The direct Firestore paired write is limited to fabricated demo accounts by the current Rules contract; it must never be represented as a production banking implementation.
+- T25 is not marked fully regression-complete until the remaining negative/edge scenarios and the relevant build/unit/Rules tests are recorded.
+
+### T26 — Internal transfer: task definition and initial implementation boundary
+- Source of truth: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`, row 30.
+- Task: **T26 — Chuyển tiền nội bộ: chọn tài khoản nhận, xác nhận, OTP**; estimated effort 4 hours; planned owner TV2; priority High; dependencies T24 and T23; acceptance: **Chuyển tiền nội bộ chạy đúng**.
+- T26 is the next task selected by the Owner. The current TV1 branch already contains the Stitch layout `activity_internal_transfer.xml`, but layout presence alone does not establish a working transfer flow.
+- T25's Spark-compatible demo OTP and paired Firestore write are a possible implementation reference, not permission to weaken Rules or to treat a client-generated OTP as trusted authentication. Before implementation, inspect recipient lookup, source/destination account contracts, current Rules, navigation, shared confirmation/OTP/result screens, and transaction-history expectations.
+- Proposed safe coursework scope pending source audit: demo-only transfer between ACTIVE demo Checking accounts; validate recipient and amount; confirm source/recipient details; show the existing in-app demo OTP; atomically debit the sender account, credit the recipient account, and append reconciled immutable ledger entries. Reject self-transfer, inactive/non-demo/non-Checking accounts, insufficient available balance, malformed amounts, and replay/duplicate execution. No real interbank rail, external settlement, or production-grade 2FA is implied.
+- The transfer Rules must authorize only the exact paired atomic source/destination account updates and matching ledger records. Never add broad client write access. Do not deploy new Rules until the Owner explicitly reviews and authorizes the deployment.
+- Keep all implementation on `feature/tv1-phase-1`; do not merge to `main`.
+
+### Files / commands / tests in this session
+- Updated documentation: `docs/TV1_PROGRESS.md`, `docs/PROJECT_COMPLETION_ROADMAP.md`, `docs/FIREBASE_PHASE_2_HANDOFF.md`.
+- Inspected the T26 workbook row and current branch layouts/source/Rules for internal transfer preparation.
+- No Android source code was changed in this documentation/handoff update.
+- No Gradle, JUnit, Firebase Emulator, or additional device tests were run by the Coordinator in this session.
+- Documentation commit SHAs are recorded in the next GitHub update result; this session does not claim an Android build/test pass.
+
+### Next action
+- Continue with T26 source audit and implementation planning on `feature/tv1-phase-1`; preserve the T25 deposit/withdraw flow and avoid changing live Firebase data.
