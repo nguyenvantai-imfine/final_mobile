@@ -849,3 +849,10 @@ See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
 - `:app:testDebugUnitTest`: **BUILD SUCCESSFUL** on the Owner's Windows environment.
 - Firestore Rules Emulator and physical-device face/transaction acceptance remain pending.
 - No Firebase deploy completion output was supplied. Treat T28/T30 Rules as not confirmed deployed. Run `npm test` from `firestore-tests` before Rules deployment.
+
+### T30 flow correction — Owner request (2026-12-01)
+- High-value transactions (amount >= config/limits.highValueThreshold) now execute immediately after successful T29 face challenge and image capture; no local demo OTP is generated or requested.
+- Low-value transactions retain the existing local demo OTP.
+- Ledger flags are mutually exclusive: high-value face path stores faceVerified=true, otpVerified=false; low-value OTP path stores faceVerified=false, otpVerified=true.
+- Firestore Rules enforce the mutually exclusive flags and configured threshold. Added two negative Rules tests for conflicting high-value OTP flags.
+- Source and Rules correction committed on feature/tv1-phase-1; post-correction Gradle, JUnit, Rules Emulator and device acceptance remain pending. Do not deploy Rules until Emulator tests pass and Owner approves.
