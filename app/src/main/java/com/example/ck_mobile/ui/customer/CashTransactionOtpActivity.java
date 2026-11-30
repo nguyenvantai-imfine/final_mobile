@@ -162,8 +162,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if (isFinishing() || isDestroyed()) return;
         setOtpKeypadEnabled(false);
         if (notificationText != null) {
-            notificationText.setText("Giao dịch từ " + formatVnd(highValueThresholdVnd)
-                    + " cần hoàn thành bước kiểm tra khuôn mặt trước khi tạo OTP.");
+            notificationText.setText("Giao dịch " + formatVnd(amount)
+                    + " đạt ngưỡng xác thực " + formatVnd(highValueThresholdVnd)
+                    + ". Hãy hoàn thành kiểm tra khuôn mặt trước khi tạo OTP.");
         }
         if (timerText != null) timerText.setText("Đang chờ kiểm tra khuôn mặt");
         Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
