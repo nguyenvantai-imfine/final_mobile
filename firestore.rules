@@ -55,6 +55,96 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/accounts/$(accountId)).data.ownerUid == request.auth.uid;
     }
 
+    function cashTransactionPath(txId) {
+      return /databases/$(database)/documents/transactions/$(txId);
+    }
+
+    function cashAccountPath(accountId) {
+      return /databases/$(database)/documents/accounts/$(accountId);
+    }
+
+    // A balance update is accepted only when the same atomic write creates
+    // a matching demo ledger row. The in-app OTP itself remains demo-only.
+    function validCashAccountUpdate(accountId, txId) {
+      let tx = getAfter(cashTransactionPath(txId)).data;
+      let amount = tx.amount;
+      let delta = tx.type == 'DEPOSIT' ? amount : -amount;
+      return existsAfter(cashTransactionPath(txId))
+        && tx.txId == txId
+        && tx.ownerUid == request.auth.uid
+        && tx.accountId == accountId
+        && tx.type in ['DEPOSIT', 'WITHDRAW']
+        && tx.amount is int
+        && amount > 0
+        && tx.status == 'SUCCESS'
+        && tx.isDemo == true
+        && tx.otpVerified == true
+        && tx.balanceBefore == resource.data.balance
+        && tx.balanceAfter == request.resource.data.balance
+        && tx.availableBalanceBefore == resource.data.availableBalance
+        && tx.availableBalanceAfter == request.resource.data.availableBalance
+        && request.resource.data.balance == resource.data.balance + delta
+        && request.resource.data.availableBalance == resource.data.availableBalance + delta
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validDemoCashTransactionCreate(txId) {
+      return activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && request.resource.data.accountId is string
+        && request.resource.data.txId == txId
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.actorRole == 'CUSTOMER'
+        && request.resource.data.initiatedBy == 'CUSTOMER'
+        && request.resource.data.type in ['DEPOSIT', 'WITHDRAW']
+        && request.resource.data.amount is int
+        && request.resource.data.amount > 0
+        && request.resource.data.isDemo == true
+        && request.resource.data.otpVerified == true
+        && request.resource.data.status == 'SUCCESS'
+        && request.resource.data.channel == 'TDT_DEMO'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.completedAt == request.time
+        && request.resource.data.keys().hasOnly([
+          'txId', 'ownerUid', 'actorUid', 'actorRole', 'initiatedBy',
+          'accountId', 'accountNumber', 'idempotencyKey', 'type', 'credit',
+          'amount', 'fee', 'balanceBefore', 'balanceAfter',
+          'availableBalanceBefore', 'availableBalanceAfter', 'description',
+          'status', 'otpVerified', 'faceVerified', 'channel',
+          'createdAt', 'completedAt', 'isDemo'
+        ])
+        && validDemoCashTransactionAccountPair(txId, request.resource.data.accountId);
+    }
+
+    function validDemoCashTransactionAccountPair(txId, accountId) {
+      let accountPath = cashAccountPath(accountId);
+      let before = get(accountPath).data;
+      let after = getAfter(accountPath).data;
+      let amount = request.resource.data.amount;
+      let delta = request.resource.data.type == 'DEPOSIT' ? amount : -amount;
+      return exists(accountPath)
+        && before.ownerUid == request.auth.uid
+        && before.type == 'CHECKING'
+        && before.status == 'ACTIVE'
+        && before.isDemo == true
+        && before.balance == request.resource.data.balanceBefore
+        && before.availableBalance == request.resource.data.availableBalanceBefore
+        && after.lastTransactionId == txId
+        && after.balance == request.resource.data.balanceAfter
+        && after.availableBalance == request.resource.data.availableBalanceAfter
+        && after.balance == before.balance + delta
+        && after.availableBalance == before.availableBalance + delta
+        && request.resource.data.accountNumber == before.number
+        && request.resource.data.credit == (request.resource.data.type == 'DEPOSIT')
+        && request.resource.data.fee == 0
+        && request.resource.data.idempotencyKey is string
+        && request.resource.data.description is string
+        && request.resource.data.description.size() <= 100;
+    }
+
     // USER PROFILE: only an active customer may update their own fullName/address.
     // Account creation/deletion and all privileged profile fields remain server-only.
     match /users/{uid} {
@@ -94,7 +184,15 @@ service cloud.firestore {
     match /accounts/{accountId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create, update, delete: if false;
+      allow create, delete: if false;
+      allow update: if activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.type == 'CHECKING'
+        && resource.data.status == 'ACTIVE'
+        && resource.data.isDemo == true
+        && request.resource.data.lastTransactionId is string
+        && validCashAccountUpdate(accountId, request.resource.data.lastTransactionId);
     }
 
     // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
@@ -107,7 +205,8 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create, update, delete: if false;
+      allow create: if validDemoCashTransactionCreate(txId);
+      allow update, delete: if false;
     }
 
     match /orders/{orderId} {
