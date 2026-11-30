@@ -1657,8 +1657,8 @@
     <string name="profile_kpi3_value">86</string>
     <string name="profile_kpi3_label">Tài khoản mở mới</string>
     <string name="profile_change_password">Đổi mật khẩu tài khoản Officer</string>
-    <string name="profile_handover">Bàn giao ca trực &amp; Đăng xuất</string>
-    <string name="officer_profile_disclaimer">Dữ liệu mẫu minh họa hệ thống quản trị nội bộ TDT Bank Sovereign Elite. Mọi hành vi đăng xuất được ghi vào Ledger bảo mật phân tán.</string>
+    <string name="profile_handover">Đăng xuất</string>
+    <string name="officer_profile_disclaimer">Thông tin hồ sơ và nhật ký hiển thị dựa trên dữ liệu hiện có trong hệ thống.</string>
     <string name="profile_modal_handover_title">Xác nhận bàn giao ca trực</string>
     <string name="profile_modal_handover_subtitle">Thao tác này kết thúc phiên giao dịch của EMP-042</string>
     <string name="profile_modal_handover_desc">Bàn giao toàn bộ quyền tiếp nhận quầy và ca trực cho đồng nghiệp tiếp quản, đồng thời đăng xuất khỏi hệ thống an toàn?</string>
