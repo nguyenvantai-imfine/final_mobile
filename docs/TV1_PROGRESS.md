@@ -3001,3 +3001,60 @@ Record the exact command output and fix any failure before device acceptance. Af
 - Profile edit: **OWNER CONFIRMED SUCCESSFUL ON DEVICE**.
 - Password strength meter/checklist: **SOURCE FIX COMMITTED — STATIC XML/ID AUDIT PASS — ISOLATED JDK LOGIC CHECK 14/14 — GRADLE / DEVICE VALIDATION PENDING**.
 - T12 remains **IN PROGRESS**, because password device acceptance and the explicit phone-edit deferral decision are still open. Do not start T13.
+
+
+---
+
+## Session 45 — T12: Password visibility controls and forced re-login after password change (2026-11-30)
+
+**Owner-reported behavior requested**
+- The three show/hide controls on the Change Password screen were not responding.
+- After a successful password change, the Owner requires the current session to end immediately and the Customer to authenticate again using the new password.
+
+**Implemented on `feature/tv1-phase-1`**
+- Wired `iv_toggle_current`, `iv_toggle_new` and `iv_toggle_confirm` to independent click listeners.
+- Added `bindPasswordVisibilityToggle` and `togglePasswordVisibility`:
+  - Tapping the eye toggles between `PasswordTransformationMethod` and `HideReturnsTransformationMethod`.
+  - The cursor selection is restored after toggling.
+  - The icon changes between `ic_visibility` and `ic_visibility_off`.
+  - Each control is clickable/focusable and its content description changes between show/hide instructions.
+- On successful Firebase Auth `updatePassword`:
+  - Show a message that re-login is required.
+  - Call `SessionManager.logoutAndRedirectToLogin(REASON_PASSWORD_CHANGED)`.
+  - The existing SessionManager cancels the inactivity timer, marks the local session inactive, clears the last-active timestamp, stops SessionWatchService, calls `FirebaseAuth.signOut()`, and launches LoginActivity with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`.
+  - LoginActivity displays a specific banner asking the Customer to sign in using the new password.
+- Wrong current password or any reauthentication/update failure continues to stay on the Change Password screen; the user is not signed out on a failed password change.
+- No separate logout implementation was introduced; the existing centralized SessionManager is reused.
+
+**Files changed**
+- `app/src/main/java/com/example/ck_mobile/ui/customer/ChangePasswordActivity.java`
+- `app/src/main/res/layout/activity_change_password.xml`
+- `app/src/main/java/com/example/ck_mobile/utils/SessionManager.java`
+- `app/src/main/java/com/example/ck_mobile/ui/auth/LoginActivity.java`
+- This progress document and `docs/PROJECT_COMPLETION_ROADMAP.md`.
+
+**Commits**
+- SessionManager password-change reason: `6602ea507f9ddd43f1c8b5adc7f997dc97c01a7e`
+- LoginActivity explanatory banner: `582be6fde21f729976eeef231b3cf6c946e0eb67`
+- Clickable/focusable visibility views: `60fa94771abcd90a44a5ad60319478e6e70f4b40`
+- Activity visibility listeners + forced sign-out: `0497bcb806c7fcc626f787af7a90c15c30626042`
+
+**Source verification**
+- Re-fetched all four changed source files from GitHub after the updates.
+- Confirmed all three toggle IDs exist in XML and are marked clickable/focusable.
+- Confirmed all Activity `R.id` references resolve to XML IDs.
+- Confirmed the successful password-update callback calls the centralized SessionManager logout path with the new reason.
+- Confirmed SessionManager signs out Firebase Auth, clears the task stack and routes to LoginActivity; LoginActivity handles the password-changed reason.
+- Android Gradle build, unit tests and actual device interaction have **NOT RUN after these changes**. Do not claim runtime acceptance until the Owner tests the updated APK.
+
+**Next owner validation**
+1. Pull the branch and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
+2. On device, tap eye icons independently for current/new/confirmation fields; verify each field toggles without changing the other fields and that the cursor stays in place.
+3. Complete a successful password change; verify the app immediately returns to LoginActivity, the prior protected screen cannot be reached with Back, and the new password can sign in while the old password cannot.
+4. Attempt the change with an incorrect current password; verify the session remains active on the form and an error is shown. Never paste passwords into logs or screenshots.
+
+**Current T12 status**
+- Profile edit: **OWNER CONFIRMED SUCCESSFUL**.
+- Dynamic password-strength feedback: **SOURCE FIX COMMITTED — PREVIOUS STATIC RESOURCE AUDIT PASS — ISOLATED LOGIC CHECK 14/14 — GRADLE / DEVICE CHECK PENDING**.
+- Visibility controls + forced logout: **SOURCE FIX COMMITTED — STATIC REFERENCE AUDIT PASS — GRADLE / DEVICE CHECK PENDING**.
+- T12 remains **IN PROGRESS** until current-source build/unit tests and complete Change Password device acceptance pass, and the Owner resolves the phone-edit deferral decision. Do not start T13.
