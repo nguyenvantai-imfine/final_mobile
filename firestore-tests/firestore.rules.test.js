@@ -725,7 +725,7 @@ describe("T28 Officer saving-rate change and audit pairing", () => {
 
 
 describe("T30 high-value transaction face-check gate", () => {
-  function cashDepositBatch(db, faceVerified, txId, amount = 12000000) {
+  function cashDepositBatch(db, faceVerified, txId, amount = 12000000, otpVerified = !faceVerified) {
     const batch = writeBatch(db);
     const balanceBefore = 1000000;
     const availableBefore = 900000;
@@ -755,7 +755,7 @@ describe("T30 high-value transaction face-check gate", () => {
       availableBalanceAfter: availableBefore + amount,
       description: "Demo high-value deposit",
       status: "SUCCESS",
-      otpVerified: true,
+      otpVerified,
       faceVerified,
       channel: "TDT_DEMO",
       createdAt: serverTimestamp(),
@@ -779,7 +779,7 @@ describe("T30 high-value transaction face-check gate", () => {
     });
   }
 
-  function highValueTransferBatch(db, faceVerified, transferId) {
+  function highValueTransferBatch(db, faceVerified, transferId, otpVerified = !faceVerified) {
     const amount = 12000000;
     const outId = transferId + "_OUT";
     const inId = transferId + "_IN";
@@ -821,7 +821,7 @@ describe("T30 high-value transaction face-check gate", () => {
       availableBalanceAfter: 7900000,
       description: "High-value demo transfer",
       status: "SUCCESS",
-      otpVerified: true,
+      otpVerified,
       faceVerified,
       channel: "TDT_DEMO",
       createdAt: serverTimestamp(),
@@ -848,7 +848,7 @@ describe("T30 high-value transaction face-check gate", () => {
       fee: 0,
       description: "High-value demo transfer",
       status: "SUCCESS",
-      otpVerified: true,
+      otpVerified,
       faceVerified,
       channel: "TDT_DEMO",
       createdAt: serverTimestamp(),
@@ -866,6 +866,11 @@ describe("T30 high-value transaction face-check gate", () => {
   it("allows a high-value cash transaction with its face-check result recorded", async () => {
     const db = customerDb("alice");
     await assertSucceeds(cashDepositBatch(db, true, "t30-cash-face-ok").commit());
+  });
+
+  it("denies a high-value cash transaction if OTP is incorrectly marked as required after face verification", async () => {
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, true, "t30-cash-face-otp-conflict", 12000000, true).commit());
   });
 
   it("requires face verification at the exact configured threshold (inclusive)", async () => {
@@ -887,6 +892,12 @@ describe("T30 high-value transaction face-check gate", () => {
     await seedLargeTransferBalances();
     const db = customerDb("alice");
     await assertFails(highValueTransferBatch(db, false, "t30_face_gate_transfer_0001").commit());
+  });
+
+  it("denies a high-value transfer if OTP is incorrectly marked as required after face verification", async () => {
+    await seedLargeTransferBalances();
+    const db = customerDb("alice");
+    await assertFails(highValueTransferBatch(db, true, "t30_face_gate_transfer_otp_conflict", true).commit());
   });
 
   it("allows a high-value internal transfer when both paired ledger rows record face verification", async () => {
