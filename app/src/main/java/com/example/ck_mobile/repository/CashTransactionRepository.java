@@ -145,7 +145,7 @@ public class CashTransactionRepository {
             ledgerEntry.put("description", "DEPOSIT".equals(type)
                     ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng");
             ledgerEntry.put("status", "SUCCESS");
-            ledgerEntry.put("otpVerified", true);
+            ledgerEntry.put("otpVerified", !faceVerified);
             ledgerEntry.put("faceVerified", faceVerified);
             ledgerEntry.put("channel", "TDT_DEMO");
             ledgerEntry.put("createdAt", FieldValue.serverTimestamp());
