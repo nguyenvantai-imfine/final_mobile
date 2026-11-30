@@ -820,3 +820,25 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 
 **Status:** T28 source and six Rules Emulator test cases committed on `feature/tv1-phase-1`; Gradle, JUnit, Emulator and device acceptance pending. T28 Rules are source-only and have not been deployed to `ebank-final`. Deploy only after the Emulator suite passes and the Owner approves.
 See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
+
+---
+
+## 8.3. T29 face challenge and T30 high-value transaction authorization (2026-12-01)
+
+### T29 — CameraX + ML Kit face interaction challenge
+- Workbook row 33 requires front-camera capture, face detection and a simple blink/head-turn sequence.
+- TV1 already had CameraX Preview/ImageAnalysis/ImageCapture and ML Kit Face Detection with eye classification/head yaw. The existing FaceChallengeState enforces face alignment, blink close/open, head turn and return-forward before capture.
+- This update adds an explicit transaction-authorization result to the face Activity. A successful result is returned only after challenge completion and image capture; a canceled or failed activity returns no success.
+- Customer Profile already links to the camera Activity. Camera permission and Gradle dependencies were already present.
+- Capture remains temporary in app cache and is deleted when the Activity exits. No Storage upload or identity/CCCD match is implemented.
+- Four existing FaceChallengeState JUnit tests cover the state machine.
+
+### T30 — Face check for high-value transactions
+- Workbook row 34 requires a configurable threshold and blocks a high-value transaction until face check passes.
+- Shared OTP Activity loads config/limits.highValueThreshold (seed default 10,000,000 VND). Amounts greater than or equal to the threshold must complete the T29 camera challenge before the in-app OTP is generated. Missing/invalid/unreadable threshold and canceled/failed face challenge stop the transaction.
+- Cash transaction and paired internal-transfer ledger records now persist faceVerified. Rules enforce false below the configured threshold, true at/above it, and equal flags across paired transfer records.
+- Seven Rules Emulator cases cover cash/transfer high-value checks, exact threshold inclusivity and preservation of low-value behavior.
+
+**Status:** T29/T30 source implemented and integrated on feature/tv1-phase-1; static audit passed. Android build, JUnit run, Firestore Emulator and device acceptance remain pending. Do not deploy T28/T30 Rules before the Rules Emulator passes and the Owner approves.
+
+**Demo security limitation:** the client-side CameraX/ML Kit challenge and Firestore boolean are not trusted proof of identity or anti-spoofing. A modified APK can forge the flag. This is for fabricated coursework demo accounts only, not real funds or production banking. See docs/T29_T30_FACE_SECURITY_HANDOFF.md for detailed scope, commands and acceptance steps.
