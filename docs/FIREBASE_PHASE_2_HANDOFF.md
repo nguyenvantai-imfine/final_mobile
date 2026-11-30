@@ -135,3 +135,10 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - Proposed coursework-only contract: transfer between ACTIVE demo Checking accounts; validate owner/source, recipient, amount, available balance and self-transfer; atomically debit source, credit destination and create reconciled immutable sender/recipient ledger rows sharing a transfer ID.
 - Any new Firestore Rules must validate the complete atomic transfer pair and both account deltas, while denying arbitrary client balance or ledger writes. Do not deploy changed Rules without explicit Owner approval.
 - Local in-app OTP is demo-only and bypassable. No trusted backend, production 2FA, interbank rail or real-money settlement is implied.
+
+
+### T26 source audit — 2026-11-30
+- Existing transfer form, confirmation, OTP and generic result XML layouts are present, but the TV1 branch has no internal-transfer Activity/repository and no Manifest registration for that flow.
+- `account_lookup` exposes the destination account ID, owner UID and masked owner name only; it does not expose destination balance/type. Do not loosen `/accounts` read permissions to reveal another customer's financial data.
+- Proposed demo contract: use a sender-owned ACTIVE demo Checking account and a recipient ACTIVE demo Checking account; atomically debit source, increment destination, and create paired immutable TRANSFER_OUT / TRANSFER_IN ledger records. Validate the complete pair with Firestore Rules and Emulator tests.
+- Keep the T25 local OTP behavior demo-only. Do not deploy any new Rules until the Owner reviews and explicitly approves.
