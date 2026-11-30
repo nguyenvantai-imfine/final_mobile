@@ -194,7 +194,7 @@ export const executeCashTransaction = onCall({ region: REGION }, async (request)
     throw new HttpsError("invalid-argument", "Yêu cầu OTP không hợp lệ.");
   }
 
-  const token = request.auth?.token || {};
+  const token = (request.auth?.token || {}) as Record<string, unknown>;
   const authTime = asFiniteNumber(token.auth_time, 0);
   const tokenPhone = normalizeVietnamPhoneE164(token.phone_number);
 
