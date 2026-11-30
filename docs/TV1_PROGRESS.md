@@ -3090,3 +3090,56 @@ Record the exact command output and fix any failure before device acceptance. Af
 **Validation boundary:** No source files were changed; no Gradle build, unit test, Emulator test or device test was run in Session 46. No Firestore deployment or live data mutation was performed.
 
 **Next actions:** Implement the RecyclerView adapter and row layout; wire it into `OfficerCustomerManagementActivity`; audit search/filter behavior and empty/error/loading states; run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`; then have Owner verify Officer login → dashboard → customer tab → Firestore-backed list. Stop before T14 or other tasks until Owner accepts T13.
+
+
+---
+
+## Session 47 — T13: RecyclerView + Firestore customer list implementation (2026-11-30)
+
+### Implemented on `feature/tv1-phase-1`
+- Replaced the customer list's runtime-generated MaterialCardView children inside a LinearLayout with an AndroidX RecyclerView.
+- Added `OfficerCustomerAdapter` and `item_officer_customer.xml`; each row binds the existing Firestore `CustomerRecord` fields: full name, phone, email, checking account number, account count, account status and eKYC status.
+- Updated `OfficerCustomerManagementActivity` to configure a LinearLayoutManager, disable nested scrolling inside the existing ScrollView, submit filtered data to the adapter, and preserve the existing search input and status counters.
+- Added explicit loading, empty/no-match and Firestore error messaging. The customer list is hidden while a message is shown.
+- Replaced the static sample customer cards in the list section with the RecyclerView. The dashboard, Officer navigation, Customer screens and Firestore Rules were not changed.
+- Added AndroidX RecyclerView dependency `androidx.recyclerview:recyclerview:1.4.0`.
+- Existing `BankDataRepository.getCustomers()` remains the data source. It queries `users` where `role == CUSTOMER`, enriches rows from root `accounts` and `kyc`, and sorts by customer name. No repository schema or Rules change was needed.
+
+### Files changed
+- `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerCustomerManagementActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerCustomerAdapter.java` (new)
+- `app/src/main/res/layout/activity_customer_management.xml`
+- `app/src/main/res/layout/item_officer_customer.xml` (new)
+- `app/build.gradle.kts`
+- This progress document and `docs/PROJECT_COMPLETION_ROADMAP.md`.
+
+### Commits
+- Activity → RecyclerView: `988ea786bcf1072814dda2bb44569c16613d2970`
+- Adapter: `e95fc9d9964ef4fa4c8bc250253884b572da63cb`
+- Row layout: `3de7c425bb06544066f97a370f650ffc7d84532c`
+- RecyclerView in customer layout: `200ad01562c4b10549a43a6aea0f3e15a5d480bb`
+- Nested ScrollView layout correction: `84984b5f8aec5c57d3ce255a0c8a316e6287f39c`, `6043f6e882a4ca1542bd2bdb3c65a8ee4634b625`
+- RecyclerView dependency: `021ec5bd7487518974260907c1fe37d1c3c94cac`
+- Loading/empty/error visibility correction: `c175ed474442fcf0f095fcc8f3bd784c6178ee6d`
+
+### Static source verification
+- Both modified/new XML layouts have balanced tags.
+- No duplicate IDs in `activity_customer_management.xml`.
+- Every `R.id` used by `OfficerCustomerManagementActivity` exists in its layout.
+- Every `R.id` used by `OfficerCustomerAdapter` exists in `item_officer_customer.xml`.
+- Confirmed RecyclerView dependency, Manifest registration of Officer customer Activity, and Officer-only list Rules.
+- Confirmed static customer sample cards are no longer present in the customer list layout.
+- This is static source verification only. **Android Gradle build, JUnit, Emulator and device tests have NOT RUN after the T13 changes.**
+
+### Current T13 status
+**IMPLEMENTATION COMMITTED — STATIC XML/ID/RULES AUDIT PASS — BUILD / UNIT / DEVICE ACCEPTANCE PENDING.**
+
+### Owner validation required
+1. Pull the latest `feature/tv1-phase-1`.
+2. Run `./gradlew :app:assembleDebug`.
+3. Run `./gradlew :app:testDebugUnitTest`.
+4. Sign in using an active Officer account; open the “Khách hàng” tab and verify the list is populated from Firestore, not placeholder cards.
+5. Verify search by name, phone, email and account number; verify count totals; verify empty list, no-match and permission/network error states.
+6. Confirm a Customer account cannot open the Officer screen or read the Officer customer list.
+
+No Firestore Rules deployment, live data mutation, seed operation, billing change or merge to `main` was performed. Do not start T14 until T13 passes Owner acceptance.
