@@ -108,6 +108,12 @@
     <string name="create_new">Tạo mới</string>
     <string name="new_password_hint">Nhập mật khẩu mới an toàn</string>
     <string name="strength_very_strong">Rất mạnh</string>
+    <string name="password_strength_empty">Chưa nhập</string>
+    <string name="password_strength_weak">Yếu</string>
+    <string name="password_strength_medium">Trung bình</string>
+    <string name="password_strength_strong">Mạnh</string>
+    <string name="validation_count_format">%1$d/5 đạt</string>
+    <string name="change_password_strength_error">Mật khẩu mới cần tối thiểu 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt.</string>
     <string name="confirm_password_label">Xác nhận mật khẩu mới</string>
     <string name="confirm_password_hint">Nhập lại mật khẩu mới</string>
     <string name="validation_criteria_title">Tiêu chuẩn bảo mật mật khẩu</string>
