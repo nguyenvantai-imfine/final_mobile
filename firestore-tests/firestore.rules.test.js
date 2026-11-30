@@ -113,6 +113,7 @@ beforeEach(async () => {
       ["branches/branch-01", { active: true, branchName: "Demo Branch" }],
       ["banks/TDT", { active: true }],
       ["config/demo", { active: true }],
+      ["config/limits", { highValueThreshold: 10000000, isDemo: true }],
       ["audit_logs/audit-01", { actorUid: "officer", action: "DEMO_EVENT" }],
 
       ["loan_installments/alice-installment", {
@@ -719,5 +720,168 @@ describe("T28 Officer saving-rate change and audit pairing", () => {
       logId: "t28-rate-audit-too-high",
       newBps: 3001
     }).commit());
+  });
+});
+
+
+describe("T30 high-value transaction face-check gate", () => {
+  function cashDepositBatch(db, faceVerified, txId, amount = 12000000) {
+    const batch = writeBatch(db);
+    const balanceBefore = 1000000;
+    const availableBefore = 900000;
+    const accountId = "alice-checking";
+    batch.update(doc(db, "accounts/" + accountId), {
+      balance: balanceBefore + amount,
+      availableBalance: availableBefore + amount,
+      lastTransactionId: txId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + txId), {
+      txId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId,
+      accountNumber: "100000000001",
+      idempotencyKey: txId,
+      type: "DEPOSIT",
+      credit: true,
+      amount,
+      fee: 0,
+      balanceBefore,
+      balanceAfter: balanceBefore + amount,
+      availableBalanceBefore: availableBefore,
+      availableBalanceAfter: availableBefore + amount,
+      description: "Demo high-value deposit",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+    return batch;
+  }
+
+  async function seedLargeTransferBalances() {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      await updateDoc(doc(db, "accounts/alice-checking"), {
+        balance: 20000000,
+        availableBalance: 19900000
+      });
+      await updateDoc(doc(db, "accounts/bob-checking"), {
+        balance: 2000000,
+        availableBalance: 2000000
+      });
+    });
+  }
+
+  function highValueTransferBatch(db, faceVerified, transferId) {
+    const amount = 12000000;
+    const outId = transferId + "_OUT";
+    const inId = transferId + "_IN";
+    const batch = writeBatch(db);
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: 8000000,
+      availableBalance: 7900000,
+      lastTransactionId: outId,
+      updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, "accounts/bob-checking"), {
+      balance: increment(amount),
+      availableBalance: increment(amount),
+      lastTransactionId: inId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + outId), {
+      txId: outId,
+      transferId,
+      pairedTxId: inId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      counterpartyUid: "bob",
+      counterpartyAccountId: "bob-checking",
+      counterpartyAccountNumber: "100000000002",
+      counterpartyNameMasked: "B*** C***",
+      idempotencyKey: transferId,
+      type: "TRANSFER_OUT",
+      credit: false,
+      amount,
+      fee: 0,
+      balanceBefore: 20000000,
+      balanceAfter: 8000000,
+      availableBalanceBefore: 19900000,
+      availableBalanceAfter: 7900000,
+      description: "High-value demo transfer",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+    batch.set(doc(db, "transactions/" + inId), {
+      txId: inId,
+      transferId,
+      pairedTxId: outId,
+      ownerUid: "bob",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "bob-checking",
+      accountNumber: "100000000002",
+      counterpartyUid: "alice",
+      counterpartyAccountId: "alice-checking",
+      counterpartyAccountNumber: "100000000001",
+      idempotencyKey: transferId,
+      type: "TRANSFER_IN",
+      credit: true,
+      amount,
+      fee: 0,
+      description: "High-value demo transfer",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+    return batch;
+  }
+
+  it("denies a high-value cash transaction without face verification", async () => {
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, false, "t30-cash-face-missing").commit());
+  });
+
+  it("allows a high-value cash transaction with its face-check result recorded", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(cashDepositBatch(db, true, "t30-cash-face-ok").commit());
+  });
+
+  it("denies a low-value cash transaction if it is mislabeled as face verified", async () => {
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, true, "t30-cash-face-unneeded", 100000).commit());
+  });
+
+  it("denies a high-value internal transfer without the face-check result on both ledger rows", async () => {
+    await seedLargeTransferBalances();
+    const db = customerDb("alice");
+    await assertFails(highValueTransferBatch(db, false, "t30_face_gate_transfer_0001").commit());
+  });
+
+  it("allows a high-value internal transfer when both paired ledger rows record face verification", async () => {
+    await seedLargeTransferBalances();
+    const db = customerDb("alice");
+    await assertSucceeds(highValueTransferBatch(db, true, "t30_face_gate_transfer_0002").commit());
   });
 });
