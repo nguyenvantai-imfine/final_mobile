@@ -1,0 +1,156 @@
+# T29–T30 Face Challenge & High-Value Transaction Handoff
+
+**Project:** TDT Bank Mobile Banking  
+**Repository:** `nguyenvantai-imfine/final_mobile`  
+**Working branch:** `feature/tv1-phase-1`  
+**Package:** `com.example.ck_mobile`  
+**Updated:** 2026-12-01
+
+## 1. Workbook requirements
+
+Source: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`.
+
+### T29 — Face capture and basic liveness
+- Requirement: CameraX + ML Kit Face Detection in Java; detect a face and perform a simple blink/head-turn sequence.
+- Planned owner: TV1; effort 5; High priority; dependency T04.
+- Acceptance: capture an image and check that the face interaction is valid.
+
+### T30 — Face check for high-value transactions
+- Requirement: require face authentication for high-value transactions using a configurable threshold (example: VND 10,000,000 or more).
+- Planned owner: TV1; effort 3; High priority; dependencies T29 and T24.
+- Acceptance: a large transaction is blocked until the face-check step has passed.
+
+## 2. T29 — Source audit and implemented flow
+
+The branch already contained the core T29 implementation before this update:
+- `CustomerEkycFaceActivity.java` with front-camera preview, CameraX Preview/ImageAnalysis/ImageCapture and ML Kit Face Detection.
+- `FaceChallengeState.java` state machine:
+  1. Center one face in the camera frame.
+  2. Observe eyes open for baseline frames.
+  3. Detect both eyes closing and reopening.
+  4. Detect a head turn (absolute yaw at least 15 degrees).
+  5. Detect return to forward-facing position (absolute yaw at most 8 degrees).
+  6. Enable capture only when the sequence reaches READY.
+- Front-camera permission is declared in the Manifest.
+- CameraX and ML Kit face-detection dependencies are already declared in `app/build.gradle.kts` and `gradle/libs.versions.toml`.
+- Customer Profile's camera action opens the face-check Activity; the Activity is registered in the Manifest.
+- Existing `FaceChallengeStateTest.java` has four unit tests for the full sequence, losing the face, missing eye classification and an insufficient head turn.
+
+### T29 changes in this update
+
+- Extended `CustomerEkycFaceActivity` with a transaction-authorization purpose and an Activity result contract.
+- In transaction mode, a successful liveness sequence plus an actual camera image capture returns `EXTRA_FACE_VERIFIED=true` to the waiting transaction Activity.
+- The captured JPEG is saved temporarily under the app cache; the existing `onDestroy()` cleanup deletes it. The image is not uploaded to Firebase Storage and is not written to Firestore.
+- The screen explicitly states that it does not compare identity/CCCD data.
+
+**Important scope boundary:** this is face detection plus a simple interaction challenge. It is not identity matching, presentation-attack detection, robust liveness certification, or production biometric authentication.
+
+## 3. T30 — High-value transaction gate
+
+### Threshold source
+
+The app reads:
+
+```text
+config/limits.highValueThreshold
+```
+
+The existing demo seed sets this to **10,000,000 VND**. The app treats the threshold inclusively: `amount >= highValueThreshold`.
+
+If `config/limits` is missing, malformed, non-positive, or cannot be read, the OTP Activity stops the transaction (fail closed) instead of silently skipping the face step.
+
+### Customer transaction flow
+
+The shared `CashTransactionOtpActivity` now controls both T25 cash transactions and T26 internal transfers:
+
+- Below threshold: continue to the existing six-digit demo OTP flow; ledger `faceVerified=false`.
+- At or above threshold: disable OTP input, launch `CustomerEkycFaceActivity` in transaction mode, require successful camera challenge and capture, then generate the demo OTP; ledger `faceVerified=true`.
+- Cancel, deny camera permission, fail the challenge, or return without a successful capture: close the OTP Activity and do not execute the transaction.
+
+Both the cash and internal transfer repositories accept the face-check result and persist it to their immutable transaction ledger record(s). For a paired internal transfer, both `TRANSFER_OUT` and `TRANSFER_IN` carry the same `faceVerified` value.
+
+### Firestore Rules
+
+Added `faceVerificationMatchesThreshold(amount, faceVerified)` to `firestore.rules`. New T25/T26 demo ledger writes must record a flag consistent with the current threshold in `config/limits`:
+- Amount below threshold requires `faceVerified == false`.
+- Amount at or above threshold requires `faceVerified == true`.
+- Paired internal transfer ledger rows must have matching face flags.
+
+This validates consistency of the stored demo ledger with the configured threshold. **It does not prove that ML Kit ran on an untampered device.** A modified client could forge the boolean flag and call Firestore directly. Production-grade enforcement needs a trusted backend challenge/attestation and a trusted biometric/identity verification service; this coursework implementation must remain demo-only.
+
+## 4. Files changed
+
+- Updated: `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerEkycFaceActivity.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/repository/CashTransactionRepository.java`
+- Updated: `app/src/main/java/com/example/ck_mobile/repository/InternalTransferRepository.java`
+- Updated: `firestore.rules`
+- Updated: `firestore-tests/firestore.rules.test.js`
+- Added this handoff and updated the TV1/Firebase/roadmap docs.
+
+Existing T29 files/dependencies such as `FaceChallengeState.java`, `FaceChallengeStateTest.java`, CameraX and ML Kit dependency declarations, Manifest camera permission and the profile entry point were reused.
+
+## 5. Tests and validation status
+
+### Added/available automated checks
+- T29: four existing JUnit tests in `FaceChallengeStateTest.java`.
+- T30: seven Firestore Rules Emulator tests covering:
+  1. High-value cash transaction is denied without face flag.
+  2. High-value cash transaction is allowed with face flag.
+  3. Exact threshold (inclusive) requires face flag.
+  4. Low-value cash is denied if incorrectly marked face-verified.
+  5. Low-value cash continues to work without face check.
+  6. High-value internal transfer is denied without face flag.
+  7. High-value internal transfer is allowed when both paired ledger rows record the flag.
+
+Static source audit in this session confirmed:
+- Java delimiter balances are zero for the modified Java files.
+- Rules and test braces are balanced.
+- The OTP Activity loads the configured threshold and passes the face flag to both repositories.
+- Face challenge Activity returns success only after the capture callback succeeds.
+- CameraX/ML Kit dependencies, Manifest declaration and seed threshold are present.
+
+**Not run in this session:** Android Gradle build, JUnit, Firebase Rules Emulator tests, and physical-device camera/transaction acceptance. Static checks are not build/runtime verification.
+
+## 6. Owner validation commands
+
+From the repository root:
+
+```bash
+git switch feature/tv1-phase-1
+git pull --ff-only origin feature/tv1-phase-1
+./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Rules Emulator:
+
+```bash
+cd firestore-tests
+npm install
+npm test
+```
+
+Only after the Emulator suite passes and the Owner reviews the Rules change, deploy only Firestore Rules:
+
+```bash
+cd ..
+firebase deploy --only firestore:rules --project ebank-final
+```
+
+The Owner previously deployed T26 Rules, but that deployment predates the T28 and T30 source changes. Do not deploy Functions, Storage Rules, Hosting or seed data as part of T29/T30.
+
+## 7. Device acceptance checklist
+
+1. Customer Profile → camera action opens the front-camera screen.
+2. Deny camera permission: no success is returned.
+3. No face or multiple faces: capture stays disabled / challenge resets.
+4. Complete blink-close-open, turn-head, return-forward sequence; capture is then enabled.
+5. Capture succeeds; image remains temporary only and is removed when the Activity exits.
+6. A transaction below the configured threshold goes to OTP without opening the camera.
+7. A transaction exactly at or above the threshold opens the camera challenge before OTP.
+8. Cancel/back out or fail the camera step: OTP is not generated and no account/ledger write occurs.
+9. Complete the face step and OTP: transaction succeeds; the resulting ledger row(s) contain `faceVerified=true`.
+10. Verify low-value ledger writes contain `faceVerified=false`; verify a high-value internal transfer writes the same face flag on both ledger rows.
+
+Use fabricated demo accounts only. This does not authorize real-money use, production biometric claims, Storage upload, or live data seeding.
