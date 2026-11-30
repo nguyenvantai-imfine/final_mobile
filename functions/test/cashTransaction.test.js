@@ -1,11 +1,11 @@
-import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+const assert = require("node:assert/strict");
+const { describe, it } = require("node:test");
 
-import {
+const {
   normalizeVietnamPhoneE164,
   validateCashTransactionInput,
   validateIdempotencyKey
-} from "../lib/cashTransactionValidation.js";
+} = require("../lib/cashTransactionValidation.js");
 
 describe("T25 cash transaction input validation", () => {
   it("normalizes Vietnam phone formats to E.164", () => {

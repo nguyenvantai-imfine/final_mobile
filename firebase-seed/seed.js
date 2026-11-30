@@ -514,7 +514,7 @@ async function runSeed(admin) {
     highValueThreshold: 10000000,
     dailyLimit: 500000000,
     maxOtpAttempts: 3,
-    otpValiditySeconds: 300,
+    otpValiditySeconds: 60,
     updatedAt: stamp(now),
     isDemo: true,
   });

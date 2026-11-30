@@ -3284,3 +3284,49 @@ No T14 live seed, Firebase deployment, billing change, Rules modification or mer
 7. Also run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`.
 
 **Current status:** **IMPLEMENTED — STATIC AUDIT PASS — BUILD / UNIT / DEVICE VALIDATION PENDING.** Do not claim runtime acceptance until the Owner supplies successful build/test and device results.
+
+
+---
+
+## Session 50 — T25 cash deposit / withdraw implementation on feature/tv1-phase-1 (2026-11-30)
+
+### Branch duc reuse audit
+- Compared duc with feature/tv1-phase-1; the branches are heavily diverged (feature/tv1-phase-1 is 369 commits ahead and one commit behind at the audit point). No merge or cherry-pick was performed.
+- duc contains ActivityDepositWithdraw.java, ActivityReceipt.java, Account.java, Transaction.java and CustomerRepository.java.
+- The old deposit/withdraw Activity is useful only as a UX-flow reference. Its amount parsing does not robustly reject malformed/negative values, its OTP field advertises the fixed value 123456 without actually verifying it, and the repository changes only in-memory sample objects. Withdrawals can be silently floored to zero. It does not write to Firestore or provide atomicity.
+- No old Java/model/repository/business logic from duc was copied. Current-branch Stitch layouts and the current root-level Firebase schema were retained.
+
+### T25 source implementation
+- Added CashTransactionActivity using the existing activity_deposit_money.xml and activity_withdraw_money.xml layouts. The Customer Home quick action now offers Deposit / Withdraw; Checking Detail opens the deposit flow for the selected Checking account.
+- Added CashTransactionOtpActivity using the existing activity_otp_2fa.xml. It uses Firebase Phone Auth, 60-second OTP validity, challenge-scoped three-attempt lockout, and a phone-linking first-use path (phone linking is followed by a second OTP for the actual transaction).
+- Added a dedicated demo receipt Activity/layout with the transaction reference and before/after balance values.
+- Added firebase-functions to the Android app and three callable Cloud Functions in functions/src/cashTransactions.ts:
+  - createCashTransactionChallenge
+  - registerCashOtpFailure
+  - executeCashTransaction
+- Added pure validation helpers and Node tests in functions/src/cashTransactionValidation.ts and functions/test/cashTransaction.test.js.
+- executeCashTransaction performs the balance check, available-balance check, daily-limit check, balance/availableBalance update, immutable transaction record, single-use OTP status update, idempotency record, server-only daily counter and audit record in one Firestore transaction.
+- For withdrawal, the server rejects an amount greater than availableBalance; it never floors a negative balance to zero.
+- The current app Rules still deny client writes to /accounts, /transactions, /otp and /audit_logs; this implementation uses the Admin SDK only. No Rules weakening was performed.
+- Updated the demo seed config's OTP validity from 300 seconds to 60 seconds to match T23's planned acceptance value. The existing maximum attempt setting remains three.
+
+### Explicit T25 demo boundary
+- Until T35's real payment rails and a trusted real cash-out settlement are implemented, both flows are restricted server-side to accounts marked isDemo: true.
+- Deposit is explicitly a TDT demo-ledger credit; it does not claim that a card, bank transfer, VNPay or Stripe payment settled. VNPay/Stripe options are hidden in the T25 UI.
+- Withdraw is a demo ledger debit only; it does not send money to an ATM/card or external bank.
+- No live account balance, real customer funds, Firebase Rules, Auth users, live Firestore documents, billing configuration or cloud deployment was changed.
+- Cloud Functions were added to source only and have not been deployed. Phone Auth provider/test-number configuration in Firebase Console has not been verified.
+
+### Validation state and Owner actions
+- Remote source commits:
+  - backend and validation: 185d88a5e23b3ae5cb67816148dfb0010dbf5b81
+  - Android screens and entry points: 42ae217163ea41465107b36bbf1416253002519e
+- Status: SOURCE IMPLEMENTATION COMMITTED — BUILD, UNIT TESTS, FIRESTORE EMULATOR TESTS, PHONE-AUTH CONFIGURATION AND DEVICE ACCEPTANCE PENDING.
+- The execution environment could not clone GitHub (DNS lookup for github.com failed), so Gradle, TypeScript compilation, Node tests and Emulator tests were not run here. No successful build/test result is claimed.
+- Owner validation:
+  1. Pull feature/tv1-phase-1, run ./gradlew :app:assembleDebug and ./gradlew :app:testDebugUnitTest.
+  2. From functions/, run npm install, npm test and confirm TypeScript compilation.
+  3. In Firebase Console, verify Phone Authentication is enabled and configure test phone numbers. Existing users with no Firebase Auth phone provider will go through a one-time phone-link step followed by a separate transaction OTP.
+  4. Run Functions + Firestore + Auth Emulator tests before deployment. Deploy only the three cash-transaction functions after reviewing project ebank-final and billing plan; Functions deployment may require Blaze billing. No deployment has been performed.
+  5. Test successful deposit and withdrawal, wrong OTP 1/2/3 times, OTP expiry, insufficient available balance, a repeated request/idempotency retry, and simultaneous withdrawals. Confirm balances and ledger records reconcile.
+- Do not mark T25 complete until build/tests, Emulator and device checks pass. Keep work on feature/tv1-phase-1; do not merge to main.

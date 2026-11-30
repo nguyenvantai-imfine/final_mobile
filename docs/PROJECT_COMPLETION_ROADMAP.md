@@ -721,3 +721,19 @@ Owner clarified that T12 is assigned to TV2 (`duc`), TV3 is `huy`, and all UI/la
 - Session 49 in docs/TV1_PROGRESS.md records file paths, commit SHAs, static checks and the Owner device acceptance checklist.
 - **Status: IMPLEMENTED — STATIC AUDIT PASS — GRADLE / JUNIT / DEVICE VALIDATION PENDING.** No Firebase Rules, Firestore data, Auth accounts, audit records, backend, billing or deployment changed.
 - Owner must test logout from both Dashboard and Profile, cancel behavior, success message, Back-stack clearing and re-login; then run assembleDebug and testDebugUnitTest. Do not claim complete until these pass.
+
+
+### 10.21 T25 — Customer demo deposit / withdraw (2026-11-30)
+
+- Workbook task: "Nạp/rút tiền: UI, validate, xác nhận bằng OTP"; planned owner TV2; high priority; dependencies T24 and T23; acceptance: deposit/withdraw updates account balance.
+- Branch duc audit: ActivityDepositWithdraw and ActivityReceipt provide an older interaction/receipt reference only. The old flow uses an unverified fixed 123456 OTP and mutates in-memory sample objects; it is not safe to reuse as banking logic. The branches are heavily diverged; no merge/cherry-pick was performed.
+- Reused the current branch's Stitch deposit, withdraw and OTP layouts. Added CashTransactionActivity, CashTransactionOtpActivity, CashTransactionReceiptActivity, and Customer Home / Checking Detail entry points.
+- Added three trusted Cloud Functions for challenge creation, OTP failed-attempt tracking and atomic execution. A recent Firebase Phone Auth token reauthentication is required; server checks active Customer ownership, verified phone, demo Checking account, amount, available balance and daily limit.
+- The atomic function updates accounts.balance and accounts.availableBalance, creates one immutable transactions record, marks the OTP challenge used, creates an idempotency result, updates a server-only daily counter and appends an audit record.
+- Client Firestore write permissions to financial/OTP/audit collections remain denied. No Rules changes were made.
+- Scope limitation: T25 source is demo-ledger only (isDemo == true). No real cash settlement, ATM payout, VNPay or Stripe payment is claimed; those rails remain deferred to T35.
+- The OTP seed setting was aligned to 60 seconds. Maximum attempts are three per transaction challenge.
+- Source commits: backend 185d88a5e23b3ae5cb67816148dfb0010dbf5b81; Android 42ae217163ea41465107b36bbf1416253002519e.
+- T25 status: SOURCE IMPLEMENTATION COMMITTED — STATIC/BUILD/UNIT/EMULATOR/DEVICE VALIDATION PENDING. The environment could not clone GitHub due DNS failure, so no Gradle, TypeScript, Node or Emulator tests were run and no pass is claimed.
+- Owner must run app build/unit tests, Functions npm test, Firestore/Auth/Functions Emulator tests, verify Phone Auth provider/test numbers, and exercise the transaction acceptance checklist recorded in Session 50 of docs/TV1_PROGRESS.md.
+- Functions have not been deployed; live data, Firestore Rules, Auth accounts and billing were not changed. Any Functions deployment must first confirm ebank-final and billing (Blaze may be required). Keep all work on feature/tv1-phase-1; do not merge to main.

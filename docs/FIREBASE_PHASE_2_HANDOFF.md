@@ -76,3 +76,19 @@ The seed script is dry-run by default. Run node seed.js from this folder to prin
 T14 hardening: current Firestore Rules permit unauthenticated login_lookup document get only for demo emails ending @tdtbank.demo. seed.js now enforces DEMO_EMAIL_DOMAIN=tdtbank.demo at apply time to prevent an incompatible domain override. Commit: 2be067df1a9ba111e8545dfde158c4dc8e5067a3.
 
 Validation remains pending after the latest domain-guard patch: run node --check seed.js and node seed.js (dry-run). No --apply was run in this session. Do not run --apply, create Auth users, or write Firestore documents until the Project Owner separately approves the live seed operation and confirms credentials/project target. Keep Service Account JSON and .env local and untracked.
+
+
+## T25 cash transaction Functions — source-only status (2026-11-30)
+
+Three Callable Functions were added in functions/src/cashTransactions.ts:
+- createCashTransactionChallenge: verifies an active Customer, owned active demo Checking account and profile phone; stores a server-only 60-second OTP challenge.
+- registerCashOtpFailure: increments incorrect attempts and locks the challenge after three.
+- executeCashTransaction: requires a recent Firebase Phone Auth token for the same phone and atomically checks and mutates the account + ledger.
+
+Atomic write set: accounts/{accountId} balance + availableBalance, transactions/{txId}, otp/{challengeId} used status, cash_transaction_requests/{uid_key} idempotency result, transaction_limits/{uid_date} daily counter and audit_logs/{logId}. The latter two server-only collections remain inaccessible to clients under the default-deny Rules. The deployed Firestore Rules have not been modified.
+
+Important scope limitation: all cash mutations are restricted server-side to accounts.isDemo == true. T25 is a demo ledger exercise, not a real bank cash-in/cash-out rail. VNPay/Stripe and external withdrawal settlement remain out of scope pending T35.
+
+Source added; no Functions deployment, Auth provider configuration, data write, Rules change or billing change has been performed. Before deployment, run cd functions && npm install && npm test, test with Auth/Firestore/Functions Emulators, confirm Phone Authentication and test numbers, verify project ebank-final and confirm billing. Cloud Functions deployment may require Blaze.
+
+The T14 seed config otpValiditySeconds was aligned from 300 to 60 seconds for the T23/T25 flow. Existing data is not modified by this source change; rerun only the dry-run to inspect. Do not run seed --apply without separate Owner approval.

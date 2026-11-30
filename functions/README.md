@@ -82,3 +82,14 @@ Cloud Functions deployment may require the Firebase project to be on the Blaze p
 ## Important existing login lookup limitation
 
 The current Firestore Rules intentionally permit unauthenticated direct reads from `login_lookup` only for fabricated `@tdtbank.demo` records marked `isDemo: true`. This callable preserves that demo marker only for those seeded demo accounts. It does not broaden pre-auth access to real phone aliases. A production phone-login resolver requires a separately designed authenticated/abuse-protected resolution endpoint; do not loosen the Rules to expose real customer phone identifiers.
+
+
+## T25 cash transaction Functions
+
+- createCashTransactionChallenge: authenticated active Customer requests a 60-second OTP challenge for an owned ACTIVE demo Checking account and positive integer VND amount.
+- registerCashOtpFailure: records invalid OTP attempts and locks a transaction challenge after three.
+- executeCashTransaction: requires recent Firebase Phone Auth reauthentication with the profile phone and executes the debit/credit atomically.
+
+The execute function checks account ownership/status, demo-only scope, available balance for withdrawals, configured daily amount limit and challenge state. It updates both ledger balance and available balance, writes a transaction record, consumes the OTP challenge, stores an idempotency result, updates a server-only daily counter and appends an audit record in one Firestore transaction.
+
+Android Phone Authentication must be enabled and configured with test phone numbers before device testing. First-use phone linking is followed by a separate OTP for the actual transaction. Functions are source-only and not deployed; deployment may require Blaze billing. The T25 UI intentionally does not claim real VNPay/Stripe settlement or ATM/card payout; those remain deferred to T35.
