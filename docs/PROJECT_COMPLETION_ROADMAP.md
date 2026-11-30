@@ -842,3 +842,10 @@ See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
 **Status:** T29/T30 source implemented and integrated on feature/tv1-phase-1; static audit passed. Android build, JUnit run, Firestore Emulator and device acceptance remain pending. Do not deploy T28/T30 Rules before the Rules Emulator passes and the Owner approves.
 
 **Demo security limitation:** the client-side CameraX/ML Kit challenge and Firestore boolean are not trusted proof of identity or anti-spoofing. A modified APK can forge the flag. This is for fabricated coursework demo accounts only, not real funds or production banking. See docs/T29_T30_FACE_SECURITY_HANDOFF.md for detailed scope, commands and acceptance steps.
+
+
+### T29/T30 validation update — Owner report (2026-12-01)
+- `:app:assembleDebug`: **BUILD SUCCESSFUL** on the Owner's Windows environment.
+- `:app:testDebugUnitTest`: **BUILD SUCCESSFUL** on the Owner's Windows environment.
+- Firestore Rules Emulator and physical-device face/transaction acceptance remain pending.
+- No Firebase deploy completion output was supplied. Treat T28/T30 Rules as not confirmed deployed. Run `npm test` from `firestore-tests` before Rules deployment.
