@@ -87,6 +87,8 @@ public class InternalTransferReceiptActivity extends BaseSecureActivity {
             startActivity(new Intent(this, InternalTransferActivity.class));
             finish();
         });
+        View more = findViewById(R.id.btn_more);
+        if (more != null) more.setVisibility(View.GONE);
         View share = findViewById(R.id.btn_share_receipt);
         if (share != null) share.setVisibility(View.GONE);
         View save = findViewById(R.id.btn_save_receipt);
