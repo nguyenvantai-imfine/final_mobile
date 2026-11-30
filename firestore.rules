@@ -51,6 +51,21 @@ service cloud.firestore {
       return /databases/$(database)/documents/audit_logs/$(logId);
     }
 
+    // Read the paired audit document once after its existence is established.
+    function validSavingRateAuditPair(rateId, auditId) {
+      let audit = getAfter(rateAuditPath(auditId)).data;
+      return audit.logId == auditId
+        && audit.actorUid == request.auth.uid
+        && audit.actorRole == 'OFFICER'
+        && audit.action == 'UPDATE_SAVING_RATE'
+        && audit.targetType == 'RATE'
+        && audit.targetId == rateId
+        && audit.before.annualRateBps == resource.data.annualRateBps
+        && audit.after.annualRateBps == request.resource.data.annualRateBps
+        && audit.createdAt == request.time
+        && audit.isDemo == true;
+    }
+
     // T28: a saving-rate update must be paired with one immutable audit row
     // in the same atomic Firestore write. Client writes are limited to demo rates.
     function validSavingRateUpdate(rateId) {
@@ -77,16 +92,27 @@ service cloud.firestore {
         && auditId is string
         && !exists(auditPath)
         && existsAfter(auditPath)
-        && getAfter(auditPath).data.logId == auditId
-        && getAfter(auditPath).data.actorUid == request.auth.uid
-        && getAfter(auditPath).data.actorRole == 'OFFICER'
-        && getAfter(auditPath).data.action == 'UPDATE_SAVING_RATE'
-        && getAfter(auditPath).data.targetType == 'RATE'
-        && getAfter(auditPath).data.targetId == rateId
-        && getAfter(auditPath).data.before.annualRateBps == resource.data.annualRateBps
-        && getAfter(auditPath).data.after.annualRateBps == request.resource.data.annualRateBps
-        && getAfter(auditPath).data.createdAt == request.time
-        && getAfter(auditPath).data.isDemo == true;
+        && validSavingRateAuditPair(rateId, auditId);
+    }
+
+    // Cache the before/after rate documents once for the audit-side validation.
+    function validSavingRateAuditRatePair(rateDocPath, logId) {
+      let before = get(rateDocPath).data;
+      let after = getAfter(rateDocPath).data;
+      return before.productType == 'SAVING'
+        && before.active == true
+        && before.isDemo == true
+        && before.annualRateBps is int
+        && after.annualRateBps is int
+        && after.annualRateBps >= 1
+        && after.annualRateBps <= 3000
+        && before.annualRateBps != after.annualRateBps
+        && request.resource.data.before.annualRateBps == before.annualRateBps
+        && request.resource.data.after.annualRateBps == after.annualRateBps
+        && after.updatedBy == request.auth.uid
+        && after.updatedAt == request.time
+        && after.effectiveFrom == request.time
+        && after.lastAuditLogId == logId;
     }
 
     function validSavingRateAuditCreate(logId) {
@@ -118,20 +144,7 @@ service cloud.firestore {
         && request.resource.data.isDemo == true
         && exists(rateDocPath)
         && existsAfter(rateDocPath)
-        && get(rateDocPath).data.productType == 'SAVING'
-        && get(rateDocPath).data.active == true
-        && get(rateDocPath).data.isDemo == true
-        && get(rateDocPath).data.annualRateBps is int
-        && getAfter(rateDocPath).data.annualRateBps is int
-        && getAfter(rateDocPath).data.annualRateBps >= 1
-        && getAfter(rateDocPath).data.annualRateBps <= 3000
-        && get(rateDocPath).data.annualRateBps != getAfter(rateDocPath).data.annualRateBps
-        && request.resource.data.before.annualRateBps == get(rateDocPath).data.annualRateBps
-        && request.resource.data.after.annualRateBps == getAfter(rateDocPath).data.annualRateBps
-        && getAfter(rateDocPath).data.updatedBy == request.auth.uid
-        && getAfter(rateDocPath).data.updatedAt == request.time
-        && getAfter(rateDocPath).data.effectiveFrom == request.time
-        && getAfter(rateDocPath).data.lastAuditLogId == logId;
+        && validSavingRateAuditRatePair(rateDocPath, logId);
     }
 
     function self(uid) {
@@ -405,8 +418,6 @@ service cloud.firestore {
 
     function validDemoTransferTransactionCreate(txId) {
       let data = request.resource.data;
-      let pairedPath = transferTransactionPath(data.pairedTxId);
-      let paired = getAfter(pairedPath).data;
 
       return activeUser()
         && currentUser().role == 'CUSTOMER'
@@ -415,7 +426,13 @@ service cloud.firestore {
         && data.txId == txId
         && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
         && data.pairedTxId is string
-        && !exists(pairedPath)
+        && validDemoTransferPairedCreate(data);
+    }
+
+    // Keep the paired-document lookup behind the string and atomic-pair guards.
+    function validDemoTransferPairedCreate(data) {
+      let pairedPath = transferTransactionPath(data.pairedTxId);
+      return !exists(pairedPath)
         && existsAfter(pairedPath)
         && data.keys().hasOnly([
           'txId', 'transferId', 'pairedTxId',
@@ -429,54 +446,36 @@ service cloud.firestore {
         ])
         && (
           (data.type == 'TRANSFER_OUT'
-            && validDemoTransferPair(data, paired))
+            && validDemoTransferPair(data, getAfter(pairedPath).data))
           || (data.type == 'TRANSFER_IN'
-            && validDemoTransferInboundCreate(data, paired))
+            && validDemoTransferInboundCreate(data, getAfter(pairedPath).data))
         );
     }
 
-    // Account updates validate only the local balance delta and the paired-row
-    // linkage. The full transfer contract is validated once by each ledger create
-    // rule; repeating that expensive graph validation for both account updates
-    // exceeded the Rules expression budget on a single atomic transfer.
+    // The TRANSFER_OUT create rule validates the complete two-sided transfer
+    // contract. Each account update then checks only its own ledger reference and
+    // exact local balance delta, avoiding a second full pair evaluation.
     function validDemoTransferAccountUpdate(accountId, txId) {
       let txPath = transferTransactionPath(txId);
-      let data = getAfter(txPath).data;
-      let pairedPath = transferTransactionPath(data.pairedTxId);
-      let paired = getAfter(pairedPath).data;
-      let isOut = data.type == 'TRANSFER_OUT';
-      let outTx = isOut ? data : paired;
-      let inTx = isOut ? paired : data;
+      let tx = getAfter(txPath).data;
+      let amount = tx.amount;
+      let isOut = tx.type == 'TRANSFER_OUT';
+      let delta = isOut ? -amount : amount;
 
       return !exists(txPath)
         && existsAfter(txPath)
-        && data.txId == txId
-        && data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
-        && data.accountId == accountId
-        && data.pairedTxId is string
-        && existsAfter(pairedPath)
-        && paired.txId == data.pairedTxId
-        && paired.pairedTxId == txId
-        && outTx.type == 'TRANSFER_OUT'
-        && inTx.type == 'TRANSFER_IN'
-        && outTx.transferId is string
-        && inTx.transferId == outTx.transferId
-        && outTx.amount is int
-        && outTx.amount > 0
-        && inTx.amount == outTx.amount
-        && outTx.ownerUid == request.auth.uid
-        && outTx.actorUid == request.auth.uid
-        && inTx.ownerUid == outTx.counterpartyUid
-        && inTx.counterpartyUid == request.auth.uid
-        && outTx.counterpartyAccountId == inTx.accountId
-        && inTx.counterpartyAccountId == outTx.accountId
-        && outTx.status == 'SUCCESS'
-        && inTx.status == 'SUCCESS'
-        && outTx.isDemo == true
-        && inTx.isDemo == true
-        && outTx.faceVerified == inTx.faceVerified
-        && outTx.otpVerified == !outTx.faceVerified
-        && inTx.otpVerified == !inTx.faceVerified
+        && tx.txId == txId
+        && tx.type in ['TRANSFER_OUT', 'TRANSFER_IN']
+        && tx.accountId == accountId
+        && tx.ownerUid == resource.data.ownerUid
+        && tx.actorUid == request.auth.uid
+        && tx.amount is int
+        && amount > 0
+        && tx.status == 'SUCCESS'
+        && tx.isDemo == true
+        && tx.faceVerified is bool
+        && tx.otpVerified == !tx.faceVerified
+        && resource.data.ownerUid == (isOut ? request.auth.uid : tx.ownerUid)
         && resource.data.type == 'CHECKING'
         && resource.data.status == 'ACTIVE'
         && resource.data.isDemo == true
@@ -484,24 +483,15 @@ service cloud.firestore {
           .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
         && request.resource.data.lastTransactionId == txId
         && request.resource.data.updatedAt == request.time
-        && (
-          (isOut
-            && accountId == outTx.accountId
-            && resource.data.ownerUid == request.auth.uid
-            && outTx.balanceBefore == resource.data.balance
-            && outTx.balanceAfter == resource.data.balance - outTx.amount
-            && outTx.availableBalanceBefore == resource.data.availableBalance
-            && outTx.availableBalanceAfter == resource.data.availableBalance - outTx.amount
-            && request.resource.data.balance == outTx.balanceAfter
-            && request.resource.data.availableBalance == outTx.availableBalanceAfter
-            && request.resource.data.balance >= 0
-            && request.resource.data.availableBalance >= 0)
-          || (!isOut
-            && accountId == inTx.accountId
-            && resource.data.ownerUid == inTx.ownerUid
-            && request.resource.data.balance == resource.data.balance + inTx.amount
-            && request.resource.data.availableBalance == resource.data.availableBalance + inTx.amount)
-        );
+        && request.resource.data.balance == resource.data.balance + delta
+        && request.resource.data.availableBalance == resource.data.availableBalance + delta
+        && request.resource.data.balance >= 0
+        && request.resource.data.availableBalance >= 0
+        && (!isOut
+          || (tx.balanceBefore == resource.data.balance
+            && tx.balanceAfter == request.resource.data.balance
+            && tx.availableBalanceBefore == resource.data.availableBalance
+            && tx.availableBalanceAfter == request.resource.data.availableBalance));
     }
 
     // USER PROFILE: only an active customer may update their own fullName/address.
