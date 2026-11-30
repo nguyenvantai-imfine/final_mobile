@@ -49,7 +49,7 @@ function readableInputError(code: string): string {
  */
 export const createCashTransactionChallenge = onCall({ region: REGION }, async (request) => {
   const uid = requireUid(request);
-  let input;
+  let input: ReturnType<typeof validateCashTransactionInput>;
   try {
     input = validateCashTransactionInput(request.data);
   } catch (error) {
@@ -194,7 +194,7 @@ export const executeCashTransaction = onCall({ region: REGION }, async (request)
     throw new HttpsError("invalid-argument", "Yêu cầu OTP không hợp lệ.");
   }
 
-  const token = (request.auth?.token || {}) as Record<string, unknown>;
+  const token = (request.auth?.token || {}) as unknown as Record<string, unknown>;
   const authTime = asFiniteNumber(token.auth_time, 0);
   const tokenPhone = normalizeVietnamPhoneE164(token.phone_number);
 
