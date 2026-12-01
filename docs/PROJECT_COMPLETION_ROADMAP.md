@@ -12,9 +12,23 @@
 - Android: Java 17 + Native XML Views + ViewBinding
 - Backend/data hiện thấy trong source: Firebase Authentication + Cloud Firestore; backend giao dịch tin cậy chưa được xác minh.
 - Tài liệu tiến độ: `docs/TV1_PROGRESS.md`
+- Documentation index / active agent handoff: `docs/README.md`, `docs/T33_T34_PHASE_1_HANDOFF.md`
 - Design baseline: `docs/android-ui/ANDROID_DESIGN_SYSTEM.md`
 - Screen/navigation baseline: `docs/android-ui/Mobile_Banking_Screens_and_Navigation.md`
 - Shared resources: `docs/android-ui/SHARED_COMPONENT_SPECIFICATION.md`
+
+---
+
+## Current execution snapshot — T33/T34 (2026-12-02)
+
+**Active task:** T33 Phase 1 — Officer-assisted face capture handoff.
+
+- Source changes have been committed on `feature/tv1-phase-1` to allow the Officer dashboard to open Customer selection, launch the shared CameraX/ML Kit face challenge in explicit Officer-registration mode, return a temporary app-cache JPEG and validate that file in the Officer registration Activity.
+- The current Phase 1 does **not** upload to Firebase Storage, create/update `kyc/{uid}`, or approve/reject a KYC profile. The registration Submit action remains disabled.
+- Firestore/Storage Rules were not changed or deployed as part of this work.
+- Android Gradle build, JUnit and physical-device camera acceptance have not yet been run for these latest changes.
+- The active acceptance checklist and next phase boundaries are maintained in `docs/T33_T34_PHASE_1_HANDOFF.md`. All IDE/Coding Agents must read that handoff before continuing T33/T34.
+- Do not confuse this T33 delivery phase with the project-wide **PHASE 1 — SELECTIVE INTEGRATION FROM BRANCH HUY** later in this roadmap; they are separate planning tracks.
 
 ---
 
