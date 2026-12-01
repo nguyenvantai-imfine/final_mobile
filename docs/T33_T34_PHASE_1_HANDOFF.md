@@ -5,7 +5,7 @@
 **Active branch:** `feature/tv1-phase-1`  
 **Package:** `com.example.ck_mobile`  
 **Last updated:** 2026-12-02  
-**Execution status:** T33 Phase 1 — Owner device acceptance passed 7/7. T33 Phase 2 — Android upload + trusted callable source implemented; build, automated tests, Emulator and Firebase deployment verification remain pending.
+**Execution status:** T33 Phase 1 — Owner device acceptance passed 7/7. T33 Phase 2 — source implemented; Owner-reported Functions Node 22 build/tests and dependency audit passed, lockfile committed, and opt-in Android Emulator routing added. Re-run Android build/JUnit after the Emulator bootstrap change; Emulator integration/device acceptance and live deployment remain pending.
 
 > This is the active handoff for Project Owner, ChatGPT Coordinator and IDE/Coding Agents. Read it before changing eKYC, face capture, Firebase Storage, Cloud Functions or KYC Firestore code.
 
@@ -96,36 +96,34 @@ The existing CCCD input is not included in the callable payload or KYC document.
 **Implemented in source:** yes.  
 **Owner Phase 1 device acceptance:** passed 7/7 (Owner-reported, 2026-12-02).  
 **Android `:app:testDebugUnitTest`:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (25 actionable tasks; the supplied Gradle output does not show the number of executed test cases).  
-**Functions `npm test`:** Owner-reported success on Node v24.14.1; TypeScript `tsc` build succeeded and Node test runner reported 18 passed / 0 failed (T25 6, T33 KYC validator 7, T12 profile 5). Owner reran this after `npm audit fix --dry-run` and again received 18 passed / 0 failed.  
-**Node runtime warning:** the successful `npm test` run was performed under Node v24.14.1, while `functions/package.json` requires Node 22. Re-run install/tests under Node 22 before accepting the Functions runtime. The later `npm audit` output did not include a fresh `node -v`, so the active Node version for that audit is unconfirmed.  
-**Dependency audit:** The affected package tree was identified as `firebase-admin@13.10.0` → Firestore 7.11.6 / Storage 7.22.0 → `google-gax@4.6.1`, `gaxios@6.7.1`, `teeny-request@9.0.0` → `uuid@9.0.1`. The `npm audit fix --dry-run` simulation changed `gaxios` 6.7.1 → 6.3.0 but still reported 9 Moderate findings and suggested Firebase Admin 14.5.1. To avoid an incompatible major upgrade (the current `firebase-functions@6.6.0` peer range ends before Admin 14), `functions/package.json` now contains the Firebase-maintainer-recommended override `"overrides": { "uuid": "^11.1.1" }`. UUID 11 keeps CommonJS support; UUID 12 removes it. This source change is not yet validated locally: run `npm install`, inspect `npm ls uuid`, run `npm audit` and `npm test`. Do not claim the advisory is fixed until the audit confirms it. Advisory: [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq).  
-**Android `:app:assembleDebug` after Phase 2 changes:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (38 actionable tasks, all up-to-date).  
-**Functions/Firestore/Storage Emulator integration:** pending.  
-**Live Firebase Storage upload / callable invocation:** not run.  
+**Functions `npm test`:** Owner-reported success on Node `v22.23.5` after a clean dependency install. TypeScript `tsc` build succeeded and Node test runner reported **18 passed / 0 failed** (T25 6, T33 KYC validator 7, T12 profile 5).
+**Dependency audit:** Owner reported `npm ls uuid --all` resolves the dependency tree to `uuid@11.1.1` only; `npm audit` returned **0 vulnerabilities**. The `uuid` override remains `^11.1.1`; no Firebase Admin major upgrade or `npm audit fix --force` was used. The generated `functions/package-lock.json` was committed with commit `9a7d954` on `feature/tv1-phase-1`.
+**Android `:app:assembleDebug` and `:app:testDebugUnitTest`:** Owner-reported `BUILD SUCCESSFUL` before the later opt-in Emulator bootstrap change. Re-run both after pulling the latest commits (`c74e3a2`, `f929b30`, `2bbfdc8`) before marking this Android change verified.
+**Functions/Firestore/Storage Emulator integration:** pending.
+**Live Firebase Storage upload / callable invocation:** not run.
 **Functions or Storage Rules deployment:** none.
 
-Remaining local verification commands:
+Remaining local verification commands after pulling the latest Emulator bootstrap commits:
 
 ```bash
-# Use the already selected Node.js 22.23.5.
+# Confirm Node.js 22.23.5, then restore the exact committed dependency tree.
 cd functions
 node -v
-npm install
-npm ls uuid
-npm audit
+npm ci
 npm test
+npm audit
 
 cd ..
-./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest -PuseFirebaseEmulators=true
 ```
 
-`functions/package-lock.json` was absent from the remote branch at the last inspection. `npm install` should generate/update it locally; review and commit both `functions/package.json` and `functions/package-lock.json` after `npm ls uuid`, `npm audit` and `npm test` pass. Do not use `npm ci` until the lockfile is committed.
+The opt-in Android Emulator switch is now implemented. It is disabled by default and only activates when the Gradle build receives `-PuseFirebaseEmulators=true`; the Application class routes Auth, Firestore, Functions (`asia-southeast1`) and Storage to `10.0.2.2` before Activities initialize those SDKs. This host address is for an Android Studio AVD, not a physical handset.
 
-The `npm run serve` script starts Auth, Firestore, Functions and Storage Emulators. The Android app has not yet been wired to emulator host addresses; do not point a device at the live project while believing it is using emulators. Add/test an explicit debug-only emulator configuration before Android Emulator end-to-end testing.
+Start the suite locally from `functions/` with `npm run serve -- --project ebank-final`. The configured ports are Auth 9099, Firestore 8080, Functions 5001, Storage 9199 and Emulator UI 4000. The Android app's `google-services.json` project ID is `ebank-final`, so the local Emulator Suite must use the same project ID. This starts local emulator processes only; it does not deploy or change live Firebase resources.
 
 ## 5. Phase 2 device / backend acceptance checklist
 
-Only test against Firebase after the Project Owner explicitly approves Storage setup/Rules deployment and callable deployment (including any billing change).
+Local Emulator acceptance may proceed now with synthetic Auth users and Firestore profiles; it does not require live deployment or billing changes. Live Firebase acceptance is separate and must wait for explicit Project Owner approval of Storage setup/Rules deployment, callable deployment and any required billing change.
 
 1. Sign in as an ACTIVE Officer and select an ACTIVE Customer.
 2. Complete the accepted camera challenge and confirm a local image is received.
