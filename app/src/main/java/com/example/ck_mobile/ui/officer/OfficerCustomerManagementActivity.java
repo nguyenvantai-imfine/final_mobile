@@ -1,5 +1,6 @@
 package com.example.ck_mobile.ui.officer;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -16,6 +17,7 @@ import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 
 import java.util.ArrayList;
@@ -162,6 +164,19 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         addDetail(content, "Tổng số tài khoản: " + customer.accountCount);
         addDetail(content, "Trạng thái: " + statusLabel(customer.status));
         addDetail(content, "eKYC: " + statusLabel(customer.kycStatus));
+
+        MaterialButton registerEkyc = new MaterialButton(this);
+        registerEkyc.setText("Hỗ trợ đăng ký eKYC");
+        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin = dp(10);
+        content.addView(registerEkyc, actionParams);
+        registerEkyc.setOnClickListener(v -> {
+            Intent intent = new Intent(this, OfficerEkycRegistrationActivity.class);
+            intent.putExtra(OfficerEkycRegistrationActivity.EXTRA_CUSTOMER_UID, customer.uid);
+            intent.putExtra(OfficerEkycRegistrationActivity.EXTRA_CUSTOMER_NAME, customer.fullName);
+            startActivity(intent);
+        });
 
         card.addView(content);
         return card;
