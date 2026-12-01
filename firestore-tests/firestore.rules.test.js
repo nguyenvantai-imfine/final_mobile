@@ -140,6 +140,36 @@ beforeEach(async () => {
         dueDate: new Date("2026-12-25T00:00:00.000Z"),
         details: { demo: true, customerName: "Alice Customer", serviceAddress: "25 Nguyễn Huệ", packageName: "300 Mbps" }
       }],
+      ["orders/t38-tuition-alice", {
+        ownerUid: "alice", type: "BILL", isDemo: true,
+        serviceId: "BILL_TUITION", itemId: "BILL_TUITION",
+        itemTitle: "Hóa đơn học phí", providerName: "Đại học TDT",
+        customerCode: "DEMO-TUITION-001", period: "HK1/2026-2027",
+        total: 2500000, unitPrice: 2500000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-22T00:00:00.000Z"),
+        details: {
+          demo: true, customerName: "Alice Customer",
+          studentCode: "DEMO-STUDENT-001",
+          semester: "Học kỳ I năm học 2026–2027",
+          consumption: "Học phí và lệ phí học kỳ I"
+        }
+      }],
+      ["orders/t38-tv-alice", {
+        ownerUid: "alice", type: "BILL", isDemo: true,
+        serviceId: "BILL_TV", itemId: "BILL_TV",
+        itemTitle: "Hóa đơn truyền hình", providerName: "TDT Television",
+        customerCode: "DEMO-TV-001", period: "12/2026",
+        total: 180000, unitPrice: 180000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-25T00:00:00.000Z"),
+        details: {
+          demo: true, customerName: "Alice Customer",
+          serviceAddress: "25 Nguyễn Huệ",
+          meterCode: "TV-001",
+          packageName: "Truyền hình số Premium Demo"
+        }
+      }],
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
@@ -174,6 +204,22 @@ beforeEach(async () => {
         serviceId: "SHOP_DEMO", category: "SHOP", providerCode: "TDT_MART",
         providerName: "TDT Mart", active: true, isDemo: true
       }],
+      ["service_catalog/GIFT_DEMO", {
+        serviceId: "GIFT_DEMO", category: "GIFT", providerCode: "TDT_GIFT",
+        providerName: "TDT Gift", active: true, isDemo: true
+      }],
+      ["service_catalog/INSURANCE_DEMO", {
+        serviceId: "INSURANCE_DEMO", category: "INSURANCE", providerCode: "TDT_INSURANCE",
+        providerName: "TDT Insurance", active: true, isDemo: true
+      }],
+      ["service_catalog/BILL_TUITION", {
+        serviceId: "BILL_TUITION", category: "BILL", providerCode: "TDT_TUITION",
+        providerName: "Đại học TDT", active: true, isDemo: true
+      }],
+      ["service_catalog/BILL_TV", {
+        serviceId: "BILL_TV", category: "BILL", providerCode: "TDT_TV",
+        providerName: "TDT Television", active: true, isDemo: true
+      }],
       ["utility_catalog/TOPUP_VIETTEL_100000", {
         category: "TOPUP", serviceId: "MOBILE_VIETTEL", providerCode: "VIETTEL",
         providerName: "Viettel", title: "Nạp Viettel 100.000 đ",
@@ -207,6 +253,20 @@ beforeEach(async () => {
         providerName: "TDT Mart", title: "Nồi cơm điện",
         description: "Sản phẩm gia dụng demo", priceVnd: 100000,
         displayOrder: 1, details: { productName: "Nồi cơm điện" },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/GIFT_VOUCHER_TEST", {
+        category: "GIFT", serviceId: "GIFT_DEMO", providerCode: "TDT_GIFT",
+        providerName: "TDT Gift", title: "Voucher mua sắm 100.000 đ",
+        description: "E-voucher quà tặng demo", priceVnd: 100000,
+        displayOrder: 1, details: { voucherName: "Voucher mua sắm 100.000 đ", voucherValue: 100000 },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/INSURANCE_PLAN_TEST", {
+        category: "INSURANCE", serviceId: "INSURANCE_DEMO", providerCode: "TDT_INSURANCE",
+        providerName: "TDT Insurance", title: "An tâm cá nhân 12 tháng",
+        description: "Gói bảo hiểm tai nạn cá nhân mô phỏng", priceVnd: 350000,
+        displayOrder: 1, details: { planName: "An tâm cá nhân 12 tháng", coverageType: "PERSONAL_ACCIDENT" },
         active: true, isDemo: true
       }],
       ["branches/branch-01", { active: true, branchName: "Demo Branch" }],
@@ -1057,6 +1117,20 @@ describe("T38 demo utility bill payment", () => {
     ).commit());
   });
 
+  it("T38 allows an atomic tuition bill payment for the demo university", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(
+      db, "t38-tuition-tx-001", 2500000, "t38-tuition-alice"
+    ).commit());
+  });
+
+  it("T38 allows an atomic television bill payment for the demo subscriber", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(
+      db, "t38-tv-tx-001", 180000, "t38-tv-alice"
+    ).commit());
+  });
+
   it("T38 denies bill payment when the billed amount does not match the order total", async () => {
     const db = customerDb("alice");
     await assertFails(billPaymentBatch(db, "t38-bill-tx-wrong-amount", 150000).commit());
@@ -1115,6 +1189,24 @@ describe("T39 utility service purchases", () => {
       itemId: "SHOP_MART_TEST", title: "Nồi cơm điện",
       providerName: "TDT Mart", unitPrice: 100000, quantity: 2,
       details: { productName: "Nồi cơm điện", deliveryAddress: "25 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh", quantity: 2 }
+    },
+    {
+      category: "GIFT", serviceId: "GIFT_DEMO", providerCode: "TDT_GIFT",
+      itemId: "GIFT_VOUCHER_TEST", title: "Voucher mua sắm 100.000 đ",
+      providerName: "TDT Gift", unitPrice: 100000, quantity: 1,
+      details: {
+        recipientName: "Alice Recipient", recipientPhone: "0900000001",
+        voucherName: "Voucher mua sắm 100.000 đ", voucherValue: 100000
+      }
+    },
+    {
+      category: "INSURANCE", serviceId: "INSURANCE_DEMO", providerCode: "TDT_INSURANCE",
+      itemId: "INSURANCE_PLAN_TEST", title: "An tâm cá nhân 12 tháng",
+      providerName: "TDT Insurance", unitPrice: 350000, quantity: 1,
+      details: {
+        insuredName: "Alice Customer", coverageStartDate: "2027-01-01",
+        planName: "An tâm cá nhân 12 tháng", coverageType: "PERSONAL_ACCIDENT"
+      }
     }
   ];
 
