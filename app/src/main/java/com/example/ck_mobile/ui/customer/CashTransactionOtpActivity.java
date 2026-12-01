@@ -445,7 +445,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                                     result.getSourceAccountNumber(),
                                     result.getBankName() + " (" + result.getBankCode() + ")",
                                     result.getRecipientAccountNumber(), result.getDescription(),
-                                    result.getBalanceAfter());
+                                    result.getAvailableBalanceAfter());
                         }
 
                         @Override
