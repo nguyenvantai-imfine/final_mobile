@@ -100,6 +100,26 @@ beforeEach(async () => {
 
       ["orders/order-alice", { ownerUid: "alice", status: "PENDING" }],
       ["orders/order-bob", { ownerUid: "bob", status: "PENDING" }],
+      ["orders/t38-electric-alice", {
+        ownerUid: "alice", type: "BILL", isDemo: true,
+        serviceId: "ELEC_EVNHCMC", itemId: "ELEC_EVNHCMC",
+        itemTitle: "Hóa đơn tiền điện", providerName: "Điện lực TP. Hồ Chí Minh",
+        customerCode: "DEMO-ELECTRIC-001", period: "12/2026",
+        total: 200000, unitPrice: 200000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-20T00:00:00.000Z"),
+        details: { demo: true, customerName: "Alice Customer" }
+      }],
+      ["orders/t38-electric-bob", {
+        ownerUid: "bob", type: "BILL", isDemo: true,
+        serviceId: "ELEC_EVNHCMC", itemId: "ELEC_EVNHCMC",
+        itemTitle: "Hóa đơn tiền điện", providerName: "Điện lực TP. Hồ Chí Minh",
+        customerCode: "DEMO-ELECTRIC-001", period: "12/2026",
+        total: 200000, unitPrice: 200000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-20T00:00:00.000Z"),
+        details: { demo: true, customerName: "Bob Customer" }
+      }],
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
@@ -708,6 +728,9 @@ describe("Customer ownership and least privilege", () => {
     await assertFails(setDoc(doc(db, "orders/fake-order"), {
       ownerUid: "alice", status: "SUCCESS"
     }));
+    await assertFails(updateDoc(doc(db, "orders/order-alice"), {
+      status: "PAID", transactionId: "not-paired", paidAt: serverTimestamp()
+    }));
     await assertFails(setDoc(doc(db, "kyc/fake-user"), { status: "APPROVED" }));
     await assertFails(setDoc(doc(db, "otp/fake-otp"), { codeHash: "123456" }));
     await assertFails(getDoc(doc(db, "otp/otp-alice")));
@@ -882,6 +905,79 @@ describe("T28 Officer saving-rate change and audit pairing", () => {
   });
 });
 
+
+
+describe("T38 demo utility bill payment", () => {
+  function billPaymentBatch(db, txId, amount = 200000, orderId = "t38-electric-alice") {
+    const batch = writeBatch(db);
+    const accountId = "alice-checking";
+    const balanceBefore = 1000000;
+    const availableBefore = 900000;
+    const balanceAfter = balanceBefore - amount;
+    const availableAfter = availableBefore - amount;
+
+    batch.update(doc(db, "accounts/" + accountId), {
+      balance: balanceAfter,
+      availableBalance: availableAfter,
+      lastTransactionId: txId,
+      updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, "orders/" + orderId), {
+      status: "PAID",
+      transactionId: txId,
+      paidAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + txId), {
+      txId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId,
+      accountNumber: "100000000001",
+      idempotencyKey: txId,
+      type: "BILL",
+      credit: false,
+      amount,
+      fee: 0,
+      balanceBefore,
+      balanceAfter,
+      availableBalanceBefore: availableBefore,
+      availableBalanceAfter: availableAfter,
+      description: "Thanh toán hóa đơn điện demo",
+      status: "SUCCESS",
+      otpVerified: false,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      orderId,
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+    return batch;
+  }
+
+  it("allows one atomic demo bill payment with account debit and immutable BILL ledger", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-001").commit());
+  });
+
+  it("denies bill payment when the billed amount does not match the order total", async () => {
+    const db = customerDb("alice");
+    await assertFails(billPaymentBatch(db, "t38-bill-tx-wrong-amount", 150000).commit());
+  });
+
+  it("denies paying another customer's bill", async () => {
+    const db = customerDb("alice");
+    await assertFails(billPaymentBatch(db, "t38-bill-tx-other-owner", 200000, "t38-electric-bob").commit());
+  });
+
+  it("denies a second payment after the bill has already been marked PAID", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-first").commit());
+    await assertFails(billPaymentBatch(db, "t38-bill-tx-second").commit());
+  });
+});
 
 describe("T30 high-value transaction face-check gate", () => {
   function cashDepositBatch(db, faceVerified, txId, amount = 12000000, otpVerified = !faceVerified) {
