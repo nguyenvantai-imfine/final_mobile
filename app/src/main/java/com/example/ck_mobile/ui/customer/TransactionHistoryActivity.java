@@ -416,7 +416,8 @@ public class TransactionHistoryActivity extends BaseSecureActivity {
                 return category.contains("TOPUP");
             case "UTILITY":
                 return category.equals("FLIGHT") || category.equals("HOTEL")
-                        || category.equals("MOVIE") || category.equals("SHOP");
+                        || category.equals("MOVIE") || category.equals("SHOP")
+                        || category.equals("GIFT") || category.equals("INSURANCE");
             default:
                 return true;
         }
@@ -591,6 +592,8 @@ public class TransactionHistoryActivity extends BaseSecureActivity {
         if (type.contains("HOTEL")) return "Khách sạn";
         if (type.contains("MOVIE")) return "Vé xem phim";
         if (type.contains("SHOP")) return "Mua sắm";
+        if (type.contains("GIFT")) return "Quà tặng";
+        if (type.contains("INSURANCE")) return "Bảo hiểm";
         if (type.contains("PAYMENT")) return "Thanh toán";
         if (type.contains("INTEREST")) return "Tiền lãi";
         if (type.contains("DEPOSIT")) return "Nộp tiền";
