@@ -3678,3 +3678,42 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - These are source changes only. The full Rules Emulator suite has **not yet been rerun** after commits `9ed66f3` and `a0d7f1a`.
 - No live Firestore Rules deployment, Storage/Functions deployment, seed `--apply`, or live data mutation was performed.
 - Next: Owner pulls the feature branch and reruns `cd firestore-tests && npm test`. Fix any remaining failures before deploying only `firestore:rules` to the verified Firebase project.
+
+---
+
+## Session 62 — T31 interbank demo transfer and T32 shared receipt (2026-12-01)
+
+### Workbook scope
+- T31 (sheet Lộ trình, transaction section): interbank transfer form with bank list, bank code, fee and OTP; dependency T26; acceptance is a successful simulated transfer.
+- T32: shared transaction result/receipt with success and failure states for transaction flows; dependency T26; acceptance is a common receipt.
+- Workbook requirements do not provide a real bank/Napas settlement API. T31 must therefore remain an explicitly labeled simulation.
+
+### T31 — Interbank transfer simulation
+- Completed InterbankTransferActivity: loads the signed-in Customer's own ACTIVE Checking account through AccountRepository; loads active bank entries from /banks; falls back to a local demo bank list when the collection is empty/unavailable; shows bank name, code and fee; supports dropdown selection and quick bank chips.
+- Recipient account input is restricted to 6–20 digits. Amount must be positive. The total (amount + selected bank fee) is checked against the available balance before continuing. Sample recipient and amount values are cleared on screen creation.
+- Customer Home's quick-transfer action now offers internal TDT transfer or interbank simulation.
+- The shared security Activity accepts INTERBANK_TRANSFER. Values below the configured config/limits.highValueThreshold use the local 60-second / three-attempt demo OTP. At/above the threshold, T30's face challenge remains the final step and no OTP is requested after face success.
+- A valid interbank demo confirmation opens the shared T32 result with a SIM-IBK reference. It does not write to /accounts or /transactions, call Napas, contact an external bank, reserve funds, or debit any account. The success screen explicitly identifies the simulation.
+- Bank fallback fee is a demo value (7,000 VND) and is not a bank tariff. Firestore bank documents can override it using bankCode, name/bankName, fee, and optional active fields.
+
+### T32 — Shared transaction result and receipt
+- TransactionResultActivity is now the common success/failure destination for T31 interbank simulation, T25 cash deposit/withdraw, and T26 internal transfer.
+- Success and failure views bind dynamic amount, type, reference, time, source, recipient, description, fee and failure reason. Failure status and reference are separate fields.
+- Added copy-reference, share-as-text and Save-as-PDF actions using Android's document picker; no broad storage permission is requested.
+- Updated UI copy to remove unsupported claims of live Napas settlement, PCI-DSS certification or TDT Shield insurance from this demo flow.
+
+### Files changed
+- app/src/main/java/com/example/ck_mobile/ui/customer/InterbankTransferActivity.java
+- app/src/main/java/com/example/ck_mobile/ui/customer/CustomerMainActivity.java
+- app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
+- app/src/main/java/com/example/ck_mobile/ui/customer/TransactionResultActivity.java
+- app/src/main/res/layout/activity_interbank_transfer.xml
+- app/src/main/res/layout/activity_transaction_result_success.xml
+- app/src/main/res/layout/activity_transaction_result_failure.xml
+- app/src/main/res/values/strings.xml
+
+### Validation and limits
+- Static source review: Java braces/parentheses balanced; no duplicate IDs in the three changed layouts; T31 and OTP Activity view IDs map to their corresponding layouts; T32 view IDs map to success/failure layouts; both Activities were already registered in the Manifest.
+- Not run in this session: :app:assembleDebug, :app:testDebugUnitTest, emulator or physical-device acceptance. Static checks do not establish compilation or runtime success.
+- No Firestore Rules changed. No Firestore Rules deployment, live financial data mutation, Functions/Storage deployment, bank API/Napas integration or real-money transaction was performed.
+- Status: T31/T32 source implementation committed to feature/tv1-phase-1; local build, unit tests and device acceptance pending. T31 remains a coursework simulation, not a real interbank transfer.
