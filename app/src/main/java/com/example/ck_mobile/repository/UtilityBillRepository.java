@@ -45,6 +45,7 @@ public class UtilityBillRepository {
         public String address;
         public String meterCode;
         public String consumption;
+        public String packageName;
     }
 
     public static class PaymentResult {
@@ -261,14 +262,19 @@ public class UtilityBillRepository {
             @SuppressWarnings("unchecked")
             Map<String, Object> details = (Map<String, Object>) rawDetails;
             bill.customerName = safeText(asString(details.get("customerName")), "Khách hàng demo");
-            bill.address = safeText(asString(details.get("address")), "TP. Hồ Chí Minh");
-            bill.meterCode = safeText(asString(details.get("meterCode")), "");
-            bill.consumption = safeText(asString(details.get("consumption")), "");
+            bill.address = safeText(asString(details.get("address")),
+                    safeText(asString(details.get("serviceAddress")), "TP. Hồ Chí Minh"));
+            bill.meterCode = safeText(asString(details.get("meterCode")),
+                    safeText(asString(details.get("serviceAddress")), ""));
+            bill.packageName = safeText(asString(details.get("packageName")), "");
+            bill.consumption = safeText(asString(details.get("consumption")),
+                    safeText(asString(details.get("packageName")), ""));
         } else {
             bill.customerName = "Khách hàng demo";
             bill.address = "TP. Hồ Chí Minh";
             bill.meterCode = "";
             bill.consumption = "";
+            bill.packageName = "";
         }
         bill.total = total;
         return bill;
