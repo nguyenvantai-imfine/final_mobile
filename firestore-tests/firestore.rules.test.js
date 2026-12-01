@@ -408,7 +408,24 @@ describe("T31 demo interbank transfer", () => {
       isDemo: true
     });
 
-    await assertFails(batch.commit());
+    let failure = null;
+    try {
+      await batch.commit();
+    } catch (error) {
+      failure = error;
+    }
+    assert.ok(failure, "Expected insufficient-balance transfer to be rejected.");
+    assert.doesNotMatch(
+      String(failure.message || failure),
+      /maximum of 1000 expressions to evaluate/i,
+      "The transfer must be denied by its business rules, not by Rules evaluator complexity."
+    );
+
+    const unchangedSource = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    const absentLedger = await assertSucceeds(getDoc(doc(db, "transactions/" + transactionId)));
+    assert.equal(unchangedSource.get("balance"), 1000000);
+    assert.equal(unchangedSource.get("availableBalance"), 900000);
+    assert.equal(absentLedger.exists(), false);
   });
 
   it("denies a ledger row when the source balance is not changed in the same write", async () => {
