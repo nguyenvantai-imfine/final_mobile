@@ -131,7 +131,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     setStatus("Không tìm thấy tài khoản Checking ACTIVE.");
                 } else {
                     accountView.setText("Checking •••• " + lastFour(checkingAccount.getAccountNumber()));
-                    balanceView.setText(formatVnd((long) checkingAccount.getBalance()));
+                    balanceView.setText(formatVnd((long) checkingAccount.getAvailableBalance()));
                     setStatus("Đã tải tài khoản thanh toán demo.");
                 }
                 updatePaymentState();
