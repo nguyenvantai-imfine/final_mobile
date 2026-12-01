@@ -244,7 +244,8 @@ public class InterbankTransferActivity extends BaseSecureActivity {
                                     document.getId());
                             String name = firstNonBlank(
                                     document.getString("name"),
-                                    document.getString("bankName"));
+                                    document.getString("bankName"),
+                                    code);
                             if (TextUtils.isEmpty(code) || TextUtils.isEmpty(name)) continue;
                             if (isOwnBank(code, name)) continue;
 
