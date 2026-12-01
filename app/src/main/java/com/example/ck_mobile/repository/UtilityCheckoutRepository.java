@@ -217,6 +217,7 @@ public class UtilityCheckoutRepository {
             Map<String, Object> order = new HashMap<>();
             order.put("ownerUid", uid);
             order.put("serviceId", item.serviceId);
+            order.put("providerCode", item.providerCode);
             order.put("type", item.category);
             order.put("itemId", item.id);
             order.put("itemTitle", item.title);
