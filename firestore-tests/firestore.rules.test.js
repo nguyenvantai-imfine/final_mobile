@@ -1121,12 +1121,13 @@ describe("T39 utility service purchases", () => {
   function utilityPurchaseBatch(db, item, txId, orderId, override = {}) {
     const batch = writeBatch(db);
     const amount = item.unitPrice * item.quantity;
-    const balanceBefore = 1000000;
-    const availableBefore = 900000;
+    const balanceBefore = override.balanceBefore ?? 1000000;
+    const availableBefore = override.availableBefore ?? 900000;
     const balanceAfter = balanceBefore - amount;
     const availableAfter = availableBefore - amount;
     const unitPrice = override.unitPrice ?? item.unitPrice;
     const total = override.total ?? amount;
+    const details = override.details ?? item.details;
 
     batch.update(doc(db, "accounts/alice-checking"), {
       balance: balanceAfter,
@@ -1147,7 +1148,7 @@ describe("T39 utility service purchases", () => {
       total,
       status: "PAID",
       transactionId: txId,
-      details: item.details,
+      details,
       createdAt: serverTimestamp(),
       paidAt: serverTimestamp(),
       isDemo: true
@@ -1209,6 +1210,32 @@ describe("T39 utility service purchases", () => {
     const item = catalogCases[0];
     await assertFails(utilityPurchaseBatch(
       db, item, "t39-price-tx", "t39-price-order", { unitPrice: 90000 }
+    ).commit());
+  });
+
+  it("T39 denies a purchase when the Checking available balance is insufficient", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[0];
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-insufficient-tx", "t39-insufficient-order",
+      { balanceBefore: 1000000, availableBefore: 50000 }
+    ).commit());
+
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    assert.equal(account.get("balance"), 1000000);
+    assert.equal(account.get("availableBalance"), 900000);
+  });
+
+  it("T39 denies flight details that do not match the selected Firestore route", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[1];
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-route-tamper-tx", "t39-route-tamper-order",
+      { details: {
+        ...item.details,
+        originCity: "Hà Nội",
+        destinationCity: "TP. Hồ Chí Minh"
+      } }
     ).commit());
   });
 
