@@ -91,6 +91,7 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/text_interbank_source_account"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -113,6 +114,7 @@
                             android:textSize="11sp" />
 
                         <TextView
+                            android:id="@+id/text_interbank_available_balance"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/available_balance_value"
@@ -183,6 +185,7 @@
                         android:orientation="vertical">
 
                         <TextView
+                            android:id="@+id/text_selected_bank_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/bank_vietcombank"
@@ -191,6 +194,7 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/text_selected_bank_subtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
@@ -376,6 +380,7 @@
 
                 <!-- Live Account Verification Card -->
                 <LinearLayout
+                    android:id="@+id/recipient_verified_card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
@@ -723,6 +728,7 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/text_interbank_fee"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/transaction_fee_value"
