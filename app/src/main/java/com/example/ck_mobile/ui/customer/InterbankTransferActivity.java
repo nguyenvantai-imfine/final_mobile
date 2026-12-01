@@ -283,7 +283,10 @@ public class InterbankTransferActivity extends BaseSecureActivity {
         banks.add(new BankInfo("MB", "MB Bank", DEFAULT_INTERBANK_FEE));
         banks.add(new BankInfo("ACB", "ACB", DEFAULT_INTERBANK_FEE));
         Collections.sort(banks, (left, right) -> left.name.compareToIgnoreCase(right.name));
-        if (selectedBankNameText != null) selectBank(banks.get(0));
+        if (selectedBankNameText != null) {
+            BankInfo preferred = findBank("VCB", "VIETCOMBANK");
+            selectBank(preferred != null ? preferred : banks.get(0));
+        }
     }
 
     private boolean isOwnBank(String code, String name) {
