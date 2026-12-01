@@ -247,7 +247,7 @@ public class UtilityCheckoutRepository {
             ledger.put("accountId", accountId);
             ledger.put("accountNumber", accountNumber);
             ledger.put("idempotencyKey", txId);
-            ledger.put("type", "UTILITY");
+            ledger.put("type", item.category);
             ledger.put("utilityCategory", item.category);
             ledger.put("credit", false);
             ledger.put("amount", amount);
