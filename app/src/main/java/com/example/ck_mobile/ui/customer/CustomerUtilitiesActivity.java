@@ -31,7 +31,8 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
     private final int[] searchableTileIds = {
             R.id.utility_electric, R.id.utility_water, R.id.utility_phone,
             R.id.utility_internet, R.id.utility_flight, R.id.utility_hotel,
-            R.id.utility_movie, R.id.utility_shopping
+            R.id.utility_movie, R.id.utility_shopping, R.id.utility_gift,
+            R.id.utility_insurance, R.id.utility_tuition, R.id.utility_tv
     };
     private final Map<Integer, Boolean> availableTiles = new HashMap<>();
 
@@ -62,11 +63,15 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         bindBillShortcut(R.id.utility_electric, "ELEC_EVNHCMC");
         bindBillShortcut(R.id.utility_water, "WATER_SAWACO");
         bindBillShortcut(R.id.utility_internet, "BILL_INTERNET");
+        bindBillShortcut(R.id.utility_tuition, "BILL_TUITION");
+        bindBillShortcut(R.id.utility_tv, "BILL_TV");
         bindCategoryShortcut(R.id.utility_phone, "TOPUP");
         bindCategoryShortcut(R.id.utility_flight, "FLIGHT");
         bindCategoryShortcut(R.id.utility_hotel, "HOTEL");
         bindCategoryShortcut(R.id.utility_movie, "MOVIE");
         bindCategoryShortcut(R.id.utility_shopping, "SHOP");
+        bindCategoryShortcut(R.id.utility_gift, "GIFT");
+        bindCategoryShortcut(R.id.utility_insurance, "INSURANCE");
 
         View clearSearch = findViewById(R.id.btn_clear_search);
         if (clearSearch != null && searchInput != null) {
@@ -109,10 +114,10 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
                 bindService(R.id.utility_hotel, firstCategory(items, "HOTEL"));
                 bindService(R.id.utility_movie, firstCategory(items, "MOVIE"));
                 bindService(R.id.utility_shopping, firstCategory(items, "SHOP"));
-                hideUnavailable(R.id.utility_gift, true);
-                hideUnavailable(R.id.utility_insurance, true);
-                hideUnavailable(R.id.utility_tuition, true);
-                hideUnavailable(R.id.utility_tv, true);
+                bindService(R.id.utility_gift, firstCategory(items, "GIFT"));
+                bindService(R.id.utility_insurance, firstCategory(items, "INSURANCE"));
+                bindService(R.id.utility_tuition, byCode.get("TDT_TUITION"));
+                bindService(R.id.utility_tv, byCode.get("TDT_TV"));
                 if (tvCatalogStatus != null) {
                     tvCatalogStatus.setText("Đang hiển thị " + items.size()
                             + " dịch vụ đang hoạt động từ Firestore.");
