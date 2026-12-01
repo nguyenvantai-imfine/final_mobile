@@ -240,13 +240,18 @@ public class OfficerMainActivity extends BaseSecureActivity {
                     startActivity(new android.content.Intent(this, OfficerInterestRateActivity.class)));
         }
 
+        View btnBiometricRegistration = findViewById(R.id.btn_officer_biometric_reg);
+        if (btnBiometricRegistration != null) {
+            btnBiometricRegistration.setOnClickListener(v ->
+                    startActivity(new android.content.Intent(this, OfficerCustomerManagementActivity.class)));
+        }
+
         int[] developingIds = {
                 R.id.btn_officer_notifications,
                 R.id.card_kpi_customers,
                 R.id.card_kpi_deposit,
                 R.id.card_kpi_new_accounts,
                 R.id.btn_officer_open_account,
-                R.id.btn_officer_biometric_reg,
                 R.id.btn_approve_ekyc_1,
                 R.id.btn_check_ekyc_2,
                 R.id.btn_verify_ekyc_3,
