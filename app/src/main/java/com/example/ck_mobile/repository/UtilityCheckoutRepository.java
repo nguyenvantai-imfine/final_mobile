@@ -313,6 +313,7 @@ public class UtilityCheckoutRepository {
         if ("HOTEL".equals(category)) return quantity >= 1 && quantity <= 7;
         if ("MOVIE".equals(category)) return quantity >= 1 && quantity <= 6;
         if ("SHOP".equals(category)) return quantity >= 1 && quantity <= 3;
+        if ("GIFT".equals(category) || "INSURANCE".equals(category)) return quantity == 1;
         return false;
     }
 
