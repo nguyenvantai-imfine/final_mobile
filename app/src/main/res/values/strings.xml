@@ -1686,8 +1686,8 @@
     <string name="tx_result_success_memo_value">Thanh toán cá nhân</string>
     <string name="tx_result_success_fee_label">Phí giao dịch</string>
     <string name="tx_result_success_fee_value">Miễn phí</string>
-    <string name="tx_result_success_security_title">Giao dịch được bảo hiểm TDT Shield</string>
-    <string name="tx_result_success_security_desc">Được mã hóa an toàn chuẩn quốc tế PCI-DSS &amp; Napas.</string>
+    <string name="tx_result_success_security_title">Lưu ý về giao dịch demo</string>
+    <string name="tx_result_success_security_desc">Không kết nối Napas hoặc ngân hàng nhận; không thực hiện thanh toán tiền thật.</string>
     <string name="tx_result_success_share">Chia sẻ biên lai</string>
     <string name="tx_result_success_save">Lưu biên lai PDF</string>
     <string name="tx_result_success_home">Về trang chủ</string>
@@ -1700,9 +1700,9 @@
     <string name="tx_result_failure_more">Thêm</string>
     <string name="tx_result_failure_fail_title">Giao dịch thất bại</string>
     <string name="tx_result_failure_amount">2.500.000 đ</string>
-    <string name="tx_result_failure_reason">Số dư khả dụng không đủ hoặc hệ thống bảo trì (Mã: E04)</string>
-    <string name="tx_result_failure_reason_desc">Đây là trạng thái giao dịch thất bại minh họa. Vui lòng kiểm tra lịch sử giao dịch để đối chiếu.</string>
-    <string name="tx_result_failure_reassurance">Số dư được bảo toàn an toàn tuyệt đối</string>
+    <string name="tx_result_failure_reason">Lý do giao dịch chưa hoàn tất</string>
+    <string name="tx_result_failure_reason_desc">Ứng dụng chưa ghi nhận giao dịch thành công. Hãy đối chiếu lịch sử giao dịch trước khi thử lại.</string>
+    <string name="tx_result_failure_reassurance">Đối chiếu số dư và lịch sử trước khi thử lại</string>
     <string name="tx_result_failure_help">Trợ giúp</string>
     <string name="tx_result_failure_attempt_title">Thông tin yêu cầu</string>
     <string name="tx_result_failure_attempt_status">Chưa xử lý</string>
