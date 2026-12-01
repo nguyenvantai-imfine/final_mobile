@@ -47,8 +47,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class CustomerEkycFaceActivity extends BaseSecureActivity {
     public static final String EXTRA_PURPOSE = "face_challenge_purpose";
     public static final String PURPOSE_TRANSACTION_AUTH = "TRANSACTION_AUTH";
+    public static final String PURPOSE_OFFICER_KYC_REGISTRATION = "OFFICER_KYC_REGISTRATION";
     public static final String EXTRA_FACE_VERIFIED = "face_verified";
     public static final String EXTRA_FACE_CHECKED_AT = "face_checked_at";
+    public static final String EXTRA_TARGET_CUSTOMER_UID = "face_target_customer_uid";
+    public static final String EXTRA_TARGET_CUSTOMER_NAME = "face_target_customer_name";
+    public static final String EXTRA_CAPTURED_IMAGE_PATH = "face_captured_image_path";
+    public static final String EXTRA_FACE_CHALLENGE_PASSED = "face_challenge_passed";
 
     private FrameLayout cameraFrame;
     private View btnCapture;
@@ -73,6 +78,10 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private File capturedImageFile;
     private volatile String lastUiKey = "";
     private boolean transactionAuthorizationMode;
+    private boolean officerRegistrationMode;
+    private boolean preserveCapturedImageForCaller;
+    private String targetCustomerUid;
+    private String targetCustomerName;
 
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -89,7 +98,22 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
 
     @Override
     protected String getRequiredRole() {
-        return AuthSessionHelper.ROLE_CUSTOMER;
+        // This Activity is shared by Customer transaction checks and Officer-assisted
+        // KYC capture. The Officer path is enabled only for an explicit internal intent
+        // carrying a target Customer UID; all other purposes remain Customer-only.
+        return isOfficerRegistrationRequest()
+                ? AuthSessionHelper.ROLE_OFFICER
+                : AuthSessionHelper.ROLE_CUSTOMER;
+    }
+
+    private boolean isOfficerRegistrationRequest() {
+        Intent intent = getIntent();
+        if (intent == null
+                || !PURPOSE_OFFICER_KYC_REGISTRATION.equals(intent.getStringExtra(EXTRA_PURPOSE))) {
+            return false;
+        }
+        String uid = intent.getStringExtra(EXTRA_TARGET_CUSTOMER_UID);
+        return uid != null && !uid.trim().isEmpty();
     }
 
     @Override
@@ -97,8 +121,13 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_ekyc_face);
         AuthSessionHelper.applySystemBarInsets(findViewById(android.R.id.content));
-        transactionAuthorizationMode = PURPOSE_TRANSACTION_AUTH.equals(
-                getIntent().getStringExtra(EXTRA_PURPOSE));
+        String capturePurpose = getIntent().getStringExtra(EXTRA_PURPOSE);
+        transactionAuthorizationMode = PURPOSE_TRANSACTION_AUTH.equals(capturePurpose);
+        officerRegistrationMode = PURPOSE_OFFICER_KYC_REGISTRATION.equals(capturePurpose)
+                && getIntent().getStringExtra(EXTRA_TARGET_CUSTOMER_UID) != null
+                && !getIntent().getStringExtra(EXTRA_TARGET_CUSTOMER_UID).trim().isEmpty();
+        targetCustomerUid = getIntent().getStringExtra(EXTRA_TARGET_CUSTOMER_UID);
+        targetCustomerName = getIntent().getStringExtra(EXTRA_TARGET_CUSTOMER_NAME);
 
         cameraFrame = findViewById(R.id.frame_customer_face_preview);
         btnCapture = findViewById(R.id.btn_continue_step3);
@@ -146,6 +175,10 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
             TextView title = findViewById(R.id.tv_face_customer_name);
             if (title != null) title.setText("Xác thực giao dịch giá trị cao (demo)");
             tvCustomerCccd.setText("Kiểm tra thao tác khuôn mặt • Không xác minh danh tính");
+        } else if (officerRegistrationMode) {
+            TextView title = findViewById(R.id.tv_face_customer_name);
+            if (title != null) title.setText("Ghi nhận ảnh eKYC cho khách hàng (demo)");
+            tvCustomerCccd.setText("Ảnh hỗ trợ hồ sơ • Chưa xác minh danh tính/CCCD");
         }
         loadCustomerDisplayName();
 
@@ -185,8 +218,11 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         if (cameraExecutor != null) {
             cameraExecutor.shutdown();
         }
-        if (capturedImageFile != null && capturedImageFile.exists()) {
-            // Temporary face image is intentionally not uploaded by this task.
+        if (!preserveCapturedImageForCaller
+                && capturedImageFile != null && capturedImageFile.exists()) {
+            // Transaction/customer previews remain temporary and are cleaned here.
+            // Officer KYC registration takes ownership of its temporary cache file
+            // through the Activity Result contract and must clean it after use.
             capturedImageFile.delete();
         }
         super.onDestroy();
@@ -401,7 +437,18 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                                 ? "Kiểm tra khuôn mặt demo hoàn tất; danh tính chưa được xác minh."
                                 : "Ảnh chưa được tải lên; danh tính/CCCD chưa được xác minh.");
 
-                        if (transactionAuthorizationMode) {
+                        if (officerRegistrationMode) {
+                            Intent result = new Intent();
+                            result.putExtra(EXTRA_CAPTURED_IMAGE_PATH, outputFile.getAbsolutePath());
+                            result.putExtra(EXTRA_FACE_CHALLENGE_PASSED, challengeState.isReady());
+                            result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
+                            preserveCapturedImageForCaller = true;
+                            setResult(RESULT_OK, result);
+                            Toast.makeText(CustomerEkycFaceActivity.this,
+                                    "Đã chụp ảnh và hoàn tất chuỗi thao tác demo. Ảnh tạm được trả về màn hình Officer.",
+                                    Toast.LENGTH_LONG).show();
+                            finish();
+                        } else if (transactionAuthorizationMode) {
                             Intent result = new Intent();
                             result.putExtra(EXTRA_FACE_VERIFIED, true);
                             result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
@@ -443,6 +490,13 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     }
 
     private void loadCustomerDisplayName() {
+        if (officerRegistrationMode) {
+            tvCustomerName.setText(targetCustomerName == null || targetCustomerName.trim().isEmpty()
+                    ? "Khách hàng đang được hỗ trợ" : targetCustomerName.trim());
+            tvCustomerCccd.setText("Ảnh hỗ trợ hồ sơ • Chưa xác minh danh tính/CCCD");
+            return;
+        }
+
         FirebaseUser currentUser = auth.getCurrentUser();
         if (currentUser == null) return;
 
