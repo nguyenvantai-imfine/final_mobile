@@ -561,7 +561,7 @@
     <string name="transfer_description_default_interbank">Nguyen Van Tai chuyen tien Napas</string>
     <string name="napas_transfer_title">Chuyển liên ngân hàng mô phỏng</string>
     <string name="napas_transfer_desc">Không gửi lệnh tới Napas hoặc ngân hàng nhận</string>
-    <string name="transaction_fee_value">1.100 ₫</string>
+    <string name="transaction_fee_value">7.000 ₫</string>
     <string name="transaction_fee_note">Phí mô phỏng theo ngân hàng được chọn</string>
     <string name="security_pci_dss_note">Luồng demo phục vụ học tập; không xử lý thanh toán tiền thật</string>
     <string name="total_payment_label">Tổng thanh toán:</string>
