@@ -7,11 +7,11 @@ import { RegisterCustomerKycInput, validateRegisterCustomerKycPayload } from "./
 const REGION = "asia-southeast1";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
-function validateActiveOfficer(data: FirebaseFirestore.DocumentData | undefined): boolean {
+function validateActiveOfficer(data: Record<string, unknown> | undefined): boolean {
   return !!data && data.role === "OFFICER" && data.status === "ACTIVE";
 }
 
-function validateActiveCustomer(data: FirebaseFirestore.DocumentData | undefined): boolean {
+function validateActiveCustomer(data: Record<string, unknown> | undefined): boolean {
   return !!data && data.role === "CUSTOMER" && data.status === "ACTIVE";
 }
 
@@ -75,10 +75,10 @@ export const registerCustomerKyc = onCall({ region: REGION }, async (request) =>
   }
 
   const imageFile = getStorage().bucket().file(input.photoPath);
-  let objectMetadata: Record<string, unknown>;
+  let objectMetadata: { size?: string; contentType?: string; name?: string };
   try {
     const [metadata] = await imageFile.getMetadata();
-    objectMetadata = metadata as Record<string, unknown>;
+    objectMetadata = metadata as { size?: string; contentType?: string; name?: string };
   } catch (error) {
     const storageCode = (error as { code?: string | number })?.code;
     if (storageCode === 404 || storageCode === "404") {
