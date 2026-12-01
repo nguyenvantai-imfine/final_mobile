@@ -282,6 +282,30 @@ service cloud.firestore {
         && request.resource.data.description.size() <= 100;
     }
 
+    // Dispatch by the immutable ledger type before evaluating a validator.
+    // This avoids evaluating unrelated transaction validators for every atomic write.
+    function validDemoCustomerAccountUpdate(accountId, txId) {
+      let tx = getAfter(cashTransactionPath(txId)).data;
+      return tx.type in ['DEPOSIT', 'WITHDRAW']
+        ? validCashAccountUpdate(accountId, txId)
+        : tx.type in ['TRANSFER_OUT', 'TRANSFER_IN']
+          ? validDemoTransferAccountUpdate(accountId, txId)
+          : tx.type == 'INTERBANK_TRANSFER'
+            ? validDemoInterbankAccountUpdate(accountId, txId)
+            : false;
+    }
+
+    function validDemoCustomerTransactionCreate(txId) {
+      let data = request.resource.data;
+      return data.type in ['DEPOSIT', 'WITHDRAW']
+        ? validDemoCashTransactionCreate(txId)
+        : data.type in ['TRANSFER_OUT', 'TRANSFER_IN']
+          ? validDemoTransferTransactionCreate(txId)
+          : data.type == 'INTERBANK_TRANSFER'
+            ? validDemoInterbankTransactionCreate(txId)
+            : false;
+    }
+
     // T31: outgoing simulated interbank debit. The beneficiary is external/demo-only;
     // the sender's TDT demo Checking account and ledger row must change atomically.
     function validDemoInterbankAccountUpdate(accountId, txId) {
@@ -644,19 +668,7 @@ service cloud.firestore {
       allow update: if activeUser()
         && currentUser().role == 'CUSTOMER'
         && request.resource.data.lastTransactionId is string
-        && (
-          (resource.data.ownerUid == request.auth.uid
-            && resource.data.type == 'CHECKING'
-            && resource.data.status == 'ACTIVE'
-            && resource.data.isDemo == true
-            && validCashAccountUpdate(accountId, request.resource.data.lastTransactionId))
-          || validDemoTransferAccountUpdate(accountId, request.resource.data.lastTransactionId)
-          || (resource.data.ownerUid == request.auth.uid
-            && resource.data.type == 'CHECKING'
-            && resource.data.status == 'ACTIVE'
-            && resource.data.isDemo == true
-            && validDemoInterbankAccountUpdate(accountId, request.resource.data.lastTransactionId))
-        );
+        && validDemoCustomerAccountUpdate(accountId, request.resource.data.lastTransactionId);
     }
 
     // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
@@ -669,9 +681,7 @@ service cloud.firestore {
     match /transactions/{txId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create: if validDemoCashTransactionCreate(txId)
-        || validDemoTransferTransactionCreate(txId)
-        || validDemoInterbankTransactionCreate(txId);
+      allow create: if validDemoCustomerTransactionCreate(txId);
       allow update, delete: if false;
     }
 
