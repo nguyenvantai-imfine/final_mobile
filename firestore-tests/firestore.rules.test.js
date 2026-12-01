@@ -140,6 +140,61 @@ beforeEach(async () => {
         updatedAt: new Date("2026-11-01T00:00:00.000Z"), updatedBy: "officer"
       }],
       ["service_catalog/electricity", { active: true, displayOrder: 1 }],
+      ["service_catalog/MOBILE_VIETTEL", {
+        serviceId: "MOBILE_VIETTEL", category: "TOPUP", providerCode: "VIETTEL",
+        providerName: "Viettel", active: true, isDemo: true
+      }],
+      ["service_catalog/FLIGHT_VNA", {
+        serviceId: "FLIGHT_VNA", category: "FLIGHT", providerCode: "VNA",
+        providerName: "Vietnam Airlines", active: true, isDemo: true
+      }],
+      ["service_catalog/HOTEL_DEMO", {
+        serviceId: "HOTEL_DEMO", category: "HOTEL", providerCode: "TDT_STAY",
+        providerName: "TDT Stay", active: true, isDemo: true
+      }],
+      ["service_catalog/MOVIE_CGV", {
+        serviceId: "MOVIE_CGV", category: "MOVIE", providerCode: "CGV",
+        providerName: "CGV Cinemas", active: true, isDemo: true
+      }],
+      ["service_catalog/SHOP_DEMO", {
+        serviceId: "SHOP_DEMO", category: "SHOP", providerCode: "TDT_MART",
+        providerName: "TDT Mart", active: true, isDemo: true
+      }],
+      ["utility_catalog/TOPUP_VIETTEL_100000", {
+        category: "TOPUP", serviceId: "MOBILE_VIETTEL", providerCode: "VIETTEL",
+        providerName: "Viettel", title: "Nạp Viettel 100.000 đ",
+        description: "Nạp điện thoại demo", priceVnd: 100000,
+        displayOrder: 1, details: { denominationVnd: 100000 },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/FLIGHT_VNA_TEST", {
+        category: "FLIGHT", serviceId: "FLIGHT_VNA", providerCode: "VNA",
+        providerName: "Vietnam Airlines", title: "TP. Hồ Chí Minh → Hà Nội",
+        description: "Vé máy bay demo", priceVnd: 250000,
+        displayOrder: 1, details: { originCity: "TP. Hồ Chí Minh", destinationCity: "Hà Nội" },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/HOTEL_TDT_TEST", {
+        category: "HOTEL", serviceId: "HOTEL_DEMO", providerCode: "TDT_STAY",
+        providerName: "TDT Stay", title: "TDT Central Hotel",
+        description: "Phòng Deluxe", priceVnd: 150000,
+        displayOrder: 1, details: { hotelName: "TDT Central Hotel", city: "TP. Hồ Chí Minh" },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/MOVIE_CGV_TEST", {
+        category: "MOVIE", serviceId: "MOVIE_CGV", providerCode: "CGV",
+        providerName: "CGV Cinemas", title: "Hành Tinh Xanh",
+        description: "Vé 2D", priceVnd: 100000,
+        displayOrder: 1, details: { movieTitle: "Hành Tinh Xanh", cinemaName: "CGV Vincom" },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/SHOP_MART_TEST", {
+        category: "SHOP", serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
+        providerName: "TDT Mart", title: "Nồi cơm điện",
+        description: "Sản phẩm gia dụng demo", priceVnd: 100000,
+        displayOrder: 1, details: { productName: "Nồi cơm điện" },
+        active: true, isDemo: true
+      }],
       ["branches/branch-01", { active: true, branchName: "Demo Branch" }],
       ["banks/TDT", { active: true }],
       ["config/demo", { active: true }],
@@ -991,6 +1046,181 @@ describe("T38 demo utility bill payment", () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-first").commit());
     await assertFails(billPaymentBatch(db, "t38-bill-tx-second", 200000, "t38-electric-alice", 800000, 700000).commit());
+  });
+});
+
+describe("T39 utility service purchases", () => {
+  const catalogCases = [
+    {
+      category: "TOPUP", serviceId: "MOBILE_VIETTEL", providerCode: "VIETTEL",
+      itemId: "TOPUP_VIETTEL_100000", title: "Nạp Viettel 100.000 đ",
+      providerName: "Viettel", unitPrice: 100000, quantity: 1,
+      details: { phoneNumber: "0900000001" }
+    },
+    {
+      category: "FLIGHT", serviceId: "FLIGHT_VNA", providerCode: "VNA",
+      itemId: "FLIGHT_VNA_TEST", title: "TP. Hồ Chí Minh → Hà Nội",
+      providerName: "Vietnam Airlines", unitPrice: 250000, quantity: 2,
+      details: {
+        originCity: "TP. Hồ Chí Minh", destinationCity: "Hà Nội",
+        travelDate: "2027-01-15", passengerCount: 2
+      }
+    },
+    {
+      category: "HOTEL", serviceId: "HOTEL_DEMO", providerCode: "TDT_STAY",
+      itemId: "HOTEL_TDT_TEST", title: "TDT Central Hotel",
+      providerName: "TDT Stay", unitPrice: 150000, quantity: 2,
+      details: {
+        hotelName: "TDT Central Hotel", city: "TP. Hồ Chí Minh",
+        checkInDate: "2027-01-15", checkOutDate: "2027-01-17",
+        nightCount: 2, guestCount: 2
+      }
+    },
+    {
+      category: "MOVIE", serviceId: "MOVIE_CGV", providerCode: "CGV",
+      itemId: "MOVIE_CGV_TEST", title: "Hành Tinh Xanh",
+      providerName: "CGV Cinemas", unitPrice: 100000, quantity: 2,
+      details: {
+        movieTitle: "Hành Tinh Xanh", cinemaName: "CGV Vincom",
+        showDate: "2027-01-15", showTime: "19:30", seats: ["A2", "A3"]
+      }
+    },
+    {
+      category: "SHOP", serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
+      itemId: "SHOP_MART_TEST", title: "Nồi cơm điện",
+      providerName: "TDT Mart", unitPrice: 100000, quantity: 2,
+      details: { productName: "Nồi cơm điện", deliveryAddress: "25 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh", quantity: 2 }
+    }
+  ];
+
+  function utilityPurchaseBatch(db, item, txId, orderId, override = {}) {
+    const batch = writeBatch(db);
+    const amount = item.unitPrice * item.quantity;
+    const balanceBefore = 1000000;
+    const availableBefore = 900000;
+    const balanceAfter = balanceBefore - amount;
+    const availableAfter = availableBefore - amount;
+    const unitPrice = override.unitPrice ?? item.unitPrice;
+    const total = override.total ?? amount;
+
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: balanceAfter,
+      availableBalance: availableAfter,
+      lastTransactionId: txId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "orders/" + orderId), {
+      ownerUid: "alice",
+      serviceId: item.serviceId,
+      providerCode: item.providerCode,
+      type: item.category,
+      itemId: item.itemId,
+      itemTitle: item.title,
+      providerName: item.providerName,
+      quantity: item.quantity,
+      unitPrice,
+      total,
+      status: "PAID",
+      transactionId: txId,
+      details: item.details,
+      createdAt: serverTimestamp(),
+      paidAt: serverTimestamp(),
+      isDemo: true
+    });
+    batch.set(doc(db, "transactions/" + txId), {
+      txId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      idempotencyKey: txId,
+      type: item.category,
+      utilityCategory: item.category,
+      credit: false,
+      amount,
+      fee: 0,
+      balanceBefore,
+      balanceAfter,
+      availableBalanceBefore: availableBefore,
+      availableBalanceAfter: availableAfter,
+      description: "Thanh toán " + item.title,
+      status: "SUCCESS",
+      otpVerified: false,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      orderId,
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+    return batch;
+  }
+
+  for (const item of catalogCases) {
+    it("allows an atomic " + item.category + " purchase, Checking debit and immutable ledger", async () => {
+      const db = customerDb("alice");
+      const txId = "t39-" + item.category.toLowerCase() + "-tx";
+      const orderId = "t39-" + item.category.toLowerCase() + "-order";
+      await assertSucceeds(utilityPurchaseBatch(db, item, txId, orderId).commit());
+
+      const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+      const order = await assertSucceeds(getDoc(doc(db, "orders/" + orderId)));
+      const ledger = await assertSucceeds(getDoc(doc(db, "transactions/" + txId)));
+      const amount = item.unitPrice * item.quantity;
+      assert.equal(account.get("balance"), 1000000 - amount);
+      assert.equal(account.get("availableBalance"), 900000 - amount);
+      assert.equal(order.get("status"), "PAID");
+      assert.equal(order.get("transactionId"), txId);
+      assert.equal(ledger.get("type"), item.category);
+      assert.equal(ledger.get("amount"), amount);
+      assert.equal(ledger.get("credit"), false);
+    });
+  }
+
+  it("denies an order when the client tampers with the Firestore catalog price", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[0];
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-price-tx", "t39-price-order", { unitPrice: 90000 }
+    ).commit());
+  });
+
+  it("denies an order without the paired debit and transaction ledger", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[0];
+    await assertFails(setDoc(doc(db, "orders/t39-unpaired-order"), {
+      ownerUid: "alice",
+      serviceId: item.serviceId,
+      providerCode: item.providerCode,
+      type: item.category,
+      itemId: item.itemId,
+      itemTitle: item.title,
+      providerName: item.providerName,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice,
+      total: item.unitPrice * item.quantity,
+      status: "PAID",
+      transactionId: "missing-ledger",
+      details: item.details,
+      createdAt: serverTimestamp(),
+      paidAt: serverTimestamp(),
+      isDemo: true
+    }));
+  });
+
+  it("denies a utility purchase that debits another customer's Checking account", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[0];
+    const batch = utilityPurchaseBatch(db, item, "t39-other-account-tx", "t39-other-account-order");
+    batch.update(doc(db, "accounts/bob-checking"), {
+      balance: 1900000,
+      availableBalance: 1900000,
+      lastTransactionId: "t39-other-account-tx",
+      updatedAt: serverTimestamp()
+    });
+    await assertFails(batch.commit());
   });
 });
 
