@@ -30,12 +30,12 @@ public class InterbankTransferRepository {
         private final String recipientAccountNumber;
         private final long amount;
         private final long fee;
-        private final long balanceAfter;
+        private final long availableBalanceAfter;
         private final String description;
 
         Result(String transactionId, String sourceAccountNumber, String bankCode,
                String bankName, String recipientAccountNumber, long amount,
-               long fee, long balanceAfter, String description) {
+               long fee, long availableBalanceAfter, String description) {
             this.transactionId = transactionId;
             this.sourceAccountNumber = sourceAccountNumber;
             this.bankCode = bankCode;
@@ -43,7 +43,7 @@ public class InterbankTransferRepository {
             this.recipientAccountNumber = recipientAccountNumber;
             this.amount = amount;
             this.fee = fee;
-            this.balanceAfter = balanceAfter;
+            this.availableBalanceAfter = availableBalanceAfter;
             this.description = description;
         }
 
@@ -54,7 +54,7 @@ public class InterbankTransferRepository {
         public String getRecipientAccountNumber() { return recipientAccountNumber; }
         public long getAmount() { return amount; }
         public long getFee() { return fee; }
-        public long getBalanceAfter() { return balanceAfter; }
+        public long getAvailableBalanceAfter() { return availableBalanceAfter; }
         public String getDescription() { return description; }
     }
 
@@ -211,7 +211,7 @@ public class InterbankTransferRepository {
 
             return new Result(transactionId, actualAccountNumber, safeBankCode,
                     safeBankName, recipientAccountNumber, amount, fee,
-                    balanceAfter, safeDescription);
+                    availableAfter, safeDescription);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
