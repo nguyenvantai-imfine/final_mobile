@@ -908,11 +908,9 @@ describe("T28 Officer saving-rate change and audit pairing", () => {
 
 
 describe("T38 demo utility bill payment", () => {
-  function billPaymentBatch(db, txId, amount = 200000, orderId = "t38-electric-alice") {
+  function billPaymentBatch(db, txId, amount = 200000, orderId = "t38-electric-alice", balanceBefore = 1000000, availableBefore = 900000) {
     const batch = writeBatch(db);
     const accountId = "alice-checking";
-    const balanceBefore = 1000000;
-    const availableBefore = 900000;
     const balanceAfter = balanceBefore - amount;
     const availableAfter = availableBefore - amount;
 
@@ -975,7 +973,7 @@ describe("T38 demo utility bill payment", () => {
   it("denies a second payment after the bill has already been marked PAID", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-first").commit());
-    await assertFails(billPaymentBatch(db, "t38-bill-tx-second").commit());
+    await assertFails(billPaymentBatch(db, "t38-bill-tx-second", 200000, "t38-electric-alice", 800000, 700000).commit());
   });
 });
 
