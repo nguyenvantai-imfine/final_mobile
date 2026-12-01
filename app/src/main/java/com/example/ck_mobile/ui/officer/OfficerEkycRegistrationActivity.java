@@ -17,8 +17,6 @@ import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.ui.customer.CustomerEkycFaceActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
-import com.google.firebase.auth.FirebaseUser;
-import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.io.File;
 
@@ -121,14 +119,17 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
                             return;
                         }
                         String cccd = doc.getString("cccdNumber");
-                            String name = doc.getString("fullName");
-                            if (cccd != null && etCccdNumber != null) {
-                                etCccdNumber.setText(cccd);
-                                etCccdNumber.setEnabled(false);
+                        String name = doc.getString("fullName");
+                        if (cccd != null && etCccdNumber != null) {
+                            etCccdNumber.setText(cccd);
+                            etCccdNumber.setEnabled(false);
+                        }
+                        if (name != null && customerName == null) {
+                            customerName = name;
+                            if (etFullName != null) {
+                                etFullName.setText(name);
+                                etFullName.setEnabled(false);
                             }
-                        if (name != null && etFullName != null && customerName == null) {
-                            etFullName.setText(name);
-                            etFullName.setEnabled(false);
                         }
                     })
                     .addOnFailureListener(this, error -> {
