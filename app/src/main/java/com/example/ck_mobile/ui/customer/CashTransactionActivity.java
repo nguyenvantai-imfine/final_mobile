@@ -79,7 +79,7 @@ public class CashTransactionActivity extends BaseSecureActivity {
             bindAmountChip(R.id.chip_1m, 1_000_000L);
             bindAmountChip(R.id.chip_5m, 5_000_000L);
 
-            // T25 is a demo ledger flow. External payment gateways are reserved for T35.
+            // T35 replaces external payment gateways with Firestore-driven demo providers.
             View vnpay = findViewById(R.id.method_vnpay);
             View stripe = findViewById(R.id.method_stripe);
             if (vnpay != null) vnpay.setVisibility(View.GONE);
@@ -87,12 +87,9 @@ public class CashTransactionActivity extends BaseSecureActivity {
             View internalMethod = findViewById(R.id.method_internal);
             if (internalMethod != null) {
                 setNestedText(internalMethod,
-                        "Nạp tiền mô phỏng",
-                        "Chỉ thay đổi sổ cái của tài khoản demo sau khi OTP hợp lệ.");
-                internalMethod.setOnClickListener(v ->
-                        Toast.makeText(this,
-                                "T25 ghi nhận nạp tiền mô phỏng trên tài khoản demo. VNPay/Stripe thuộc T35.",
-                                Toast.LENGTH_LONG).show());
+                        "Nạp tiền qua kênh mô phỏng",
+                        "Chọn nhà cung cấp demo; không kết nối cổng thanh toán bên ngoài.");
+                internalMethod.setOnClickListener(v -> validateAndContinue());
             }
             View clear = findViewById(R.id.btn_clear_amount);
             if (clear != null) clear.setOnClickListener(v -> updateDepositAmount(0));
@@ -281,6 +278,15 @@ public class CashTransactionActivity extends BaseSecureActivity {
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             finish();
+            return;
+        }
+
+        if ("DEPOSIT".equals(transactionType)) {
+            Intent gatewayIntent = new Intent(this, PaymentGatewayActivity.class);
+            gatewayIntent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, checkingAccount.getAccountId());
+            gatewayIntent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, checkingAccount.getAccountNumber());
+            gatewayIntent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, amount);
+            startActivity(gatewayIntent);
             return;
         }
 
