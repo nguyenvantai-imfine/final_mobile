@@ -37,9 +37,13 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
     private static final String ELECTRIC_SERVICE = "ELEC_EVNHCMC";
     private static final String WATER_SERVICE = "WATER_SAWACO";
     private static final String INTERNET_SERVICE = "BILL_INTERNET";
+    private static final String TUITION_SERVICE = "BILL_TUITION";
+    private static final String TV_SERVICE = "BILL_TV";
     private static final String ELECTRIC_CODE = "DEMO-ELECTRIC-001";
     private static final String WATER_CODE = "DEMO-WATER-001";
     private static final String INTERNET_CODE = "DEMO-INTERNET-001";
+    private static final String TUITION_CODE = "DEMO-TUITION-001";
+    private static final String TV_CODE = "DEMO-TV-001";
 
     private String serviceId;
     private String uid;
@@ -68,7 +72,9 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
         final boolean electric = ELECTRIC_SERVICE.equals(serviceId);
         final boolean water = WATER_SERVICE.equals(serviceId);
         final boolean internet = INTERNET_SERVICE.equals(serviceId);
-        if (!electric && !water && !internet) {
+        final boolean tuition = TUITION_SERVICE.equals(serviceId);
+        final boolean television = TV_SERVICE.equals(serviceId);
+        if (!electric && !water && !internet && !tuition && !television) {
             Toast.makeText(this, "Loại hóa đơn không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -77,6 +83,8 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
         setContentView(electric
                 ? R.layout.activity_electric_bill_payment
                 : internet ? R.layout.activity_internet_bill_payment
+                : tuition ? R.layout.activity_tuition_bill_payment
+                : television ? R.layout.activity_tv_bill_payment
                 : R.layout.activity_water_bill_payment);
 
         FirebaseUser user = auth.getCurrentUser();
@@ -103,7 +111,7 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
             payButton.setOnClickListener(v -> onPrimaryAction());
         }
 
-        View providerAlternative = internet ? null : findViewById(electric
+        View providerAlternative = (internet || tuition || television) ? null : findViewById(electric
                 ? R.id.provider_south : R.id.provider_dongnai);
         if (providerAlternative != null) providerAlternative.setVisibility(View.GONE);
 
@@ -136,7 +144,8 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
             });
         }
 
-        String sampleCode = electric ? ELECTRIC_CODE : water ? WATER_CODE : INTERNET_CODE;
+        String sampleCode = electric ? ELECTRIC_CODE : water ? WATER_CODE
+                : internet ? INTERNET_CODE : tuition ? TUITION_CODE : TV_CODE;
         setStatus("Nhập mã mẫu: " + sampleCode);
         loadCheckingAccount();
     }
