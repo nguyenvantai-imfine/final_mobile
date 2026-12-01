@@ -1038,36 +1038,36 @@ describe("T38 demo utility bill payment", () => {
     return batch;
   }
 
-  it("allows one atomic demo bill payment with account debit and immutable BILL ledger", async () => {
+  it("T38 allows one atomic demo bill payment with account debit and immutable BILL ledger", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-001").commit());
   });
 
-  it("allows an atomic water bill payment for the seeded SAWACO demo service", async () => {
+  it("T38 allows an atomic water bill payment for the seeded SAWACO demo service", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(
       db, "t38-water-tx-001", 140000, "t38-water-alice"
     ).commit());
   });
 
-  it("allows an atomic Internet bill payment for the seeded TDT Net demo service", async () => {
+  it("T38 allows an atomic Internet bill payment for the seeded TDT Net demo service", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(
       db, "t38-internet-tx-001", 220000, "t38-internet-alice"
     ).commit());
   });
 
-  it("denies bill payment when the billed amount does not match the order total", async () => {
+  it("T38 denies bill payment when the billed amount does not match the order total", async () => {
     const db = customerDb("alice");
     await assertFails(billPaymentBatch(db, "t38-bill-tx-wrong-amount", 150000).commit());
   });
 
-  it("denies paying another customer's bill", async () => {
+  it("T38 denies paying another customer's bill", async () => {
     const db = customerDb("alice");
     await assertFails(billPaymentBatch(db, "t38-bill-tx-other-owner", 200000, "t38-electric-bob").commit());
   });
 
-  it("denies a second payment after the bill has already been marked PAID", async () => {
+  it("T38 denies a second payment after the bill has already been marked PAID", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-first").commit());
     await assertFails(billPaymentBatch(db, "t38-bill-tx-second", 200000, "t38-electric-alice", 800000, 700000).commit());
@@ -1184,7 +1184,7 @@ describe("T39 utility service purchases", () => {
   }
 
   for (const item of catalogCases) {
-    it("allows an atomic " + item.category + " purchase, Checking debit and immutable ledger", async () => {
+    it("T39 allows an atomic " + item.category + " purchase, Checking debit and immutable ledger", async () => {
       const db = customerDb("alice");
       const txId = "t39-" + item.category.toLowerCase() + "-tx";
       const orderId = "t39-" + item.category.toLowerCase() + "-order";
@@ -1204,7 +1204,7 @@ describe("T39 utility service purchases", () => {
     });
   }
 
-  it("denies an order when the client tampers with the Firestore catalog price", async () => {
+  it("T39 denies an order when the client tampers with the Firestore catalog price", async () => {
     const db = customerDb("alice");
     const item = catalogCases[0];
     await assertFails(utilityPurchaseBatch(
@@ -1212,7 +1212,7 @@ describe("T39 utility service purchases", () => {
     ).commit());
   });
 
-  it("denies an order without the paired debit and transaction ledger", async () => {
+  it("T39 denies an order without the paired debit and transaction ledger", async () => {
     const db = customerDb("alice");
     const item = catalogCases[0];
     await assertFails(setDoc(doc(db, "orders/t39-unpaired-order"), {
@@ -1235,7 +1235,7 @@ describe("T39 utility service purchases", () => {
     }));
   });
 
-  it("denies a utility purchase that debits another customer's Checking account", async () => {
+  it("T39 denies a utility purchase that debits another customer's Checking account", async () => {
     const db = customerDb("alice");
     const item = catalogCases[0];
     const batch = utilityPurchaseBatch(db, item, "t39-other-account-tx", "t39-other-account-order");
