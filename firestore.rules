@@ -182,6 +182,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/transactions/$(txId);
     }
 
+    function billOrderPath(orderId) {
+      return /databases/$(database)/documents/orders/$(orderId);
+    }
+
     function cashAccountPath(accountId) {
       return /databases/$(database)/documents/accounts/$(accountId);
     }
@@ -219,6 +223,189 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
         && request.resource.data.updatedAt == request.time;
+    }
+
+
+    // T38: demo-only utility bill payment. The order, Checking balance and
+    // immutable BILL ledger row must be changed in one Firestore transaction.
+    // OTP is intentionally not asserted here; T36 adds its demo OTP gate.
+    function validDemoBillAccountUpdate(accountId, txId) {
+      let txPath = cashTransactionPath(txId);
+      let tx = getAfter(txPath).data;
+      let orderPath = billOrderPath(tx.orderId);
+      let orderBefore = get(orderPath).data;
+      let orderAfter = getAfter(orderPath).data;
+      let amount = tx.amount;
+
+      return !exists(txPath)
+        && existsAfter(txPath)
+        && tx.txId == txId
+        && tx.type == 'BILL'
+        && tx.orderId is string
+        && tx.ownerUid == request.auth.uid
+        && tx.actorUid == request.auth.uid
+        && tx.actorRole == 'CUSTOMER'
+        && tx.initiatedBy == 'CUSTOMER'
+        && tx.accountId == accountId
+        && tx.accountNumber == resource.data.number
+        && tx.amount is int
+        && amount > 0
+        && tx.fee == 0
+        && tx.credit == false
+        && tx.status == 'SUCCESS'
+        && tx.isDemo == true
+        && tx.otpVerified == false
+        && tx.faceVerified == false
+        && tx.channel == 'TDT_DEMO'
+        && tx.balanceBefore == resource.data.balance
+        && tx.balanceAfter == request.resource.data.balance
+        && tx.availableBalanceBefore == resource.data.availableBalance
+        && tx.availableBalanceAfter == request.resource.data.availableBalance
+        && request.resource.data.balance == resource.data.balance - amount
+        && request.resource.data.availableBalance == resource.data.availableBalance - amount
+        && request.resource.data.balance >= 0
+        && request.resource.data.availableBalance >= 0
+        && request.resource.data.lastTransactionId == txId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && exists(orderPath)
+        && orderBefore.ownerUid == request.auth.uid
+        && orderBefore.type == 'BILL'
+        && orderBefore.isDemo == true
+        && orderBefore.status in ['UNPAID', 'PENDING']
+        && orderBefore.total == amount
+        && orderBefore.serviceId is string
+        && orderBefore.customerCode is string
+        && orderAfter.status == 'PAID'
+        && orderAfter.transactionId == txId
+        && orderAfter.paidAt == request.time
+        && orderAfter.diff(orderBefore).affectedKeys()
+          .hasOnly(['status', 'transactionId', 'paidAt']);
+    }
+
+    function validDemoBillTransactionCreate(txId) {
+      let data = request.resource.data;
+      let orderPath = billOrderPath(data.orderId);
+      let orderBefore = get(orderPath).data;
+      let orderAfter = getAfter(orderPath).data;
+      let accountPath = cashAccountPath(data.accountId);
+      let accountBefore = get(accountPath).data;
+      let accountAfter = getAfter(accountPath).data;
+
+      return activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && !exists(cashTransactionPath(txId))
+        && data.keys().hasOnly([
+          'txId', 'ownerUid', 'actorUid', 'actorRole', 'initiatedBy',
+          'accountId', 'accountNumber', 'idempotencyKey', 'type', 'credit',
+          'amount', 'fee', 'balanceBefore', 'balanceAfter',
+          'availableBalanceBefore', 'availableBalanceAfter', 'description',
+          'status', 'otpVerified', 'faceVerified', 'channel',
+          'orderId', 'createdAt', 'completedAt', 'isDemo'
+        ])
+        && data.txId == txId
+        && data.ownerUid == request.auth.uid
+        && data.actorUid == request.auth.uid
+        && data.actorRole == 'CUSTOMER'
+        && data.initiatedBy == 'CUSTOMER'
+        && data.accountId is string
+        && data.accountNumber == accountBefore.number
+        && data.idempotencyKey == txId
+        && data.type == 'BILL'
+        && data.credit == false
+        && data.amount is int
+        && data.amount > 0
+        && data.fee is int
+        && data.fee == 0
+        && data.balanceBefore is int
+        && data.balanceAfter is int
+        && data.availableBalanceBefore is int
+        && data.availableBalanceAfter is int
+        && data.balanceAfter == data.balanceBefore - data.amount
+        && data.availableBalanceAfter == data.availableBalanceBefore - data.amount
+        && data.description is string
+        && data.description.size() <= 100
+        && data.status == 'SUCCESS'
+        && data.otpVerified == false
+        && data.faceVerified == false
+        && data.channel == 'TDT_DEMO'
+        && data.orderId is string
+        && data.createdAt == request.time
+        && data.completedAt == request.time
+        && data.isDemo == true
+        && exists(orderPath)
+        && orderBefore.ownerUid == request.auth.uid
+        && orderBefore.type == 'BILL'
+        && orderBefore.isDemo == true
+        && orderBefore.status in ['UNPAID', 'PENDING']
+        && orderBefore.total == data.amount
+        && orderBefore.serviceId is string
+        && orderBefore.customerCode is string
+        && orderAfter.status == 'PAID'
+        && orderAfter.transactionId == txId
+        && orderAfter.paidAt == request.time
+        && orderAfter.diff(orderBefore).affectedKeys()
+          .hasOnly(['status', 'transactionId', 'paidAt'])
+        && exists(accountPath)
+        && accountBefore.ownerUid == request.auth.uid
+        && accountBefore.type == 'CHECKING'
+        && accountBefore.status == 'ACTIVE'
+        && accountBefore.isDemo == true
+        && accountBefore.balance is int
+        && accountBefore.availableBalance is int
+        && accountBefore.balance == data.balanceBefore
+        && accountBefore.availableBalance == data.availableBalanceBefore
+        && accountAfter.balance == data.balanceAfter
+        && accountAfter.availableBalance == data.availableBalanceAfter
+        && accountAfter.lastTransactionId == txId
+        && accountAfter.updatedAt == request.time;
+    }
+
+    function validDemoBillOrderUpdate(orderId) {
+      let txId = request.resource.data.transactionId;
+      let txPath = cashTransactionPath(txId);
+      let tx = getAfter(txPath).data;
+      let accountPath = cashAccountPath(tx.accountId);
+      let accountBefore = get(accountPath).data;
+      let accountAfter = getAfter(accountPath).data;
+
+      return activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && resource.data.ownerUid == request.auth.uid
+        && resource.data.type == 'BILL'
+        && resource.data.isDemo == true
+        && resource.data.status in ['UNPAID', 'PENDING']
+        && request.resource.data.status == 'PAID'
+        && request.resource.data.transactionId is string
+        && request.resource.data.paidAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'transactionId', 'paidAt'])
+        && !exists(txPath)
+        && existsAfter(txPath)
+        && tx.txId == txId
+        && tx.orderId == orderId
+        && tx.type == 'BILL'
+        && tx.ownerUid == request.auth.uid
+        && tx.accountId is string
+        && tx.amount is int
+        && tx.amount == resource.data.total
+        && tx.status == 'SUCCESS'
+        && tx.isDemo == true
+        && tx.credit == false
+        && tx.fee == 0
+        && tx.otpVerified == false
+        && tx.faceVerified == false
+        && tx.createdAt == request.time
+        && tx.completedAt == request.time
+        && accountBefore.ownerUid == request.auth.uid
+        && accountBefore.type == 'CHECKING'
+        && accountBefore.status == 'ACTIVE'
+        && accountBefore.isDemo == true
+        && accountAfter.balance == tx.balanceAfter
+        && accountAfter.availableBalance == tx.availableBalanceAfter
+        && accountAfter.lastTransactionId == txId
+        && accountAfter.updatedAt == request.time;
     }
 
     function validDemoCashTransactionCreate(txId) {
@@ -292,7 +479,9 @@ service cloud.firestore {
           ? validDemoTransferAccountUpdate(accountId, txId)
           : tx.type == 'INTERBANK_TRANSFER'
             ? validDemoInterbankAccountUpdate(accountId, txId)
-            : false;
+            : tx.type == 'BILL'
+              ? validDemoBillAccountUpdate(accountId, txId)
+              : false;
     }
 
     function validDemoCustomerTransactionCreate(txId) {
@@ -303,7 +492,9 @@ service cloud.firestore {
           ? validDemoTransferTransactionCreate(txId)
           : data.type == 'INTERBANK_TRANSFER'
             ? validDemoInterbankTransactionCreate(txId)
-            : false;
+            : data.type == 'BILL'
+              ? validDemoBillTransactionCreate(txId)
+              : false;
     }
 
     // T31: outgoing simulated interbank debit. The beneficiary is external/demo-only;
@@ -688,7 +879,9 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create, update, delete: if false;
+      // Customer order changes are denied except one paired T38 demo BILL payment.
+      allow update: if validDemoBillOrderUpdate(orderId);
+      allow create, delete: if false;
     }
 
     match /kyc/{uid} {
