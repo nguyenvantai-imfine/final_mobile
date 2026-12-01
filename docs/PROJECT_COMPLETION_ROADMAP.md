@@ -889,3 +889,38 @@ See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
 - Demo labels now avoid implying real interbank settlement, PCI-DSS certification or TDT Shield insurance.
 
 **Status:** T31/T32 source implemented on feature/tv1-phase-1. Android build, unit tests and device acceptance are pending. No Firestore Rules, live Firebase data, Functions, Storage or external-bank integration changed. See Session 62 in docs/TV1_PROGRESS.md for file list and validation boundary.
+
+---
+
+## Owner decision — Spark-only demo delivery (2026-12-02)
+
+These decisions supersede the original T35/T36/T37 delivery approach where it conflicts with the Project Owner's instructions.
+
+1. **Firebase plan and backend boundary**
+   - Project Owner uses Firebase Spark and will not upgrade to Blaze for this project phase.
+   - Do not deploy or depend on Cloud Functions, paid Firebase Storage, VNPay/Stripe gateways, external bank rails, real SMS OTP or other paid external services for T35/T36.
+   - Continue using Firebase Authentication and Cloud Firestore within Spark quotas for existing demo accounts and pre-seeded structured data.
+   - Use Firestore for queryable records such as service catalogue, mock bill lookups, provider options and demo configuration. Firebase Storage is binary object storage, not a structured database; do not make T35/T36 depend on it. Use local Android resources for static demo images/icons.
+   - Load pre-seeded data and present it in the UI. Do not invent real-world provider responses or claim actual payment settlement.
+
+2. **T35 — data-driven payment demonstration**
+   - Replace Stripe/VNPay sandbox integration with an in-app payment-provider simulation driven by pre-seeded Firestore data.
+   - Support deterministic demo outcomes (e.g. success, pending, failure/cancel) without any external gateway request.
+   - A successful demo top-up may update only an explicitly marked `isDemo == true` Checking account using the existing tightly constrained Firestore transaction + Security Rules pattern. Never mutate a non-demo account or represent the result as real money settlement.
+   - No Cloud Function is required for this demo path. Do not loosen Rules broadly; any new write path must have narrow ownership, state, amount, idempotency and atomic-pair validation plus Emulator Rules tests.
+
+3. **T36 — data-driven utility payment demonstration**
+   - Keep T38 (electricity/water mock bill lookup and payment UI) as a prerequisite, together with T23's reusable OTP interaction.
+   - Retrieve pre-seeded providers, bill/customer-code examples, periods, amounts and statuses from Firestore. No real utility provider API is called.
+   - OTP is clearly labeled as a demo interaction, not a real SMS/production 2FA factor.
+   - Utility payment history and any demo ledger effect must be persisted only through a narrowly validated demo-only route or local app storage. Do not directly mutate canonical/non-demo balances, and do not create trusted financial state from an unverified client result.
+
+4. **T37 — downloadable APK delivery**
+   - Replace the original AAB + Google Play Internal Testing requirement with a signed Android APK that the Project Owner can distribute for direct download and installation.
+   - Build and verify a release APK after the agreed functionality passes regression checks. Keep the signing keystore and passwords outside Git; deliver the APK as a downloadable artifact/release asset.
+   - Google Play Console/Internal Testing is not a dependency for this revised T37 scope.
+
+5. **Deferred work**
+   - Defer the broader Local Demo/Cloud build-variant cleanup, Emulator data export/import workflow and final demo packaging polish until the main feature set is complete and stable, as requested by the Project Owner.
+   - These decisions change implementation scope; they do not mark T33/T34/T35/T36/T37/T38 as complete. Preserve existing task dependencies and test gates.
+
