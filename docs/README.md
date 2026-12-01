@@ -20,7 +20,8 @@
 - T33 Phase 1 camera capture handoff was device-tested by the Project Owner: all 7 acceptance steps passed on 2026-12-02.
 - Current source flow: Officer captures JPEG → Android uploads to the private `kyc/{customerUid}/{fileName}` Storage path → callable `registerCustomerKyc` validates Officer, Customer and image → trusted transaction writes canonical `kyc/{uid}`, mirrors `users/{uid}.kycStatus = PENDING`, and appends audit log.
 - Firestore client Rules remain restrictive; Android does not write KYC or audit records directly.
-- Phase 2 source is not yet built/tested, Emulator-verified or deployed. Both Cloud Storage for Firebase and Cloud Functions require Blaze billing (Storage requirement effective 2026-02-03); do not upgrade or deploy without separate Project Owner approval.
+- Owner reports `:app:testDebugUnitTest` BUILD SUCCESSFUL and Functions `npm test` passed 18/18 (TypeScript build included). The Functions test was run under Node v24.14.1 even though the package requires Node 22, so rerun under Node 22; `:app:assembleDebug` after Phase 2, Emulator integration and live backend acceptance remain pending.
+- `npm install` reported 8 moderate vulnerabilities; inspect with `npm audit` and do not apply forced upgrades blindly. Both Cloud Storage for Firebase and Cloud Functions require Blaze billing (Storage requirement effective 2026-02-03); do not upgrade or deploy without separate Project Owner approval.
 - The blink/head-turn challenge and `livenessPassed` flag remain demo-only and are not proof of identity or production-grade liveness.
 
 See [T33/T34 Execution Handoff](T33_T34_PHASE_1_HANDOFF.md) for exact file ownership, state transitions, validation status and T34 boundary.
