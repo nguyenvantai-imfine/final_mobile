@@ -275,7 +275,7 @@ service cloud.firestore {
         && orderBefore.isDemo == true
         && orderBefore.status in ['UNPAID', 'PENDING']
         && orderBefore.total == amount
-        && orderBefore.serviceId is string
+        && orderBefore.serviceId in ['ELEC_EVNHCMC', 'WATER_SAWACO']
         && orderBefore.customerCode is string
         && orderAfter.status == 'PAID'
         && orderAfter.transactionId == txId
@@ -340,7 +340,7 @@ service cloud.firestore {
         && orderBefore.isDemo == true
         && orderBefore.status in ['UNPAID', 'PENDING']
         && orderBefore.total == data.amount
-        && orderBefore.serviceId is string
+        && orderBefore.serviceId in ['ELEC_EVNHCMC', 'WATER_SAWACO']
         && orderBefore.customerCode is string
         && orderAfter.status == 'PAID'
         && orderAfter.transactionId == txId
