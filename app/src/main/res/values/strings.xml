@@ -471,8 +471,8 @@
     <string name="internal_transfer_desc">Chuyển tiền giữa các tài khoản TDT Bank mọi lúc với số tài khoản hoặc biệt danh (Alias).</string>
     <string name="free_instant_badge">Miễn phí • Tức thì</string>
     <string name="badge_247">24/7/365</string>
-    <string name="interbank_transfer_title">Chuyển liên ngân hàng 24/7</string>
-    <string name="interbank_transfer_desc">Chuyển tiền nhanh liên ngân hàng qua số thẻ, tài khoản nhận tiền ngay sau vài giây.</string>
+    <string name="interbank_transfer_title">Chuyển liên ngân hàng (mô phỏng)</string>
+    <string name="interbank_transfer_desc">Mô phỏng nhập ngân hàng nhận, số tài khoản, phí và xác nhận giao dịch. Không kết nối hệ thống ngân hàng thật.</string>
     <string name="napas_247_badge">Napas 24/7 • Hơn 40 ngân hàng</string>
     <string name="saved_beneficiaries_title">Người thụ hưởng đã lưu</string>
     <string name="view_all_contacts">Xem tất cả danh bạ</string>
@@ -547,7 +547,7 @@
     <string name="account_number_hint">Nhập số tài khoản...</string>
     <string name="account_number_value">0071 0009 8821</string>
     <string name="verified_account_name">LÊ HOÀNG ĐẠT</string>
-    <string name="napas_verified_text">Napas 247 đã khớp tên chủ tài khoản</string>
+    <string name="napas_verified_text">Chưa xác minh người nhận qua ngân hàng</string>
     <string name="transfer_all_balance">Tất cả số dư</string>
     <string name="amount_placeholder">0</string>
     <string name="transfer_amount_value_interbank">3.500.000</string>
@@ -559,11 +559,11 @@
     <string name="char_count_interbank">29/140</string>
     <string name="transfer_description_hint_interbank">Nhập nội dung không dấu...</string>
     <string name="transfer_description_default_interbank">Nguyen Van Tai chuyen tien Napas</string>
-    <string name="napas_transfer_title">Chuyển nhanh Napas 24/7</string>
-    <string name="napas_transfer_desc">Nhận tiền ngay tức thì</string>
+    <string name="napas_transfer_title">Chuyển liên ngân hàng mô phỏng</string>
+    <string name="napas_transfer_desc">Không gửi lệnh tới Napas hoặc ngân hàng nhận</string>
     <string name="transaction_fee_value">1.100 ₫</string>
-    <string name="transaction_fee_note">Phí minh họa: 1.100 đ</string>
-    <string name="security_pci_dss_note">Bảo mật chuẩn PCI DSS &amp; Xác thực sinh trắc học TDT Smart OTP</string>
+    <string name="transaction_fee_note">Phí mô phỏng theo ngân hàng được chọn</string>
+    <string name="security_pci_dss_note">Luồng demo phục vụ học tập; không xử lý thanh toán tiền thật</string>
     <string name="total_payment_label">Tổng thanh toán:</string>
     <string name="total_payment_value">3.501.100 ₫</string>
 
