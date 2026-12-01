@@ -3,6 +3,16 @@ plugins {
     id("com.google.gms.google-services")
 }
 
+val useFirebaseEmulators = providers.gradleProperty("useFirebaseEmulators")
+    .map { value ->
+        when (value.lowercase()) {
+            "true" -> true
+            "false" -> false
+            else -> throw GradleException("useFirebaseEmulators must be true or false")
+        }
+    }
+    .getOrElse(false)
+
 android {
     namespace = "com.example.ck_mobile"
     compileSdk {
@@ -17,6 +27,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", useFirebaseEmulators.toString())
     }
 
     buildTypes {
@@ -33,6 +44,7 @@ android {
 
     buildFeatures {
         viewBinding = true
+        buildConfig = true
     }
 }
 
