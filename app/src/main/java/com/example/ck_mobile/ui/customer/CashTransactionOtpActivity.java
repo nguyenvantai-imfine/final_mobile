@@ -122,6 +122,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                 && recipientUid != null && recipientAccountId != null
                 && recipientAccountNumber != null && transferId != null;
         boolean interbankType = "INTERBANK_TRANSFER".equals(type)
+                && !isBlank(transferId) && transferId.matches("[A-Za-z0-9_-]{16,80}")
                 && !isBlank(interbankBankCode) && !isBlank(interbankBankName)
                 && isValidInterbankAccount(interbankRecipientAccount) && interbankFee >= 0L;
         if (accountId == null || accountId.trim().isEmpty()
@@ -429,12 +430,32 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if (confirmButton != null) confirmButton.setEnabled(false);
         if (resendButton != null) resendButton.setEnabled(false);
 
-        // Interbank is intentionally a UI/security simulation only. No account
-        // balance or financial ledger is written without a trusted bank backend.
         if ("INTERBANK_TRANSFER".equals(type)) {
-            openTransactionResult("SUCCESS",
-                    "Mô phỏng hoàn tất. Không gửi lệnh thanh toán tới ngân hàng và không trừ số dư thật.",
-                    buildReference("SIM-IBK"));
+            new InterbankTransferRepository().executeDemoInterbankTransfer(
+                    user.getUid(), transferId, accountId, accountNumber,
+                    interbankBankCode, interbankBankName, interbankRecipientAccount,
+                    amount, interbankFee, description, faceVerified,
+                    new InterbankTransferRepository.Callback() {
+                        @Override
+                        public void onSuccess(InterbankTransferRepository.Result result) {
+                            if (isFinishing() || isDestroyed()) return;
+                            openTransactionResult("SUCCESS", null, result.getTransactionId(),
+                                    "INTERBANK", result.getAmount(), result.getFee(),
+                                    result.getSourceAccountNumber(),
+                                    result.getBankName() + " (" + result.getBankCode() + ")",
+                                    result.getRecipientAccountNumber(), result.getDescription(),
+                                    result.getBalanceAfter());
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            openTransactionResult("FAILED", message, buildReference("ERR-IBK"),
+                                    "INTERBANK", amount, interbankFee, accountNumber,
+                                    interbankBankName + " (" + interbankBankCode + ")",
+                                    interbankRecipientAccount, description, 0L);
+                        }
+                    });
             return;
         }
 
