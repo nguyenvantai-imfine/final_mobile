@@ -42,6 +42,7 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
     private Button btnCaptureFace;
     private Button btnSubmit;
 
+    private boolean customerLoaded = false;
     private boolean faceCaptured = false;
     private boolean faceChallengePassed = false;
     private File capturedFaceImage;
@@ -87,6 +88,7 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
         }
 
         if (btnCaptureFace != null) {
+            btnCaptureFace.setEnabled(false);
             btnCaptureFace.setOnClickListener(v -> captureFace());
         }
 
@@ -131,6 +133,8 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
                                 etFullName.setEnabled(false);
                             }
                         }
+                        customerLoaded = true;
+                        if (btnCaptureFace != null) btnCaptureFace.setEnabled(true);
                     })
                     .addOnFailureListener(this, error -> {
                         Toast.makeText(this, "Không thể tải hồ sơ khách hàng: " + error.getMessage(),
@@ -141,6 +145,10 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
     }
 
     private void captureFace() {
+        if (!customerLoaded) {
+            Toast.makeText(this, "Đang xác minh hồ sơ khách hàng. Vui lòng thử lại.", Toast.LENGTH_SHORT).show();
+            return;
+        }
         Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
         intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE,
                 CustomerEkycFaceActivity.PURPOSE_OFFICER_KYC_REGISTRATION);
