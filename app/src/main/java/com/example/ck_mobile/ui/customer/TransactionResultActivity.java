@@ -221,7 +221,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
         } else if ("INTERBANK".equalsIgnoreCase(type)
                 || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InterbankTransferActivity.class);
-        } else if ("BILL".equalsIgnoreCase(type)) {
+        } else if ("BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)) {
             intent = new Intent(this, CustomerUtilitiesActivity.class);
         } else {
             intent = new Intent(this, CustomerMainActivity.class);
