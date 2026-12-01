@@ -299,7 +299,12 @@ public class TransactionResultActivity extends BaseSecureActivity {
     }
 
     private String buildReceiptText() {
-        return String.join("\n", buildReceiptLines());
+        StringBuilder builder = new StringBuilder();
+        for (String line : buildReceiptLines()) {
+            if (builder.length() > 0) builder.append('\n');
+            builder.append(line);
+        }
+        return builder.toString();
     }
 
     private List<String> buildReceiptLines() {
