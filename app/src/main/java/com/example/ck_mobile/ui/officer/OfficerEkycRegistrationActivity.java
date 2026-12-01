@@ -287,12 +287,20 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
         }
 
         if (tvCaptureStatus != null) tvCaptureStatus.setText("Đang tải ảnh eKYC lên Firebase Storage...");
-        StorageReference imageRef = FirebaseStorage.getInstance().getReference().child(storagePath);
+        StorageReference imageRef;
         StorageMetadata metadata = new StorageMetadata.Builder()
                 .setContentType("image/jpeg")
                 .build();
-
-        activeUploadTask = imageRef.putFile(Uri.fromFile(capturedFaceImage), metadata);
+        try {
+            imageRef = FirebaseStorage.getInstance().getReference().child(storagePath);
+            activeUploadTask = imageRef.putFile(Uri.fromFile(capturedFaceImage), metadata);
+        } catch (Exception error) {
+            handleSubmissionFailure(
+                    "Firebase Storage chưa sẵn sàng: " + safeMessage(error),
+                    false
+            );
+            return;
+        }
         activeUploadTask.addOnProgressListener(this, snapshot -> {
             if (tvCaptureStatus == null || snapshot.getTotalByteCount() <= 0L) return;
             int percent = (int) (100L * snapshot.getBytesTransferred() / snapshot.getTotalByteCount());
