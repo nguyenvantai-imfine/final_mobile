@@ -339,7 +339,8 @@ public class TransactionHistoryActivity extends BaseSecureActivity {
                 {"IN", "Tiền vào"},
                 {"TRANSFER", "Chuyển tiền"},
                 {"BILL", "Hóa đơn"},
-                {"TOPUP", "Nạp tiền"}
+                {"TOPUP", "Nạp tiền"},
+                {"UTILITY", "Tiện ích"}
         };
 
         for (String[] option : options) {
@@ -413,6 +414,9 @@ public class TransactionHistoryActivity extends BaseSecureActivity {
                 return category.contains("BILL") || category.contains("PAYMENT");
             case "TOPUP":
                 return category.contains("TOPUP");
+            case "UTILITY":
+                return category.equals("FLIGHT") || category.equals("HOTEL")
+                        || category.equals("MOVIE") || category.equals("SHOP");
             default:
                 return true;
         }
@@ -581,8 +585,12 @@ public class TransactionHistoryActivity extends BaseSecureActivity {
 
     private String categoryLabel(String type) {
         if (type.contains("TRANSFER")) return "Chuyển khoản";
-        if (type.contains("TOPUP")) return "Nạp tiền";
+        if (type.contains("TOPUP")) return "Nạp tiền điện thoại";
         if (type.contains("BILL")) return "Hóa đơn";
+        if (type.contains("FLIGHT")) return "Vé máy bay";
+        if (type.contains("HOTEL")) return "Khách sạn";
+        if (type.contains("MOVIE")) return "Vé xem phim";
+        if (type.contains("SHOP")) return "Mua sắm";
         if (type.contains("PAYMENT")) return "Thanh toán";
         if (type.contains("INTEREST")) return "Tiền lãi";
         if (type.contains("DEPOSIT")) return "Nộp tiền";
