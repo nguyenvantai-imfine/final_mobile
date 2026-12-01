@@ -347,9 +347,24 @@ public class AccountRepository {
 
         Date createdAt = toDate(document.get("createdAt"));
         long timestamp = createdAt != null ? createdAt.getTime() : 0L;
-        double signedAmount = Boolean.TRUE.equals(credit) ? amount : -amount;
-        String title = description != null && !description.trim().isEmpty()
-                ? description : (type != null ? type : "Giao dịch");
+        double displayAmount = amount;
+        if ("INTERBANK_TRANSFER".equals(type) && !Boolean.TRUE.equals(credit)) {
+            Double fee = number(document, "fee");
+            if (fee != null) displayAmount += fee;
+        }
+        double signedAmount = Boolean.TRUE.equals(credit) ? displayAmount : -displayAmount;
+        String title;
+        if ("INTERBANK_TRANSFER".equals(type)) {
+            String bankName = document.getString("toBankName");
+            title = "Chuyển liên ngân hàng"
+                    + (bankName == null || bankName.trim().isEmpty() ? "" : " • " + bankName);
+            if (description != null && !description.trim().isEmpty()) {
+                title += " • " + description.trim();
+            }
+        } else {
+            title = description != null && !description.trim().isEmpty()
+                    ? description : (type != null ? type : "Giao dịch");
+        }
         String dateLabel = createdAt != null
                 ? new SimpleDateFormat("dd/MM/yyyy • HH:mm", new Locale("vi", "VN")).format(createdAt)
                 : "";
