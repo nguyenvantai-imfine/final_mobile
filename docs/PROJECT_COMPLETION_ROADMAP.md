@@ -924,3 +924,17 @@ These decisions supersede the original T35/T36/T37 delivery approach where it co
    - Defer the broader Local Demo/Cloud build-variant cleanup, Emulator data export/import workflow and final demo packaging polish until the main feature set is complete and stable, as requested by the Project Owner.
    - These decisions change implementation scope; they do not mark T33/T34/T35/T36/T37/T38 as complete. Preserve existing task dependencies and test gates.
 
+---
+
+## T35 — Firestore-driven demo payment provider (2026-12-02)
+
+- Added a standalone `firebase-seed/seed-payment-providers.js` script. Dry-run is the default; `--apply` writes only `config/payment_providers` and does not touch Firebase Auth, users, accounts, balances or transactions.
+- The seeded config contains three fictional demo providers (TDT QR Demo, TDT Card Demo, TDT Wallet Demo), each with deterministic SUCCESS, PENDING, FAILED and CANCELLED scenarios. No real provider API is called.
+- Replaced the unused payment gateway layout with the customer demo provider/scenario selector and added `PaymentGatewayActivity`.
+- Customer deposit now opens the gateway selector. Non-success outcomes show their simulated status without writing a ledger entry. SUCCESS advances to the existing T23/T30 demo authorization path.
+- Reused the existing atomic T25 `CashTransactionRepository` path. It still checks ownership, ACTIVE Checking type and `isDemo == true`; the ledger description now records the selected demo provider name. Existing Firestore Rules already allow active users to read `config`, and the existing cash transaction rules continue to validate the balance/ledger pair. No Rules change was made.
+- Added the Activity to the Manifest and documented the isolated seed commands in `firebase-seed/README.md`.
+
+**Status:** T35 source implementation committed to `feature/tv1-phase-1`. JavaScript seeder syntax, package JSON, gateway layout IDs and Manifest registration passed static checks. The seed has **not** been applied to Firebase. Android Gradle build, JUnit, Firestore Emulator/Rules and physical-device acceptance remain pending. Do not mark T35 complete until those checks pass.
+
+**Owner validation:** from the repository root run `cd firebase-seed`, `npm install` (only if dependencies are not installed), `npm run payment-demo:dry`, inspect the target project, then explicitly run `npm run payment-demo:apply`. Return to the repository root and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`, followed by device checks for all four outcomes and balance/ledger reconciliation.
