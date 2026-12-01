@@ -192,7 +192,7 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
         TextView balance = findViewById(electric
                 ? R.id.tv_bill_available_balance : R.id.tv_water_available_balance);
         if (number != null) number.setText("•••• " + lastFour(checkingAccount.getAccountNumber()));
-        if (balance != null) balance.setText(formatVnd((long) checkingAccount.getBalance()));
+        if (balance != null) balance.setText(formatVnd((long) checkingAccount.getAvailableBalance()));
     }
 
     private void onPrimaryAction() {
