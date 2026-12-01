@@ -3760,3 +3760,7 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 
 Run `cd functions && npm install && npm test && npm run build`, then from repository root run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`. Wire a debug-only Android Emulator host configuration before Android Emulator integration. Do not deploy live Storage Rules or Functions or change billing without the Project Owner's explicit approval. Stop for Owner acceptance before starting T34.
 
+### Billing clarification — verified 2026-12-02
+
+Firebase's current documentation confirms both Cloud Storage for Firebase and Cloud Functions for Firebase require the Blaze plan. The Cloud Storage requirement has applied since 2026-02-03; Spark projects lose bucket read/write access and may receive 402/403 responses. No billing account was linked and no plan was changed. If the current `ebank-final` project remains on Spark, live T33 Phase 2 is blocked pending explicit Project Owner approval. Source changes and local Emulator work may continue. References: https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024 and https://firebase.google.com/docs/functions/faq-and-troubleshooting.
+
