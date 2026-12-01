@@ -54,7 +54,7 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_create_customer_info);
+        setContentView(R.layout.activity_officer_ekyc_registration);
 
         db = FirebaseFirestore.getInstance();
         auth = FirebaseAuth.getInstance();
