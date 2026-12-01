@@ -330,6 +330,23 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 .show();
     }
 
+    private void showTransferPicker() {
+        new AlertDialog.Builder(this)
+                .setTitle("Chuyển khoản")
+                .setItems(new String[]{
+                        "Chuyển khoản nội bộ TDT Bank",
+                        "Chuyển liên ngân hàng (mô phỏng)"
+                }, (dialog, which) -> {
+                    if (which == 0) {
+                        startActivity(new Intent(this, InternalTransferActivity.class));
+                    } else if (which == 1) {
+                        startActivity(new Intent(this, InterbankTransferActivity.class));
+                    }
+                })
+                .setNegativeButton("Đóng", null)
+                .show();
+    }
+
     private void bindCustomerActions() {
         CustomerNavigation.bind(this);
 
@@ -360,8 +377,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
         if (cashAction != null) cashAction.setOnClickListener(v -> showCashTransactionPicker());
 
         View transferAction = findViewById(R.id.btn_quick_transfer);
-        if (transferAction != null) transferAction.setOnClickListener(v ->
-                startActivity(new Intent(this, InternalTransferActivity.class)));
+        if (transferAction != null) transferAction.setOnClickListener(v -> showTransferPicker());
 
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
