@@ -78,20 +78,13 @@ Mã tra cứu demo dùng trong ứng dụng:
 
 Mã giống nhau giữa các Customer demo nhưng repository luôn giới hạn truy vấn bằng `ownerUid` của người đăng nhập. Không tìm thấy hoặc đã thanh toán thì không thể tiếp tục. T38 thanh toán mô phỏng bằng một Firestore transaction ghép ba thay đổi: order `UNPAID/PENDING → PAID`, tài khoản Checking demo bị trừ đúng tổng tiền, và ledger `transactions/{txId}` loại `BILL` được tạo. Firestore Rules giới hạn ba thao tác này thành một cặp atomic demo payment. Đây chưa phải thanh toán điện/nước thật; T36 sẽ bổ sung OTP demo và lịch sử thanh toán.
 
-## Bổ sung danh mục tiện ích và hóa đơn Internet cho T39
+## Danh mục tiện ích và hóa đơn T39 (bổ sung đầy đủ)
 
-Các dịch vụ đang hiển thị trong màn hình Utilities được xử lý theo dữ liệu Firestore:
+Script `seed-utility-services.js` là script riêng cho Utilities. Script chạy **DRY-RUN mặc định**, và chỉ ghi khi truyền `--apply`. Script không chạy lại root seed, không đổi Auth users, accounts, balances hoặc transactions.
 
-- Điện EVNHCMC, nước SAWACO và Internet TDT Net: tra cứu order BILL thuộc đúng UID, sau đó thanh toán hóa đơn.
-- Nạp điện thoại: chọn nhà mạng và mệnh giá, nhập số điện thoại nhận tiền.
-- Vé máy bay: chọn hãng/hành trình, ngày bay và số hành khách.
-- Khách sạn: chọn phòng, ngày nhận/trả phòng, số đêm và số khách.
-- Vé xem phim: chọn phim/rạp, ngày, suất chiếu và số vé.
-- Mua sắm: chọn sản phẩm, số lượng và địa chỉ giao hàng.
+Nó tạo các provider bổ sung còn thiếu trong `service_catalog` (Quà tặng, Bảo hiểm, Học phí, Truyền hình), 26 sản phẩm `utility_catalog` cho TOPUP/FLIGHT/HOTEL/MOVIE/SHOP/GIFT/INSURANCE, và ba loại hóa đơn Internet/Học phí/Truyền hình vào `orders` cho từng Customer ACTIVE có `isDemo=true`. Mỗi document chỉ được tạo nếu chưa có; không ghi đè lên document đã tồn tại.
 
-Script `seed-utility-services.js` tạo danh mục `utility_catalog` còn thiếu và hóa đơn Internet BILL cho Customer demo. Nó chỉ tạo document còn thiếu, không ghi đè catalog/order có sẵn, không thay đổi `accounts`, `transactions` hoặc số dư.
-
-Từ thư mục repository root, chạy:
+Từ thư mục repository root:
 
 ```bash
 cd firebase-seed
@@ -99,9 +92,16 @@ npm run utility-services:dry
 npm run utility-services:apply
 ```
 
-Dự kiến danh mục mới có 22 sản phẩm demo; số hóa đơn Internet phụ thuộc số Customer ACTIVE có `isDemo=true` tại thời điểm chạy. Mã tra cứu Internet là `DEMO-INTERNET-001`. Người dùng khác UID không thể tra cứu hóa đơn của Customer đang đăng nhập.
+Mã tra cứu demo:
+- Điện: `DEMO-ELECTRIC-001`
+- Nước: `DEMO-WATER-001`
+- Internet: `DEMO-INTERNET-001`
+- Học phí: `DEMO-TUITION-001`
+- Truyền hình: `DEMO-TV-001`
 
-Mọi đơn TOPUP/FLIGHT/HOTEL/MOVIE/SHOP dùng một Firestore transaction duy nhất để tạo order PAID, tạo ledger loại tương ứng và trừ `balance` + `availableBalance` của tài khoản Checking demo. Firestore Rules đối chiếu lại item, nhà cung cấp, giá, số lượng, chi tiết theo loại tiện ích, UID sở hữu và số dư trước/sau; không cho client tự tạo đơn hoặc ledger rời. Đây là luồng mô phỏng, không gửi lệnh sang Viettel/VinaPhone, hãng bay, khách sạn, rạp chiếu hay đơn vị bán hàng thật.
+Các hóa đơn điện/nước T38 đã seed trước đó, không cần chạy lại script T38. T39 script không tạo điện/nước và không trừ tiền trong seed.
+
+TOPUP/FLIGHT/HOTEL/MOVIE/SHOP/GIFT/INSURANCE đọc giá và chi tiết sản phẩm từ `utility_catalog` kết hợp `service_catalog`. Khi khách hàng xác nhận, app tạo order PAID, ledger giao dịch và trừ Checking trong cùng Firestore transaction. BILL (điện/nước/Internet/học phí/truyền hình) tra cứu order chưa thanh toán thuộc UID hiện tại, sau đó cập nhật PAID, trừ Checking và ghi ledger nguyên tử. Không gọi nhà cung cấp thật và không phát sinh thanh toán tiền thật.
 
 ## Dữ liệu được tạo
 
