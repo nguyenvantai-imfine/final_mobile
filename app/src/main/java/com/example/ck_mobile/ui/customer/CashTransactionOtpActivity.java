@@ -26,10 +26,13 @@ import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_ACCOUNT_ID = "otp_account_id";
@@ -42,6 +45,10 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_RECIPIENT_NAME = "otp_recipient_name";
     public static final String EXTRA_DESCRIPTION = "otp_description";
     public static final String EXTRA_TRANSFER_ID = "otp_transfer_id";
+    public static final String EXTRA_FEE = "otp_interbank_fee";
+    public static final String EXTRA_BANK_CODE = "otp_interbank_bank_code";
+    public static final String EXTRA_BANK_NAME = "otp_interbank_bank_name";
+    public static final String EXTRA_INTERBANK_RECIPIENT_ACCOUNT = "otp_interbank_recipient_account";
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
@@ -58,6 +65,10 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private String recipientNameMasked;
     private String description;
     private String transferId;
+    private String interbankBankCode;
+    private String interbankBankName;
+    private String interbankRecipientAccount;
+    private long interbankFee;
     private String generatedOtp;
     private long expiresAtMs;
     private int failedAttempts;
@@ -101,12 +112,20 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         recipientNameMasked = getIntent().getStringExtra(EXTRA_RECIPIENT_NAME);
         description = getIntent().getStringExtra(EXTRA_DESCRIPTION);
         transferId = getIntent().getStringExtra(EXTRA_TRANSFER_ID);
+        interbankBankCode = getIntent().getStringExtra(EXTRA_BANK_CODE);
+        interbankBankName = getIntent().getStringExtra(EXTRA_BANK_NAME);
+        interbankRecipientAccount = getIntent().getStringExtra(EXTRA_INTERBANK_RECIPIENT_ACCOUNT);
+        interbankFee = getIntent().getLongExtra(EXTRA_FEE, 0L);
 
         boolean cashType = "DEPOSIT".equals(type) || "WITHDRAW".equals(type);
         boolean transferType = "TRANSFER".equals(type)
                 && recipientUid != null && recipientAccountId != null
                 && recipientAccountNumber != null && transferId != null;
-        if (accountId == null || accountId.trim().isEmpty() || amount <= 0 || (!cashType && !transferType)) {
+        boolean interbankType = "INTERBANK_TRANSFER".equals(type)
+                && !isBlank(interbankBankCode) && !isBlank(interbankBankName)
+                && isValidInterbankAccount(interbankRecipientAccount) && interbankFee >= 0L;
+        if (accountId == null || accountId.trim().isEmpty()
+                || amount <= 0 || (!cashType && !transferType && !interbankType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -142,7 +161,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                     }
 
                     highValueThresholdVnd = configured;
-                    if (amount >= highValueThresholdVnd) {
+                    long securityAmount = getSecurityAmount();
+                    if (securityAmount <= 0L) {
+                        failSecurityConfiguration("Tổng số tiền và phí không hợp lệ.");
+                        return;
+                    }
+                    if (securityAmount >= highValueThresholdVnd) {
                         launchFaceAuthorization();
                     } else {
                         securityCheckComplete = true;
@@ -162,9 +186,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if (isFinishing() || isDestroyed()) return;
         setOtpKeypadEnabled(false);
         if (notificationText != null) {
-            notificationText.setText("Giao dịch " + formatVnd(amount)
+            notificationText.setText("Giao dịch " + formatVnd(getSecurityAmount())
                     + " đạt ngưỡng xác thực " + formatVnd(highValueThresholdVnd)
-                    + ". Hãy hoàn thành kiểm tra khuôn mặt trước khi tạo OTP.");
+                    + ". Hãy hoàn thành kiểm tra khuôn mặt trước khi tiếp tục.");
         }
         if (timerText != null) timerText.setText("Đang chờ kiểm tra khuôn mặt");
         Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
@@ -180,10 +204,8 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                 && data != null
                 && data.getBooleanExtra(CustomerEkycFaceActivity.EXTRA_FACE_VERIFIED, false);
         if (!passed) {
-            Toast.makeText(this,
-                    "Giao dịch giá trị cao cần hoàn thành kiểm tra khuôn mặt. Giao dịch đã bị hủy.",
-                    Toast.LENGTH_LONG).show();
-            finish();
+            openTransactionResult("FAILED", "Xác thực khuôn mặt chưa hoàn tất. Giao dịch chưa được thực hiện.",
+                    buildReference("CANCEL"));
             return;
         }
 
@@ -216,7 +238,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         securityCheckComplete = false;
         setOtpKeypadEnabled(false);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
-        finish();
+        openTransactionResult("FAILED", message, buildReference("ERR"));
     }
 
     private void bindOtpControls() {
@@ -270,13 +292,21 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             if ("TRANSFER".equals(type)) {
                 String name = recipientNameMasked == null ? "Người nhận TDT Bank" : recipientNameMasked;
                 transactionTargetText.setText(name + " • " + maskAccount(recipientAccountNumber));
+            } else if ("INTERBANK_TRANSFER".equals(type)) {
+                transactionTargetText.setText(interbankBankName + " (" + interbankBankCode + ")"
+                        + " • " + maskAccount(interbankRecipientAccount));
             } else {
                 transactionTargetText.setText("Tài khoản Checking • " + maskAccount(accountNumber));
             }
         }
         if (transactionAmountText != null) {
-            String prefix = "DEPOSIT".equals(type) ? "+" : "−";
-            transactionAmountText.setText(prefix + formatVnd(amount));
+            if ("INTERBANK_TRANSFER".equals(type)) {
+                transactionAmountText.setText(formatVnd(amount) + " + phí " + formatVnd(interbankFee)
+                        + " = " + formatVnd(getSecurityAmount()));
+            } else {
+                String prefix = "DEPOSIT".equals(type) ? "+" : "−";
+                transactionAmountText.setText(prefix + formatVnd(amount));
+            }
         }
     }
 
@@ -399,6 +429,15 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if (confirmButton != null) confirmButton.setEnabled(false);
         if (resendButton != null) resendButton.setEnabled(false);
 
+        // Interbank is intentionally a UI/security simulation only. No account
+        // balance or financial ledger is written without a trusted bank backend.
+        if ("INTERBANK_TRANSFER".equals(type)) {
+            openTransactionResult("SUCCESS",
+                    "Mô phỏng hoàn tất. Không gửi lệnh thanh toán tới ngân hàng và không trừ số dư thật.",
+                    buildReference("IBK"));
+            return;
+        }
+
         if ("TRANSFER".equals(type)) {
             new InternalTransferRepository().executeDemoInternalTransfer(
                     user.getUid(), transferId, accountId, accountNumber,
@@ -408,43 +447,18 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         @Override
                         public void onSuccess(InternalTransferRepository.Result result) {
                             if (isFinishing() || isDestroyed()) return;
-                            Intent intent = new Intent(CashTransactionOtpActivity.this,
-                                    InternalTransferReceiptActivity.class);
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_TRANSFER_ID,
-                                    result.getTransferId());
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_AMOUNT,
-                                    result.getAmount());
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_SOURCE_NUMBER,
-                                    result.getSourceAccountNumber());
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_RECIPIENT_NUMBER,
-                                    result.getRecipientAccountNumber());
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_RECIPIENT_NAME,
-                                    recipientNameMasked);
-                            intent.putExtra(InternalTransferReceiptActivity.EXTRA_DESCRIPTION,
-                                    result.getDescription());
-                            startActivity(intent);
-                            finish();
+                            openTransactionResult("SUCCESS", null, result.getTransferId(),
+                                    "TRANSFER", result.getAmount(), 0L,
+                                    result.getSourceAccountNumber(), recipientNameMasked,
+                                    result.getRecipientAccountNumber(), result.getDescription(), 0L);
                         }
 
                         @Override
                         public void onError(String message) {
                             if (isFinishing() || isDestroyed()) return;
-                            processing = false;
-                            if (faceVerified) {
-                                if (notificationText != null) {
-                                    notificationText.setText("Giao dịch thất bại: " + message);
-                                }
-                                if (timerText != null) timerText.setText("Không thể hoàn tất giao dịch");
-                                if (confirmButton != null) confirmButton.setEnabled(false);
-                                if (resendButton != null) resendButton.setEnabled(false);
-                            } else {
-                                if (confirmButton != null) {
-                                    confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
-                                }
-                                if (resendButton != null) resendButton.setEnabled(true);
-                            }
-                            Toast.makeText(CashTransactionOtpActivity.this,
-                                    "Giao dịch thất bại: " + message, Toast.LENGTH_LONG).show();
+                            openTransactionResult("FAILED", message, buildReference("ERR"),
+                                    "TRANSFER", amount, 0L, accountNumber, recipientNameMasked,
+                                    recipientAccountNumber, description, 0L);
                         }
                     });
             return;
@@ -456,44 +470,74 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                     @Override
                     public void onSuccess(CashTransactionRepository.Result result) {
                         if (isFinishing() || isDestroyed()) return;
-                        Intent intent = new Intent(CashTransactionOtpActivity.this,
-                                CashTransactionReceiptActivity.class);
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TRANSACTION_ID,
-                                result.getTransactionId());
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_TYPE, result.getType());
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_AMOUNT, result.getAmount());
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_BEFORE,
-                                result.getBalanceBefore());
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_BALANCE_AFTER,
+                        openTransactionResult("SUCCESS", null, result.getTransactionId(),
+                                result.getType(), result.getAmount(), 0L,
+                                result.getAccountNumber(), null, null,
+                                "DEPOSIT".equals(result.getType())
+                                        ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng",
                                 result.getBalanceAfter());
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_ID, accountId);
-                        intent.putExtra(CashTransactionReceiptActivity.EXTRA_ACCOUNT_NUMBER,
-                                result.getAccountNumber());
-                        startActivity(intent);
-                        finish();
                     }
 
                     @Override
                     public void onError(String message) {
                         if (isFinishing() || isDestroyed()) return;
-                        processing = false;
-                            if (faceVerified) {
-                                if (notificationText != null) {
-                                    notificationText.setText("Giao dịch thất bại: " + message);
-                                }
-                                if (timerText != null) timerText.setText("Không thể hoàn tất giao dịch");
-                                if (confirmButton != null) confirmButton.setEnabled(false);
-                                if (resendButton != null) resendButton.setEnabled(false);
-                            } else {
-                                if (confirmButton != null) {
-                                    confirmButton.setEnabled(enteredCode.length() == 6 && !otpExpired);
-                                }
-                                if (resendButton != null) resendButton.setEnabled(true);
-                            }
-                            Toast.makeText(CashTransactionOtpActivity.this,
-                                    "Giao dịch thất bại: " + message, Toast.LENGTH_LONG).show();
+                        openTransactionResult("FAILED", message, buildReference("ERR"),
+                                type, amount, 0L, accountNumber, null, null,
+                                description, 0L);
                     }
                 });
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
+    }
+
+    private boolean isValidInterbankAccount(String value) {
+        if (isBlank(value)) return false;
+        String digits = value.replaceAll("\\D", "");
+        return digits.length() >= 6 && digits.length() <= 20 && digits.equals(value);
+    }
+
+    private long getSecurityAmount() {
+        try {
+            return "INTERBANK_TRANSFER".equals(type) ? Math.addExact(amount, interbankFee) : amount;
+        } catch (ArithmeticException error) {
+            return -1L;
+        }
+    }
+
+    private String buildReference(String prefix) {
+        return prefix + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase(Locale.ROOT);
+    }
+
+    private void openTransactionResult(String status, String errorMessage, String reference) {
+        openTransactionResult(status, errorMessage, reference, null, amount, interbankFee,
+                accountNumber, interbankBankName, interbankRecipientAccount, description, 0L);
+    }
+
+    private void openTransactionResult(String status, String errorMessage, String reference,
+                                       String resultType, long resultAmount, long resultFee,
+                                       String senderAccount, String recipientName,
+                                       String recipientAccount, String resultDescription,
+                                       long balanceAfter) {
+        if (isFinishing() || isDestroyed()) return;
+        Intent intent = new Intent(this, TransactionResultActivity.class);
+        intent.putExtra(TransactionResultActivity.EXTRA_STATUS, status);
+        intent.putExtra(TransactionResultActivity.EXTRA_TYPE,
+                resultType != null ? resultType : ("INTERBANK_TRANSFER".equals(type) ? "INTERBANK" : type));
+        intent.putExtra(TransactionResultActivity.EXTRA_AMOUNT, resultAmount);
+        intent.putExtra(TransactionResultActivity.EXTRA_FEE, resultFee);
+        intent.putExtra(TransactionResultActivity.EXTRA_REFERENCE, reference);
+        intent.putExtra(TransactionResultActivity.EXTRA_TIME,
+                new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", new Locale("vi", "VN")).format(new Date()));
+        intent.putExtra(TransactionResultActivity.EXTRA_SENDER_ACCOUNT, senderAccount);
+        intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_NAME, recipientName);
+        intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_ACCOUNT, recipientAccount);
+        intent.putExtra(TransactionResultActivity.EXTRA_DESCRIPTION, resultDescription);
+        intent.putExtra(TransactionResultActivity.EXTRA_ERROR_MESSAGE, errorMessage);
+        intent.putExtra(TransactionResultActivity.EXTRA_BALANCE_AFTER, balanceAfter);
+        startActivity(intent);
+        finish();
     }
 
     private String formatVnd(long value) {
