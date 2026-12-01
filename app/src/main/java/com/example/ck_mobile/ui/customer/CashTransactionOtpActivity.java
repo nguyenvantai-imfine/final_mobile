@@ -487,7 +487,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         }
 
         new CashTransactionRepository().executeDemoCashTransaction(
-                user.getUid(), accountId, type, amount, faceVerified,
+                user.getUid(), accountId, type, amount, faceVerified, description,
                 new CashTransactionRepository.Callback() {
                     @Override
                     public void onSuccess(CashTransactionRepository.Result result) {
@@ -495,8 +495,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         openTransactionResult("SUCCESS", null, result.getTransactionId(),
                                 result.getType(), result.getAmount(), 0L,
                                 result.getAccountNumber(), null, null,
-                                "DEPOSIT".equals(result.getType())
-                                        ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng",
+                                result.getDescription(),
                                 result.getBalanceAfter());
                     }
 
