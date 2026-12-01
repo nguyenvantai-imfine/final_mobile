@@ -205,7 +205,7 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - `storage.rules` and `firestore.rules` are unchanged in this task. No Firebase Rules or Functions were deployed and no live data was modified.
 - The handoff still records only Firestore Rules deployment to `ebank-final`; do not infer that Storage Rules or Functions are deployed.
 - Cloud Functions for Firebase requires the Blaze plan. Do not link billing, upgrade the project or deploy Functions without separate explicit Project Owner approval. Refer to the current [Firebase pricing plan documentation](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
-- Added an opt-in debug Emulator switch: build with `-PuseFirebaseEmulators=true` to route Android Auth, Firestore, Functions and Storage SDKs to the local Emulator Suite. It is off by default; see `docs/T33_T34_PHASE_1_HANDOFF.md` for ports and the test sequence.
+- Added an opt-in debug Emulator switch: build with `-PuseFirebaseEmulators=true` to route Android Auth, Firestore, Functions and Storage SDKs to the local Emulator Suite; cleartext HTTP is allowed only in that opted-in Debug variant. It is off by default; see `docs/T33_T34_PHASE_1_HANDOFF.md` for ports and the test sequence.
 - The authoritative eKYC implementation and test checklist is `docs/T33_T34_PHASE_1_HANDOFF.md`. T34 review remains blocked until T33 Phase 2 is tested and accepted.
 
 ### Billing requirement clarification — verified 2026-12-02
