@@ -54,15 +54,17 @@ public class UtilityBillRepository {
         public final String accountNumber;
         public final long amount;
         public final long balanceAfter;
+        public final long availableBalanceAfter;
         public final String description;
 
         PaymentResult(String transactionId, String orderId, String accountNumber,
-                      long amount, long balanceAfter, String description) {
+                      long amount, long balanceAfter, long availableBalanceAfter, String description) {
             this.transactionId = transactionId;
             this.orderId = orderId;
             this.accountNumber = accountNumber;
             this.amount = amount;
             this.balanceAfter = balanceAfter;
+            this.availableBalanceAfter = availableBalanceAfter;
             this.description = description;
         }
     }
@@ -229,7 +231,7 @@ public class UtilityBillRepository {
             transaction.set(transactionRef, ledger);
 
             return new PaymentResult(txId, bill.orderId, accountNumber,
-                    amount, balanceAfter, description);
+                    amount, balanceAfter, availableAfter, description);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
