@@ -118,7 +118,11 @@ public class TransactionResultActivity extends BaseSecureActivity {
         TextView demoNotice = findViewById(R.id.text_transfer_result_demo_notice);
         if (demoNotice != null) {
             if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
-                demoNotice.setText("Đây là giao dịch mô phỏng. Ứng dụng không kết nối Napas/ngân hàng nhận và không trừ số dư tài khoản.");
+                String balanceNotice = balanceAfter > 0L
+                        ? " Số dư tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
+                        : "";
+                demoNotice.setText("Giao dịch mô phỏng nội bộ TDT Bank: số dư tài khoản demo đã được cập nhật và lịch sử đã lưu. Ứng dụng không gửi lệnh tới Napas/ngân hàng nhận."
+                        + balanceNotice);
             } else {
                 demoNotice.setText("Giao dịch demo TDT Bank. Dữ liệu hiển thị từ kết quả xử lý trong ứng dụng; không đại diện cho thanh toán tiền thật.");
             }
@@ -314,6 +318,10 @@ public class TransactionResultActivity extends BaseSecureActivity {
         lines.add("Loại giao dịch: " + transactionTypeLabel(type));
         lines.add("Số tiền: " + formatVnd(amount));
         lines.add("Phí: " + (fee > 0L ? formatVnd(fee) : "Miễn phí"));
+        if (balanceAfter > 0L && "SUCCESS".equalsIgnoreCase(status)
+                && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type))) {
+            lines.add("Số dư sau giao dịch: " + formatVnd(balanceAfter));
+        }
         lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
         lines.add("Thời gian: " + valueOrFallback(time, "—"));
         lines.add("Tài khoản nguồn: " + maskAccount(senderAccount));
