@@ -31,7 +31,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Permit local HTTP endpoints only in the explicitly opted-in Emulator build.
+            manifestPlaceholders["allowCleartextTraffic"] = useFirebaseEmulators.toString()
+        }
         release {
+            manifestPlaceholders["allowCleartextTraffic"] = "false"
             optimization {
                 enable = false
             }
