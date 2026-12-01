@@ -57,6 +57,27 @@ Cấu hình tạo ba kênh giả lập: TDT QR Demo, TDT Card Demo và TDT Walle
 
 Script dùng Firebase Admin SDK trên máy phát triển, cần Service Account có quyền ghi Firestore. Không đưa Service Account JSON hoặc `.env` vào GitHub/APK. Không cần Cloud Functions, Firebase Storage, Stripe hoặc VNPay.
 
+## Bổ sung hóa đơn điện/nước demo cho T38
+
+T38 dùng dữ liệu hóa đơn có sẵn trong collection canonical `orders`, không tạo collection `bills`. Script riêng tạo tối đa hai order BILL cho mỗi Customer ACTIVE có `isDemo=true`: một hóa đơn điện EVNHCMC và một hóa đơn nước SAWACO. Script chỉ **tạo document còn thiếu**, không ghi đè order hiện có, không cập nhật accounts, transactions hoặc số dư.
+
+Từ repository root:
+
+```bash
+cd firebase-seed
+npm run utility-bills:dry
+npm run utility-bills:apply
+```
+
+Mã tra cứu demo dùng trong ứng dụng:
+
+| Dịch vụ | Mã mẫu |
+|---|---|
+| Điện EVNHCMC | `DEMO-ELECTRIC-001` |
+| Nước SAWACO | `DEMO-WATER-001` |
+
+Mã giống nhau giữa các Customer demo nhưng repository luôn giới hạn truy vấn bằng `ownerUid` của người đăng nhập. Không tìm thấy hoặc đã thanh toán thì không thể tiếp tục. T38 thanh toán mô phỏng bằng một Firestore transaction ghép ba thay đổi: order `UNPAID/PENDING → PAID`, tài khoản Checking demo bị trừ đúng tổng tiền, và ledger `transactions/{txId}` loại `BILL` được tạo. Firestore Rules giới hạn ba thao tác này thành một cặp atomic demo payment. Đây chưa phải thanh toán điện/nước thật; T36 sẽ bổ sung OTP demo và lịch sử thanh toán.
+
 ## Dữ liệu được tạo
 
 | Collection / resource | Số lượng dự kiến |
