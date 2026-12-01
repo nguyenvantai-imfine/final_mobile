@@ -198,6 +198,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
             case "TRANSFER": return "Chuyển khoản nội bộ";
             case "INTERBANK":
             case "INTERBANK_TRANSFER": return "Chuyển liên ngân hàng (mô phỏng)";
+            case "BILL": return "Thanh toán hóa đơn tiện ích";
             case "UTILITY": return "Thanh toán tiện ích";
             default: return rawType;
         }
@@ -220,6 +221,8 @@ public class TransactionResultActivity extends BaseSecureActivity {
         } else if ("INTERBANK".equalsIgnoreCase(type)
                 || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InterbankTransferActivity.class);
+        } else if ("BILL".equalsIgnoreCase(type)) {
+            intent = new Intent(this, CustomerUtilitiesActivity.class);
         } else {
             intent = new Intent(this, CustomerMainActivity.class);
         }
