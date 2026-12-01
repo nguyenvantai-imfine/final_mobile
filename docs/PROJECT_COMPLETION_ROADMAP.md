@@ -21,13 +21,15 @@
 
 ## Current execution snapshot — T33/T34 (2026-12-02)
 
-**Active task:** T33 Phase 1 — Officer-assisted face capture handoff.
+**Active task:** T33 Phase 2 — Firebase Storage upload + trusted KYC registration.
 
-- Source changes have been committed on `feature/tv1-phase-1` to allow the Officer dashboard to open Customer selection, launch the shared CameraX/ML Kit face challenge in explicit Officer-registration mode, return a temporary app-cache JPEG and validate that file in the Officer registration Activity.
-- The current Phase 1 does **not** upload to Firebase Storage, create/update `kyc/{uid}`, or approve/reject a KYC profile. The registration Submit action remains disabled.
-- Firestore/Storage Rules were not changed or deployed as part of this work.
-- Android Gradle build, JUnit and physical-device camera acceptance have not yet been run for these latest changes.
-- The active acceptance checklist and next phase boundaries are maintained in `docs/T33_T34_PHASE_1_HANDOFF.md`. All IDE/Coding Agents must read that handoff before continuing T33/T34.
+- Project Owner confirmed the T33 Phase 1 Officer camera-capture flow passed all 7 manual device checks on 2026-12-02.
+- Phase 2 source is now implemented on `feature/tv1-phase-1`: Android Firebase Storage upload to a private Customer-scoped path, callable `registerCustomerKyc`, strict callable payload validation, Storage metadata checks, and atomic writes to `kyc/{uid}`, `users/{uid}.kycStatus`, and `audit_logs`.
+- Client Firestore Rules remain unchanged; Android cannot create/update KYC profiles or audit events directly.
+- Phase 2 tests have been added but not run in this editing environment. Android Gradle build, Node tests, Emulator integration and device backend acceptance are pending.
+- No Storage Rules, Functions or Firestore Rules were deployed. No Firebase data, project settings or billing plan were changed.
+- Cloud Functions deployment requires the Firebase Blaze plan. Do not link a billing account or deploy any Firebase component without separate explicit Project Owner approval.
+- The active source-of-truth handoff is `docs/T33_T34_PHASE_1_HANDOFF.md`. It records exact implementation, acceptance criteria, current test gaps and T34 boundary.
 - Do not confuse this T33 delivery phase with the project-wide **PHASE 1 — SELECTIVE INTEGRATION FROM BRANCH HUY** later in this roadmap; they are separate planning tracks.
 
 ---
