@@ -200,12 +200,12 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - Added `functions/src/kyc-validation.ts` and `functions/src/kyc.ts`; exported `registerCustomerKyc` from `functions/src/index.ts`.
 - The callable validates an authenticated, non-disabled ACTIVE OFFICER and an ACTIVE CUSTOMER; checks the private Storage object path belongs to that Customer; requires an existing JPEG object smaller than 5 MiB; and atomically writes `kyc/{uid}`, mirrors `users/{uid}.kycStatus = PENDING`, and creates a `REGISTER_KYC` audit event.
 - Android now uses the Firebase Storage SDK to upload its temporary capture and then invokes the callable. It does not write KYC or audit documents itself. The callable stores a Storage path, not a public download URL.
-- Added Node built-in unit tests under `functions/test/kyc-validation.test.js` for the payload validator. Tests have been authored but have **not yet been run**. Full Functions/Firestore/Storage Emulator integration is pending.
+- Added Node built-in unit tests under `functions/test/kyc-validation.test.js` for the payload validator. Owner reports the full Functions package build and all 18 Node tests passing under Node `v22.23.5`; the dependency tree now resolves only `uuid@11.1.1`, `npm audit` reports 0 vulnerabilities, and `functions/package-lock.json` is committed. Full Functions/Firestore/Storage Emulator integration is pending.
 - `npm run serve` now starts Auth, Firestore, Functions and Storage Emulators.
 - `storage.rules` and `firestore.rules` are unchanged in this task. No Firebase Rules or Functions were deployed and no live data was modified.
 - The handoff still records only Firestore Rules deployment to `ebank-final`; do not infer that Storage Rules or Functions are deployed.
 - Cloud Functions for Firebase requires the Blaze plan. Do not link billing, upgrade the project or deploy Functions without separate explicit Project Owner approval. Refer to the current [Firebase pricing plan documentation](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans).
-- The Android app does not yet have a debug-only emulator host switch; configure that before attempting to point Android at the local Storage/Functions Emulators.
+- Added an opt-in debug Emulator switch: build with `-PuseFirebaseEmulators=true` to route Android Auth, Firestore, Functions and Storage SDKs to the local Emulator Suite. It is off by default; see `docs/T33_T34_PHASE_1_HANDOFF.md` for ports and the test sequence.
 - The authoritative eKYC implementation and test checklist is `docs/T33_T34_PHASE_1_HANDOFF.md`. T34 review remains blocked until T33 Phase 2 is tested and accepted.
 
 ### Billing requirement clarification — verified 2026-12-02
