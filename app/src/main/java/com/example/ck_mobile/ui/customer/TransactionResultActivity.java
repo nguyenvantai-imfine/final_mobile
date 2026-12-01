@@ -1,32 +1,38 @@
 package com.example.ck_mobile.ui.customer;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.pdf.PdfDocument;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 
+import java.io.OutputStream;
 import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
-/**
- * T32: Màn hình kết quả/biên lai giao dịch chung
- * - Dùng cho mọi loại giao dịch: cash, internal transfer, interbank transfer, utilities
- * - Hỗ trợ cả trạng thái SUCCESS và FAILED
- * - Hiển thị thông tin giao dịch, biên lai, các hành động (chia sẻ, lưu PDF, về trang chủ)
- */
 public class TransactionResultActivity extends BaseSecureActivity {
 
-    public static final String EXTRA_STATUS = "tx_result_status"; // SUCCESS or FAILED
-    public static final String EXTRA_TYPE = "tx_result_type"; // DEPOSIT, WITHDRAW, TRANSFER, INTERBANK, UTILITY
+    public static final String EXTRA_STATUS = "tx_result_status";
+    public static final String EXTRA_TYPE = "tx_result_type";
     public static final String EXTRA_AMOUNT = "tx_result_amount";
     public static final String EXTRA_FEE = "tx_result_fee";
     public static final String EXTRA_REFERENCE = "tx_result_reference";
@@ -43,6 +49,17 @@ public class TransactionResultActivity extends BaseSecureActivity {
     private long amount;
     private long fee;
     private long balanceAfter;
+    private String reference;
+    private String time;
+    private String senderAccount;
+    private String recipientName;
+    private String recipientAccount;
+    private String description;
+    private String errorMessage;
+
+    private final ActivityResultLauncher<String> createPdfLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/pdf"),
+                    this::writeReceiptPdf);
 
     @Override
     protected String getRequiredRole() {
@@ -53,139 +70,131 @@ public class TransactionResultActivity extends BaseSecureActivity {
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        status = getIntent().getStringExtra(EXTRA_STATUS);
-        type = getIntent().getStringExtra(EXTRA_TYPE);
-        amount = getIntent().getLongExtra(EXTRA_AMOUNT, 0);
-        fee = getIntent().getLongExtra(EXTRA_FEE, 0);
-        balanceAfter = getIntent().getLongExtra(EXTRA_BALANCE_AFTER, 0);
+        Intent source = getIntent();
+        status = source.getStringExtra(EXTRA_STATUS);
+        type = source.getStringExtra(EXTRA_TYPE);
+        amount = source.getLongExtra(EXTRA_AMOUNT, 0L);
+        fee = source.getLongExtra(EXTRA_FEE, 0L);
+        balanceAfter = source.getLongExtra(EXTRA_BALANCE_AFTER, 0L);
+        reference = source.getStringExtra(EXTRA_REFERENCE);
+        time = source.getStringExtra(EXTRA_TIME);
+        senderAccount = source.getStringExtra(EXTRA_SENDER_ACCOUNT);
+        recipientName = source.getStringExtra(EXTRA_RECIPIENT_NAME);
+        recipientAccount = source.getStringExtra(EXTRA_RECIPIENT_ACCOUNT);
+        description = source.getStringExtra(EXTRA_DESCRIPTION);
+        errorMessage = source.getStringExtra(EXTRA_ERROR_MESSAGE);
 
-        String reference = getIntent().getStringExtra(EXTRA_REFERENCE);
-        String time = getIntent().getStringExtra(EXTRA_TIME);
-        String senderAccount = getIntent().getStringExtra(EXTRA_SENDER_ACCOUNT);
-        String recipientName = getIntent().getStringExtra(EXTRA_RECIPIENT_NAME);
-        String recipientAccount = getIntent().getStringExtra(EXTRA_RECIPIENT_ACCOUNT);
-        String description = getIntent().getStringExtra(EXTRA_DESCRIPTION);
-        String errorMessage = getIntent().getStringExtra(EXTRA_ERROR_MESSAGE);
+        boolean success = "SUCCESS".equalsIgnoreCase(status);
+        setContentView(success
+                ? R.layout.activity_transaction_result_success
+                : R.layout.activity_transaction_result_failure);
 
-        boolean isSuccess = "SUCCESS".equals(status);
-
-        setContentView(isSuccess ? R.layout.activity_transaction_result_success : R.layout.activity_transaction_result_failure);
-
-        if (isSuccess) {
-            setupSuccessView(reference, time, senderAccount, recipientName, recipientAccount, description);
+        if (success) {
+            setupSuccessView();
         } else {
-            setupFailureView(errorMessage, reference);
+            setupFailureView();
         }
     }
 
-    private void setupSuccessView(String reference, String time, String senderAccount,
-                                   String recipientName, String recipientAccount, String description) {
-        // Amount
-        TextView amountView = findViewById(R.id.text_transfer_result_amount);
-        if (amountView != null) {
-            amountView.setText(formatVnd(amount));
+    private void setupSuccessView() {
+        TextView statusView = findViewById(R.id.text_transaction_result_status);
+        if (statusView != null) {
+            statusView.setText("INTERBANK".equalsIgnoreCase(type)
+                    || "INTERBANK_TRANSFER".equalsIgnoreCase(type)
+                    ? "Mô phỏng chuyển liên ngân hàng hoàn tất"
+                    : "Giao dịch demo thành công!");
         }
 
-        // Reference
-        TextView refView = findViewById(R.id.text_transfer_result_reference);
-        if (refView != null) {
-            refView.setText(reference != null ? reference : "—");
-        }
+        setText(R.id.text_transfer_result_amount, formatVnd(amount));
+        setText(R.id.text_transfer_result_reference, valueOrFallback(reference, "—"));
+        setText(R.id.text_transfer_result_time, valueOrFallback(time, "Không có thời gian"));
+        setText(R.id.text_transfer_result_recipient_name, valueOrFallback(recipientName, "—"));
+        setText(R.id.text_transfer_result_recipient_account, valueOrFallback(maskAccountIfAccount(recipientAccount), "—"));
+        setText(R.id.text_transfer_result_sender_account, maskAccount(senderAccount));
+        setText(R.id.text_transfer_result_memo,
+                description == null || description.trim().isEmpty() ? "Không có nội dung" : description.trim());
+        setText(R.id.text_transfer_result_fee, fee > 0L ? formatVnd(fee) : "Miễn phí");
 
-        // Time
-        TextView timeView = findViewById(R.id.text_transfer_result_time);
-        if (timeView != null) {
-            timeView.setText(time != null ? time : "Vừa xong");
-        }
-
-        // Recipient info (for transfers)
-        TextView recipientNameView = findViewById(R.id.text_transfer_result_recipient_name);
-        TextView recipientAccountView = findViewById(R.id.text_transfer_result_recipient_account);
-        if (recipientNameView != null && recipientName != null) {
-            recipientNameView.setText(recipientName);
-        }
-        if (recipientAccountView != null && recipientAccount != null) {
-            recipientAccountView.setText(recipientAccount);
-        }
-
-        // Sender account
-        TextView senderView = findViewById(R.id.text_transfer_result_sender_account);
-        if (senderView != null && senderAccount != null) {
-            senderView.setText(maskAccount(senderAccount));
-        }
-
-        // Description/Memo
-        TextView memoView = findViewById(R.id.text_transfer_result_memo);
-        if (memoView != null) {
-            memoView.setText(description != null && !description.isEmpty() ? description : "Không có nội dung");
-        }
-
-        // Fee
-        TextView feeView = findViewById(R.id.text_transfer_result_fee);
-        if (feeView != null) {
-            feeView.setText(fee > 0 ? formatVnd(fee) : "Miễn phí");
-        }
-
-        // Demo notice
         TextView demoNotice = findViewById(R.id.text_transfer_result_demo_notice);
         if (demoNotice != null) {
-            demoNotice.setText("Giao dịch mô phỏng trên tài khoản demo. Chưa thực hiện thanh toán thực tế.");
+            if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
+                demoNotice.setText("Đây là giao dịch mô phỏng. Ứng dụng không kết nối Napas/ngân hàng nhận và không trừ số dư tài khoản.");
+            } else {
+                demoNotice.setText("Giao dịch demo TDT Bank. Dữ liệu hiển thị từ kết quả xử lý trong ứng dụng; không đại diện cho thanh toán tiền thật.");
+            }
         }
 
-        // Actions
-        LinearLayout btnHome = findViewById(R.id.btn_go_home);
-        LinearLayout btnNewTransfer = findViewById(R.id.btn_new_transfer);
-        LinearLayout btnShare = findViewById(R.id.btn_share_receipt);
-        LinearLayout btnSave = findViewById(R.id.btn_save_receipt);
+        View back = findViewById(R.id.btn_back);
+        if (back != null) back.setOnClickListener(v -> finish());
 
-        if (btnHome != null) {
-            btnHome.setOnClickListener(v -> goHome());
-        }
-        if (btnNewTransfer != null) {
-            btnNewTransfer.setOnClickListener(v -> newTransaction());
-        }
-        if (btnShare != null) {
-            btnShare.setOnClickListener(v -> shareReceipt());
-        }
-        if (btnSave != null) {
-            btnSave.setOnClickListener(v -> saveReceipt());
-        }
+        View copy = findViewById(R.id.btn_copy_ref);
+        if (copy != null) copy.setOnClickListener(v -> copyReference());
 
-        // Back button
-        ImageView btnBack = findViewById(R.id.btn_back);
-        if (btnBack != null) {
-            btnBack.setOnClickListener(v -> finish());
-        }
+        View share = findViewById(R.id.btn_share_receipt);
+        if (share != null) share.setOnClickListener(v -> shareReceipt());
+
+        View save = findViewById(R.id.btn_save_receipt);
+        if (save != null) save.setOnClickListener(v -> saveReceipt());
+
+        View home = findViewById(R.id.btn_go_home);
+        if (home != null) home.setOnClickListener(v -> goHome());
+
+        View newTransaction = findViewById(R.id.btn_new_transfer);
+        if (newTransaction != null) newTransaction.setOnClickListener(v -> newTransaction());
     }
 
-    private void setupFailureView(String errorMessage, String reference) {
-        TextView errorView = findViewById(R.id.text_error_message);
-        TextView refView = findViewById(R.id.text_error_reference);
+    private void setupFailureView() {
+        setText(R.id.text_error_amount, formatVnd(amount));
+        setText(R.id.text_error_message,
+                errorMessage == null || errorMessage.trim().isEmpty()
+                        ? "Giao dịch chưa được hoàn tất. Vui lòng kiểm tra thông tin và thử lại."
+                        : errorMessage.trim());
+        setText(R.id.text_error_reference,
+                reference == null || reference.trim().isEmpty()
+                        ? "Chưa có mã tham chiếu" : "Mã: " + reference);
+        setText(R.id.text_error_type, transactionTypeLabel(type));
+        setText(R.id.text_error_source_name, "Tài khoản nguồn");
+        setText(R.id.text_error_source_number, maskAccount(senderAccount));
+        setText(R.id.text_error_recipient, recipientDisplay());
+        setText(R.id.text_error_time, valueOrFallback(time, "Không xác định"));
 
-        if (errorView != null) {
-            errorView.setText(errorMessage != null ? errorMessage : "Giao dịch thất bại. Vui lòng thử lại.");
-        }
-        if (refView != null) {
-            refView.setText(reference != null ? "Mã tham chiếu: " + reference : "");
-        }
+        View retry = findViewById(R.id.btn_retry);
+        if (retry != null) retry.setOnClickListener(v -> newTransaction());
 
-        // Retry and Home buttons
-        Button btnRetry = findViewById(R.id.btn_retry);
-        Button btnHome = findViewById(R.id.btn_home);
+        View home = findViewById(R.id.btn_go_home);
+        if (home != null) home.setOnClickListener(v -> goHome());
 
-        if (btnRetry != null) {
-            btnRetry.setOnClickListener(v -> {
-                finish(); // Go back to previous screen to retry
-            });
-        }
-        if (btnHome != null) {
-            btnHome.setOnClickListener(v -> goHome());
-        }
+        View back = findViewById(R.id.btn_back);
+        if (back != null) back.setOnClickListener(v -> finish());
+    }
 
-        // Back button
-        ImageView btnBack = findViewById(R.id.btn_back);
-        if (btnBack != null) {
-            btnBack.setOnClickListener(v -> finish());
+    private void setText(int viewId, String value) {
+        TextView view = findViewById(viewId);
+        if (view != null) view.setText(value == null ? "" : value);
+    }
+
+    private String recipientDisplay() {
+        if (recipientName != null && !recipientName.trim().isEmpty()
+                && recipientAccount != null && !recipientAccount.trim().isEmpty()) {
+            return recipientName + " • " + maskAccountIfAccount(recipientAccount);
+        }
+        if (recipientName != null && !recipientName.trim().isEmpty()) return recipientName;
+        if (recipientAccount != null && !recipientAccount.trim().isEmpty()) {
+            return maskAccountIfAccount(recipientAccount);
+        }
+        return "Chưa xác định";
+    }
+
+    private String transactionTypeLabel(String rawType) {
+        if (rawType == null) return "Giao dịch";
+        switch (rawType.toUpperCase(Locale.ROOT)) {
+            case "DEPOSIT": return "Nạp tiền demo";
+            case "WITHDRAW": return "Rút tiền demo";
+            case "TRANSFER": return "Chuyển khoản nội bộ";
+            case "INTERBANK":
+            case "INTERBANK_TRANSFER": return "Chuyển liên ngân hàng (mô phỏng)";
+            case "UTILITY": return "Thanh toán tiện ích";
+            default: return rawType;
         }
     }
 
@@ -197,13 +206,14 @@ public class TransactionResultActivity extends BaseSecureActivity {
     }
 
     private void newTransaction() {
-        // Navigate based on transaction type
         Intent intent;
-        if ("DEPOSIT".equals(type) || "WITHDRAW".equals(type)) {
+        if ("DEPOSIT".equalsIgnoreCase(type) || "WITHDRAW".equalsIgnoreCase(type)) {
             intent = new Intent(this, CashTransactionActivity.class);
-        } else if ("TRANSFER".equals(type)) {
+            intent.putExtra(CashTransactionActivity.EXTRA_TYPE, type);
+        } else if ("TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InternalTransferActivity.class);
-        } else if ("INTERBANK".equals(type)) {
+        } else if ("INTERBANK".equalsIgnoreCase(type)
+                || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InterbankTransferActivity.class);
         } else {
             intent = new Intent(this, CustomerMainActivity.class);
@@ -212,24 +222,141 @@ public class TransactionResultActivity extends BaseSecureActivity {
         finish();
     }
 
+    private void copyReference() {
+        if (reference == null || reference.trim().isEmpty()) {
+            Toast.makeText(this, "Không có mã tham chiếu để sao chép.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        if (clipboard == null) {
+            Toast.makeText(this, "Không thể sao chép mã tham chiếu.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("Mã tham chiếu", reference));
+        Toast.makeText(this, "Đã sao chép mã tham chiếu.", Toast.LENGTH_SHORT).show();
+    }
+
     private void shareReceipt() {
-        // Demo: show toast
-        android.widget.Toast.makeText(this, "Chia sẻ biên lai (demo)", android.widget.Toast.LENGTH_SHORT).show();
+        Intent shareIntent = new Intent(Intent.ACTION_SEND);
+        shareIntent.setType("text/plain");
+        shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Biên lai giao dịch TDT Bank");
+        shareIntent.putExtra(Intent.EXTRA_TEXT, buildReceiptText());
+        startActivity(Intent.createChooser(shareIntent, "Chia sẻ biên lai"));
     }
 
     private void saveReceipt() {
-        // Demo: show toast
-        android.widget.Toast.makeText(this, "Lưu biên lai PDF (demo)", android.widget.Toast.LENGTH_SHORT).show();
+        String safeReference = reference == null || reference.trim().isEmpty()
+                ? "giao-dich" : reference.replaceAll("[^A-Za-z0-9_-]", "_");
+        createPdfLauncher.launch("TDT-Bank-" + safeReference + ".pdf");
+    }
+
+    private void writeReceiptPdf(Uri destination) {
+        if (destination == null) return;
+
+        PdfDocument document = new PdfDocument();
+        OutputStream output = null;
+        try {
+            PdfDocument.PageInfo pageInfo = new PdfDocument.PageInfo.Builder(595, 842, 1).create();
+            PdfDocument.Page page = document.startPage(pageInfo);
+            Canvas canvas = page.getCanvas();
+
+            Paint titlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            titlePaint.setTextSize(22f);
+            titlePaint.setFakeBoldText(true);
+
+            Paint bodyPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            bodyPaint.setTextSize(13f);
+
+            int y = 64;
+            canvas.drawText("TDT BANK", 44, y, titlePaint);
+            y += 32;
+            canvas.drawText("BIÊN LAI GIAO DỊCH", 44, y, bodyPaint);
+            y += 32;
+
+            for (String line : buildReceiptLines()) {
+                for (String wrapped : wrapLine(line, 72)) {
+                    canvas.drawText(wrapped, 44, y, bodyPaint);
+                    y += 22;
+                }
+                if (y > 780) break;
+            }
+
+            document.finishPage(page);
+            output = getContentResolver().openOutputStream(destination);
+            if (output == null) throw new IllegalStateException("Không mở được tệp đích.");
+            document.writeTo(output);
+            Toast.makeText(this, "Đã lưu biên lai PDF.", Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Không thể lưu PDF: " + valueOrFallback(error.getLocalizedMessage(), "Lỗi ghi tệp."),
+                    Toast.LENGTH_LONG).show();
+        } finally {
+            try {
+                if (output != null) output.close();
+            } catch (Exception ignored) {
+            }
+            document.close();
+        }
+    }
+
+    private String buildReceiptText() {
+        return String.join("\n", buildReceiptLines());
+    }
+
+    private List<String> buildReceiptLines() {
+        List<String> lines = new ArrayList<>();
+        lines.add("Trạng thái: " + ("SUCCESS".equalsIgnoreCase(status) ? "Thành công" : "Thất bại"));
+        lines.add("Loại giao dịch: " + transactionTypeLabel(type));
+        lines.add("Số tiền: " + formatVnd(amount));
+        lines.add("Phí: " + (fee > 0L ? formatVnd(fee) : "Miễn phí"));
+        lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
+        lines.add("Thời gian: " + valueOrFallback(time, "—"));
+        lines.add("Tài khoản nguồn: " + maskAccount(senderAccount));
+        lines.add("Người nhận/ngân hàng: " + valueOrFallback(recipientName, "—"));
+        lines.add("Tài khoản nhận: " + valueOrFallback(maskAccountIfAccount(recipientAccount), "—"));
+        lines.add("Nội dung: " + valueOrFallback(description, "Không có nội dung"));
+        if (errorMessage != null && !errorMessage.trim().isEmpty()) {
+            lines.add("Lý do: " + errorMessage.trim());
+        }
+        if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
+            lines.add("Lưu ý: Giao dịch mô phỏng; không gửi lệnh thanh toán tới ngân hàng và không trừ số dư.");
+        } else {
+            lines.add("Lưu ý: Giao dịch demo TDT Bank.");
+        }
+        return lines;
+    }
+
+    private List<String> wrapLine(String line, int maxChars) {
+        List<String> result = new ArrayList<>();
+        String remaining = line == null ? "" : line;
+        while (remaining.length() > maxChars) {
+            int split = remaining.lastIndexOf(' ', maxChars);
+            if (split <= 0) split = maxChars;
+            result.add(remaining.substring(0, split));
+            remaining = remaining.substring(split).trim();
+        }
+        result.add(remaining);
+        return result;
     }
 
     private String formatVnd(long value) {
         return NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(value) + " đ";
     }
 
+    private String maskAccountIfAccount(String raw) {
+        if (raw == null || raw.trim().isEmpty()) return "—";
+        String digits = raw.replaceAll("\\D", "");
+        if (digits.length() < 6) return raw;
+        return maskAccount(digits);
+    }
+
     private String maskAccount(String raw) {
-        if (raw == null || raw.trim().isEmpty()) return "Tài khoản";
-        String digits = raw.replaceAll("\\s+", "");
-        if (digits.length() <= 4) return raw;
+        if (raw == null || raw.trim().isEmpty()) return "—";
+        String digits = raw.replaceAll("\\D", "");
+        if (digits.length() < 6) return raw;
         return "•••• " + digits.substring(digits.length() - 4);
+    }
+
+    private String valueOrFallback(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
     }
 }
