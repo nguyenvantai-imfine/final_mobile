@@ -3837,3 +3837,34 @@ npm test
 ```
 
 If the override produces only patched UUID 11.1.1+ instances, `npm audit` is clean for this advisory and all 18 tests pass, commit `functions/package.json` and `functions/package-lock.json` together. If npm shows incompatible package/API errors or audit findings remain, stop and send the full output before further changes.
+
+---
+
+## T35 — Firestore-driven demo payment provider implementation (2026-12-02)
+
+### Source changes
+
+- Added `firebase-seed/seed-payment-providers.js`; dry-run is default, `--apply` writes only `config/payment_providers` (3 demo providers × 4 outcomes). It does not rerun the full seed or overwrite accounts/transactions.
+- Added the Firestore-backed `PaymentGatewayActivity` and replaced `activity_payment_gateway.xml` with the provider + deterministic outcome selection screen.
+- Wired Customer deposit from `CashTransactionActivity` to `PaymentGatewayActivity`; withdrawal remains on the existing T25 path.
+- Successful payment simulation proceeds to the current local demo OTP / high-value face challenge. Only after that succeeds does `CashTransactionRepository` run its existing atomic demo Checking balance + ledger transaction.
+- The transaction description carries the selected fictional provider name. PENDING / FAILED / CANCELLED paths do not call the repository and do not mutate balance or ledger.
+- `config` already permits active users to read configuration; no Firestore Rules changes, Cloud Functions, Storage, Stripe or VNPay integration were added.
+- Updated `firebase-seed/package.json` and `firebase-seed/README.md`; registered `PaymentGatewayActivity` in `AndroidManifest.xml`.
+
+### Static validation performed
+
+- `seed-payment-providers.js` parses as JavaScript.
+- `firebase-seed/package.json` parses as valid JSON.
+- All `R.id` references in `PaymentGatewayActivity` exist in `activity_payment_gateway.xml`.
+- `PaymentGatewayActivity` is registered in the Manifest.
+- Confirmed the seed write target is exactly `config/payment_providers`.
+
+### Pending validation / Owner actions
+
+- Seed data has not been written to Firebase. From repository root: `cd firebase-seed`, `npm install` if needed, `npm run payment-demo:dry`, verify the project is `ebank-final`, then `npm run payment-demo:apply`.
+- Run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest` from the repository root.
+- On a demo Customer device, verify SUCCESS → OTP/face → one Checking balance increment + one matching DEPOSIT ledger row; verify PENDING, FAILED and CANCELLED do not change the balance or create a ledger row; verify a non-demo account is rejected.
+- Test amounts below 50,000 VND and above 50,000,000 VND; these must not proceed with any provider.
+
+**Status: SOURCE IMPLEMENTATION — BUILD / UNIT / FIRESTORE / DEVICE VALIDATION PENDING.**
