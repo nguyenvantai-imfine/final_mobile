@@ -808,6 +808,7 @@
 
                     <!-- Action 2: Approve eKYC -->
                     <LinearLayout
+                        android:id="@+id/btn_officer_biometric_reg"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
@@ -836,7 +837,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:gravity="center"
-                            android:text="@string/approve_ekyc"
+                            android:text="Hỗ trợ eKYC"
                             android:textColor="@color/tdt_text_primary"
                             android:textSize="11sp" />
 
