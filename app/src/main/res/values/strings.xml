@@ -1665,7 +1665,7 @@
 
     <!-- Transaction Result - Success (27a) -->
     <string name="tx_result_success_logo">TDT</string>
-    <string name="tx_result_success_title">Transaction Result</string>
+    <string name="tx_result_success_title">Kết quả giao dịch</string>
     <string name="tx_result_success_back">Quay lại</string>
     <string name="tx_result_success_more">Thêm</string>
     <string name="tx_result_success_success_title">Giao dịch thành công!</string>
@@ -1689,13 +1689,13 @@
     <string name="tx_result_success_security_title">Giao dịch được bảo hiểm TDT Shield</string>
     <string name="tx_result_success_security_desc">Được mã hóa an toàn chuẩn quốc tế PCI-DSS &amp; Napas.</string>
     <string name="tx_result_success_share">Chia sẻ biên lai</string>
-    <string name="tx_result_success_save">Lưu ảnh biên lai</string>
+    <string name="tx_result_success_save">Lưu biên lai PDF</string>
     <string name="tx_result_success_home">Về trang chủ</string>
     <string name="tx_result_success_new_transfer">Thực hiện chuyển khoản khác</string>
 
     <!-- Transaction Result - Failure (27b) -->
     <string name="tx_result_failure_logo">TDT</string>
-    <string name="tx_result_failure_title">Transaction Result</string>
+    <string name="tx_result_failure_title">Kết quả giao dịch</string>
     <string name="tx_result_failure_back">Quay lại</string>
     <string name="tx_result_failure_more">Thêm</string>
     <string name="tx_result_failure_fail_title">Giao dịch thất bại</string>
