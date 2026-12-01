@@ -36,6 +36,7 @@
         <service android:name=".utils.SessionWatchService" android:exported="false" />
 
         <activity android:name=".ui.customer.CashTransactionActivity" android:exported="false" />
+        <activity android:name=".ui.customer.PaymentGatewayActivity" android:exported="false" />
         <activity android:name=".ui.customer.CashTransactionOtpActivity" android:exported="false" />
         <activity android:name=".ui.customer.CashTransactionReceiptActivity" android:exported="false" />
         <activity android:name=".ui.customer.InternalTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
