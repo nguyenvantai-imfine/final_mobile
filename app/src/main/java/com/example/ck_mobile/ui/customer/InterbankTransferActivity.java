@@ -102,8 +102,11 @@ public class InterbankTransferActivity extends BaseSecureActivity {
 
         if (accountNumberInput != null) {
             accountNumberInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+            accountNumberInput.setText("");
             accountNumberInput.setHint("Nhập số tài khoản nhận (mô phỏng)");
         }
+        if (amountInput != null) amountInput.setText("");
+        if (descriptionInput != null) descriptionInput.setText("");
 
         if (bankDropdown != null) bankDropdown.setOnClickListener(v -> showBankSelector());
 
