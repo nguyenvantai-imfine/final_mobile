@@ -15,7 +15,7 @@
 
 ## Current work
 
-<badge>Active</badge> **T33 — Phase 1: Officer-assisted face capture handoff**
+**Status: IN PROGRESS** — T33 Phase 1: Officer-assisted face capture handoff
 
 - Scope: Officer customer selection → authorized CameraX/ML Kit face challenge → capture a temporary private-cache JPEG → return it to the Officer registration Activity.
 - Deliberately out of scope for Phase 1: Firebase Storage upload, Firestore KYC persistence, Officer approval/rejection and Customer status synchronization.
