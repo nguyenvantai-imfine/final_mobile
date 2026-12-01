@@ -238,7 +238,9 @@ service cloud.firestore {
 
     function validUtilityOrderDetails(data) {
       let details = data.details;
+      let itemDetails = get(utilityCatalogPath(data.itemId)).data.details;
       return details is map
+        && itemDetails is map
         && (data.type == 'TOPUP'
           ? details.keys().hasOnly(['phoneNumber'])
             && details.phoneNumber is string
@@ -255,6 +257,8 @@ service cloud.firestore {
               && details.travelDate is string
               && details.travelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
               && details.passengerCount == data.quantity
+              && details.originCity == itemDetails.originCity
+              && details.destinationCity == itemDetails.destinationCity
             : data.type == 'HOTEL'
               ? details.keys().hasOnly(['hotelName', 'city', 'checkInDate', 'checkOutDate', 'nightCount', 'guestCount'])
                 && details.hotelName is string
@@ -272,6 +276,8 @@ service cloud.firestore {
                 && details.guestCount is int
                 && details.guestCount >= 1
                 && details.guestCount <= 6
+                && details.hotelName == itemDetails.hotelName
+                && details.city == itemDetails.city
               : data.type == 'MOVIE'
                 ? details.keys().hasOnly(['movieTitle', 'cinemaName', 'showDate', 'showTime', 'seats'])
                   && details.movieTitle is string
@@ -286,6 +292,8 @@ service cloud.firestore {
                   && details.showTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
                   && details.seats is list
                   && details.seats.size() == data.quantity
+                  && details.movieTitle == itemDetails.movieTitle
+                  && details.cinemaName == itemDetails.cinemaName
                 : data.type == 'SHOP'
                   ? details.keys().hasOnly(['productName', 'deliveryAddress', 'quantity'])
                     && details.productName is string
@@ -295,6 +303,7 @@ service cloud.firestore {
                     && details.deliveryAddress.trim().size() >= 10
                     && details.deliveryAddress.trim().size() <= 200
                     && details.quantity == data.quantity
+                    && details.productName == itemDetails.productName
                   : false);
     }
 
