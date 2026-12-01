@@ -311,7 +311,7 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
         intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_NAME, result.description);
         intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_ACCOUNT, currentBill.customerCode);
         intent.putExtra(TransactionResultActivity.EXTRA_DESCRIPTION, result.description);
-        intent.putExtra(TransactionResultActivity.EXTRA_BALANCE_AFTER, result.balanceAfter);
+        intent.putExtra(TransactionResultActivity.EXTRA_BALANCE_AFTER, result.availableBalanceAfter);
         startActivity(intent);
         finish();
     }
