@@ -3802,3 +3802,13 @@ Use Node.js 22 in the `functions` directory, run `npm ci` and `npm test`, then r
 ### Next verification
 
 Under Node 22, run `node -v`, then `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request`, `npm audit fix --dry-run` and `npm test`. Review the actual proposal before editing dependencies. Emulator integration and live Storage/Function acceptance remain pending.
+---
+
+## T33 Phase 2 — npm audit dry-run follow-up (2026-12-02)
+
+- Owner ran `npm audit fix --dry-run` under Node v24.14.1. It emitted the same `EBADENGINE` warning (the package expects Node 22), simulated `gaxios` 6.7.1 → 6.3.0, and still reported 9 Moderate UUID-related findings.
+- npm continues to recommend `npm audit fix --force`, which would upgrade `firebase-admin` to 14.5.1 (major version). The dry-run did not demonstrate a complete non-breaking remediation. No actual fix/upgrade was applied.
+- Owner reran `npm test` after the dry-run: TypeScript compilation passed and Node tests reported **18 passed / 0 failed** (T25 6, T33 KYC payload 7, T12 profile 5).
+- Decision: do not run `npm audit fix` or `npm audit fix --force` yet. First switch to Node 22, inspect `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request`, then review the dry-run and a controlled dependency update plan.
+- The `gaxios` downgrade is only reported as a dry-run simulation; it must not be treated as a committed or installed fix.
+- Android `:app:assembleDebug` and `:app:testDebugUnitTest` were both Owner-reported BUILD SUCCESSFUL earlier in this verification cycle. Emulator integration and live Storage/callable acceptance remain pending.
