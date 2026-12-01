@@ -97,9 +97,9 @@ The existing CCCD input is not included in the callable payload or KYC document.
 **Owner Phase 1 device acceptance:** passed 7/7 (Owner-reported, 2026-12-02).  
 **Android `:app:testDebugUnitTest`:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (25 actionable tasks; the supplied Gradle output does not show the number of executed test cases).  
 **Functions `npm test`:** Owner-reported success on Node v24.14.1; TypeScript `tsc` build succeeded and Node test runner reported 18 passed / 0 failed (T25 6, T33 KYC validator 7, T12 profile 5).  
-**Node runtime warning:** `functions/package.json` requires Node 22; `npm install` emitted `EBADENGINE` because the environment used Node v24.14.1. Re-run install/tests under Node 22 before accepting the Functions runtime.  
-**Dependency audit:** `npm install` reported 8 moderate vulnerabilities and install-script approval notices; triage with `npm audit` is pending. Do not use `npm audit fix --force` without reviewing dependency changes.  
-**Android `:app:assembleDebug` after Phase 2 changes:** pending.  
+**Node runtime warning:** the successful `npm test` run was performed under Node v24.14.1, while `functions/package.json` requires Node 22. Re-run install/tests under Node 22 before accepting the Functions runtime. The later `npm audit` output did not include a fresh `node -v`, so the active Node version for that audit is unconfirmed.  
+**Dependency audit:** Owner ran `npm audit` and reported 8 Moderate findings for `uuid` below 11.1.1 through `gaxios`, `google-gax`, `@google-cloud/firestore`, `@google-cloud/storage`, `teeny-request` and `retry-request`. npm offers a forced remediation that upgrades `firebase-admin` to 14.5.1 (a major-version change). Do not run `npm audit fix --force` before reviewing the Admin SDK 14 migration and regression tests. Official Firebase release notes show Admin 13.10.0 removed its direct `uuid` dependency and Admin 14.4.0 upgraded Firestore/Storage client dependencies; that does not prove 13.10 alone resolves every transitive advisory path. Inspect `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request` and `npm audit fix --dry-run` under Node 22 before deciding. Advisory: [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq).  
+**Android `:app:assembleDebug` after Phase 2 changes:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (38 actionable tasks, all up-to-date).  
 **Functions/Firestore/Storage Emulator integration:** pending.  
 **Live Firebase Storage upload / callable invocation:** not run.  
 **Functions or Storage Rules deployment:** none.
@@ -107,14 +107,19 @@ The existing CCCD input is not included in the callable payload or KYC document.
 Remaining local verification commands:
 
 ```bash
-# Switch to Node.js 22.x first; use the committed package-lock.json.
+# Switch to Node.js 22.x first.
 cd functions
-npm ci
+node -v
+npm install
+npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request
+npm audit fix --dry-run
 npm test
 
 cd ..
 ./gradlew :app:assembleDebug
 ```
+
+At this update, `functions/package-lock.json` is not present on the remote branch. Check `git status --short`; after dependency versions are reviewed and tests pass, commit the generated lockfile so future installs are reproducible. Do not use `npm ci` until the Functions lockfile is committed.
 
 The `npm run serve` script starts Auth, Firestore, Functions and Storage Emulators. The Android app has not yet been wired to emulator host addresses; do not point a device at the live project while believing it is using emulators. Add/test an explicit debug-only emulator configuration before Android Emulator end-to-end testing.
 
