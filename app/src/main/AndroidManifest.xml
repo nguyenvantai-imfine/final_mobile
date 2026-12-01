@@ -39,6 +39,8 @@
         <activity android:name=".ui.customer.InternalTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.customer.TransferConfirmationActivity" android:exported="false" />
         <activity android:name=".ui.customer.InternalTransferReceiptActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InterbankTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.TransactionResultActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerAccountsActivity" android:exported="false" />
         <activity android:name=".ui.customer.CheckingDetailActivity" android:exported="false" />
         <activity android:name=".ui.customer.TransactionHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
@@ -57,5 +59,6 @@
         <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerEkycRegistrationActivity" android:exported="false" />
     </application>
 </manifest>

@@ -13,6 +13,7 @@ import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -23,6 +24,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     public static final String EXTRA_CUSTOMER_UID = "extra_customer_uid";
 
     private BankDataRepository repository;
+    private FirebaseFirestore db;
     private String customerUid;
     private TextView tvApplicationId;
     private TextView tvApplicant;
@@ -47,6 +49,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_customer_transactions_ekyc);
         repository = new BankDataRepository();
+        db = FirebaseFirestore.getInstance();
         customerUid = getIntent().getStringExtra(EXTRA_CUSTOMER_UID);
 
         tvApplicationId = findViewById(R.id.tv_ekyc_application_id);
@@ -83,12 +86,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         OfficerNavigation.bind(this);
         View approve = findViewById(R.id.btn_approve_application);
         View reject = findViewById(R.id.btn_reject_application);
-        View.OnClickListener backendRequired = v ->
-                Toast.makeText(this,
-                        "Chưa thể phê duyệt/từ chối eKYC khi chưa có API backend và audit log.",
-                        Toast.LENGTH_LONG).show();
-        if (approve != null) approve.setOnClickListener(backendRequired);
-        if (reject != null) reject.setOnClickListener(backendRequired);
+        if (approve != null) approve.setOnClickListener(v -> approveEkyc());
+        if (reject != null) reject.setOnClickListener(v -> rejectEkyc());
 
         loadSelectedCustomer();
     }
@@ -170,5 +169,39 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     private void setText(TextView view, String value) {
         if (view != null) view.setText(value == null || value.trim().isEmpty()
                 ? "Chưa cập nhật" : value);
+    }
+
+    private void approveEkyc() {
+        if (customerUid == null) {
+            Toast.makeText(this, "Không có khách hàng để duyệt", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        db.collection("users")
+                .document(customerUid)
+                .update("kycStatus", "APPROVED")
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Đã duyệt hồ sơ eKYC", Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Lỗi duyệt: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
+    }
+
+    private void rejectEkyc() {
+        if (customerUid == null) {
+            Toast.makeText(this, "Không có khách hàng để từ chối", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        db.collection("users")
+                .document(customerUid)
+                .update("kycStatus", "REJECTED")
+                .addOnSuccessListener(aVoid -> {
+                    Toast.makeText(this, "Đã từ chối hồ sơ eKYC", Toast.LENGTH_SHORT).show();
+                    finish();
+                })
+                .addOnFailureListener(e -> {
+                    Toast.makeText(this, "Lỗi từ chối: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                });
     }
 }

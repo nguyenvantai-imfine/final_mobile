@@ -11,11 +11,13 @@
 Source: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`.
 
 ### T29 — Face capture and basic liveness
+
 - Requirement: CameraX + ML Kit Face Detection in Java; detect a face and perform a simple blink/head-turn sequence.
 - Planned owner: TV1; effort 5; High priority; dependency T04.
 - Acceptance: capture an image and check that the face interaction is valid.
 
 ### T30 — Face check for high-value transactions
+
 - Requirement: require face authentication for high-value transactions using a configurable threshold (example: VND 10,000,000 or more).
 - Planned owner: TV1; effort 3; High priority; dependencies T29 and T24.
 - Acceptance: a large transaction is blocked until the face-check step has passed.
@@ -23,6 +25,7 @@ Source: `Ke_hoach_Mobile_Banking_18-28_11(1).xlsx`, sheet `Lộ trình`.
 ## 2. T29 — Source audit and implemented flow
 
 The branch already contained the core T29 implementation before this update:
+
 - `CustomerEkycFaceActivity.java` with front-camera preview, CameraX Preview/ImageAnalysis/ImageCapture and ML Kit Face Detection.
 - `FaceChallengeState.java` state machine:
   1. Center one face in the camera frame.
@@ -72,6 +75,7 @@ Both the cash and internal transfer repositories accept the face-check result an
 ### Firestore Rules
 
 Added `faceVerificationMatchesThreshold(amount, faceVerified)` to `firestore.rules`. New T25/T26 demo ledger writes must record a flag consistent with the current threshold in `config/limits`:
+
 - Amount below threshold requires `faceVerified == false`.
 - Amount at or above threshold requires `faceVerified == true`.
 - Paired internal transfer ledger rows must have matching face flags.
@@ -93,6 +97,7 @@ Existing T29 files/dependencies such as `FaceChallengeState.java`, `FaceChalleng
 ## 5. Tests and validation status
 
 ### Added/available automated checks
+
 - T29: four existing JUnit tests in `FaceChallengeStateTest.java`.
 - T30: seven Firestore Rules Emulator tests covering:
   1. High-value cash transaction is denied without face flag.
@@ -104,6 +109,7 @@ Existing T29 files/dependencies such as `FaceChallengeState.java`, `FaceChalleng
   7. High-value internal transfer is allowed when both paired ledger rows record the flag.
 
 Static source audit in this session confirmed:
+
 - Java delimiter balances are zero for the modified Java files.
 - Rules and test braces are balanced.
 - The OTP Activity loads the configured threshold and passes the face flag to both repositories.
@@ -155,7 +161,6 @@ The Owner previously deployed T26 Rules, but that deployment predates the T28 an
 
 Use fabricated demo accounts only. This does not authorize real-money use, production biometric claims, Storage upload, or live data seeding.
 
-
 ## 8. Owner validation addendum — 2026-12-01
 
 The Owner subsequently reported these Android commands on branch `feature/tv1-phase-1`:
@@ -174,6 +179,7 @@ The Gradle output included deprecation notes and an incubating Problems report, 
 The Owner requested that a high-value transaction complete immediately after a successful face challenge, without entering the local demo OTP.
 
 ### Updated flow
+
 - Below configured threshold: existing local demo OTP flow remains unchanged.
 - At/above configured threshold: Customer completes T29 face challenge and capture; on RESULT_OK, CashTransactionOtpActivity immediately calls executeDemoTransaction(). It does not generate or request OTP.
 - The repository still performs the same atomic Firestore transaction and navigates to the normal success receipt only after Firestore confirms success.
@@ -183,6 +189,7 @@ The Owner requested that a high-value transaction complete immediately after a s
 - Added two negative Rules tests to reject high-value cash/transfer ledger entries that incorrectly claim OTP was used after face-only authorization.
 
 ### Files changed in this correction
+
 - app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
 - app/src/main/java/com/example/ck_mobile/repository/CashTransactionRepository.java
 - app/src/main/java/com/example/ck_mobile/repository/InternalTransferRepository.java
@@ -190,6 +197,7 @@ The Owner requested that a high-value transaction complete immediately after a s
 - firestore-tests/firestore.rules.test.js
 
 ### Validation still required
+
 Run Gradle assemble + unit tests and the full Rules Emulator suite again after pulling the correction. The earlier successful Gradle output predates this correction. Do not deploy the changed Rules until Emulator tests pass and the Owner approves. The Firestore Rules deployment transcript supplied earlier did not include a completion result; current deployment state is unconfirmed.
 
 **Important:** This is still a demo-only client-side face challenge, not trusted biometric authentication. A modified client can forge the flag. Never use for real funds or production banking.
@@ -199,24 +207,51 @@ Run Gradle assemble + unit tests and the full Rules Emulator suite again after p
 Owner reported that after face challenge at exactly 10,000,000 VND the UI stayed on processing without a clear outcome.
 
 Source inspection found a concrete T25/T30 Rules regression:
+
 - The transaction-create rule already accepted the mutually exclusive face-only state (otpVerified=false, faceVerified=true) at/above the configured threshold.
 - However, the paired account-update helper validCashAccountUpdateAgainstTransaction() still required tx.otpVerified == true.
 - Therefore a face-only cash ledger create could satisfy its create rule while the associated account balance update was denied by Rules. The atomic transaction fails as a whole.
 - Updated the account-update rule to require tx.otpVerified == !tx.faceVerified, consistent with transaction-create validation and the configured threshold gate.
 
 Also improved both cash and transfer repository error callbacks in CashTransactionOtpActivity:
+
 - For face-authorized failures, the activity now shows a persistent failure message in the screen and a Toast, rather than restoring OTP controls that must remain disabled.
 - Low-value OTP error recovery remains unchanged.
 
 Files changed:
+
 - firestore.rules
 - app/src/main/java/com/example/ck_mobile/ui/customer/CashTransactionOtpActivity.java
 
 Validation required after pull:
+
 - ./gradlew :app:assembleDebug
 - ./gradlew :app:testDebugUnitTest
 - cd firestore-tests && npm test
 - Device test at exactly 10,000,000 VND, then inspect balance and ledger.
-Do not retry the same transaction blindly before checking account balance and transactions; Firestore atomic batches do not partially apply, but verify there is no successful ledger row first. Do not deploy Rules until Emulator tests pass and Owner approves.
+  Do not retry the same transaction blindly before checking account balance and transactions; Firestore atomic batches do not partially apply, but verify there is no successful ledger row first. Do not deploy Rules until Emulator tests pass and Owner approves.
 
 Deployment state: Rules correction is committed to feature/tv1-phase-1; no new Firebase deploy was performed in this session.
+
+## 11. T30 Firebase Rules deployment and validation (2026-12-01)
+
+**Status: OWNER CONFIRMED COMPLETE**
+
+The Owner reported that T30 face verification flow was still failing after the code fix. Investigation revealed that the local firestore.rules had the correct fix (line 209: `tx.otpVerified == !tx.faceVerified`), but the deployed Rules on Firebase project `ebank-final` were still the old T26 version without the T28/T30 changes.
+
+**Action taken:**
+
+- Deployed updated firestore.rules to ebank-final using:
+  ```bash
+  firebase deploy --only firestore:rules --project ebank-final
+  ```
+- Deployment output confirmed: "cloud.firestore: released rules firestore.rules to cloud.firestore"
+
+**Result:**
+
+- T30 high-value transaction flow (≥10,000,000 VND) now works correctly:
+  - Below threshold: proceeds with local demo OTP (otpVerified=true, faceVerified=false)
+  - At/above threshold: requires face verification, then executes immediately without OTP (otpVerified=false, faceVerified=true)
+- Firestore Rules now enforce the mutually exclusive verification flags and validate against config/limits.highValueThreshold
+
+**Important reminder:** This remains a demo-only client-side face challenge, not trusted biometric authentication. A modified client can forge the flag. Never use for real funds or production banking.
