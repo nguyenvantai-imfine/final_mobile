@@ -15,14 +15,15 @@
 
 ## Current work
 
-**Status: IN PROGRESS** — T33 Phase 1: Officer-assisted face capture handoff
+**Status: IN PROGRESS** — T33 Phase 2: Firebase Storage upload + trusted KYC persistence
 
-- Scope: Officer customer selection → authorized CameraX/ML Kit face challenge → capture a temporary private-cache JPEG → return it to the Officer registration Activity.
-- Deliberately out of scope for Phase 1: Firebase Storage upload, Firestore KYC persistence, Officer approval/rejection and Customer status synchronization.
-- Do not treat a completed blink/head-turn challenge as verified identity or production-grade liveness.
-- The current Submit action remains disabled so the incomplete persistence path cannot write fake KYC data.
+- T33 Phase 1 camera capture handoff was device-tested by the Project Owner: all 7 acceptance steps passed on 2026-12-02.
+- Current source flow: Officer captures JPEG → Android uploads to the private `kyc/{customerUid}/{fileName}` Storage path → callable `registerCustomerKyc` validates Officer, Customer and image → trusted transaction writes canonical `kyc/{uid}`, mirrors `users/{uid}.kycStatus = PENDING`, and appends audit log.
+- Firestore client Rules remain restrictive; Android does not write KYC or audit records directly.
+- Phase 2 source is not yet built/tested, Emulator-verified or deployed. Storage Rules and Functions deployment require separate Project Owner approval; Cloud Functions deployment requires Blaze billing.
+- The blink/head-turn challenge and `livenessPassed` flag remain demo-only and are not proof of identity or production-grade liveness.
 
-See [T33/T34 Execution Handoff](T33_T34_PHASE_1_HANDOFF.md) for exact file ownership, acceptance checks and Phase 2/3 design.
+See [T33/T34 Execution Handoff](T33_T34_PHASE_1_HANDOFF.md) for exact file ownership, state transitions, validation status and T34 boundary.
 
 ## Authoritative baselines
 
