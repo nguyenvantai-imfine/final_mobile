@@ -118,7 +118,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
         TextView demoNotice = findViewById(R.id.text_transfer_result_demo_notice);
         if (demoNotice != null) {
             if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
-                String balanceNotice = balanceAfter >= 0L
+                String balanceNotice = balanceAfter > 0L
                         ? " Số dư khả dụng của tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
                         : "";
                 demoNotice.setText("Giao dịch mô phỏng nội bộ TDT Bank: số dư tài khoản demo đã được cập nhật và lịch sử đã lưu. Ứng dụng không gửi lệnh tới Napas/ngân hàng nhận."
