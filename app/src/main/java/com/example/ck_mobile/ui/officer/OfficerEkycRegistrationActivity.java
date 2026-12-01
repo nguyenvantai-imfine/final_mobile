@@ -162,6 +162,7 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
                 CustomerEkycFaceActivity.EXTRA_FACE_CHALLENGE_PASSED, false);
         File image = resolveCapturedImage(path);
         if (!challengePassed || image == null) {
+            deleteTemporaryCaptureIfOwned(path);
             Toast.makeText(this,
                     "Ảnh chụp hoặc kết quả kiểm tra thao tác không hợp lệ. Vui lòng thử lại.",
                     Toast.LENGTH_LONG).show();
@@ -184,6 +185,19 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
         Toast.makeText(this,
                 "Giai đoạn 1 hoàn tất: ảnh đang nằm tạm trong bộ nhớ riêng của ứng dụng.",
                 Toast.LENGTH_LONG).show();
+    }
+
+    private void deleteTemporaryCaptureIfOwned(@Nullable String path) {
+        if (path == null || path.trim().isEmpty()) return;
+        try {
+            File candidate = new File(path).getCanonicalFile();
+            String cacheRoot = getCacheDir().getCanonicalPath() + File.separator;
+            if (candidate.getPath().startsWith(cacheRoot) && candidate.isFile()) {
+                candidate.delete();
+            }
+        } catch (Exception ignored) {
+            // Best-effort cleanup; never delete a path outside the app cache.
+        }
     }
 
     @Nullable
