@@ -211,6 +211,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         quantitySpinner.setAdapter(adapter);
         quantitySpinner.setVisibility(maximum == 1 ? View.GONE : View.VISIBLE);
+        TextView quantityLabel = findViewById(R.id.tv_utility_quantity_label);
+        if (quantityLabel != null) quantityLabel.setVisibility(maximum == 1 ? View.GONE : View.VISIBLE);
         quantitySpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view,
                                                  int position, long id) {
@@ -322,12 +324,15 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private void updateTotal() {
         if (selectedItem == null) {
             totalView.setText("—");
-            return;
+        } else {
+            int quantity = currentQuantity();
+            long total = selectedItem.priceVnd * quantity;
+            totalView.setText(formatVnd(total));
         }
-        int quantity = currentQuantity();
-        long total = selectedItem.priceVnd * quantity;
-        totalView.setText(formatVnd(total));
-        updatePaymentState();
+        boolean valid = !loadingCatalog && !paying && selectedItem != null
+                && checkingAccount != null && currentAmount() > 0L
+                && currentAmount() < 10000000L;
+        payButton.setEnabled(valid);
     }
 
     private int currentQuantity() {
@@ -475,11 +480,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     }
 
     private void updatePaymentState() {
-        boolean valid = !loadingCatalog && !paying && selectedItem != null
-                && checkingAccount != null && currentAmount() > 0L
-                && currentAmount() < 10000000L;
-        payButton.setEnabled(valid);
-        if (selectedItem != null) updateTotal();
+        updateTotal();
     }
 
     private long currentAmount() {
