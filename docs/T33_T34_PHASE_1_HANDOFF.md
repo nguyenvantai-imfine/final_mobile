@@ -120,7 +120,7 @@ cd ..
 
 The opt-in Android Emulator switch is now implemented. It is disabled by default and only activates when the Gradle build receives `-PuseFirebaseEmulators=true`; the Application class routes Auth, Firestore, Functions (`asia-southeast1`) and Storage to `10.0.2.2` before Activities initialize those SDKs. Android cleartext HTTP is permitted only for that opted-in Debug build; ordinary Debug and Release builds keep it disabled. This host address is for an Android Studio AVD, not a physical handset.
 
-Start the suite locally from `functions/` with `npm run serve -- --project ebank-final`. The configured ports are Auth 9099, Firestore 8080, Functions 5001, Storage 9199 and Emulator UI 4000. The Android app's `google-services.json` project ID is `ebank-final`, so the local Emulator Suite must use the same project ID. This starts local emulator processes only; it does not deploy or change live Firebase resources.
+Before starting, check `firebase --version` and `java -version` in Git Bash. Firebase CLI 15.0.0 and later no longer supports running emulators with Java versions below 21; use JDK 21 or later for the Emulator Suite. Start the suite locally from `functions/` with `npm run serve -- --project ebank-final`. The configured ports are Auth 9099, Firestore 8080, Functions 5001, Storage 9199 and Emulator UI 4000. The Android app's `google-services.json` project ID is `ebank-final`, so the local Emulator Suite must use the same project ID. This starts local emulator processes only; it does not deploy or change live Firebase resources.
 
 ## 5. Phase 2 device / backend acceptance checklist
 
