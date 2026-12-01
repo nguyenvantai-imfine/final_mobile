@@ -131,3 +131,9 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
 });
 
 export { registerCustomerKyc } from "./kyc";
+
+export {
+  createCashTransactionChallenge,
+  registerCashOtpFailure,
+  executeCashTransaction
+} from "./cashTransactions";
