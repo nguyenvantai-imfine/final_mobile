@@ -43,6 +43,12 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         CustomerNavigation.bind(this);
         bindBillShortcut(R.id.utility_electric, "ELEC_EVNHCMC");
         bindBillShortcut(R.id.utility_water, "WATER_SAWACO");
+        bindBillShortcut(R.id.utility_internet, "BILL_INTERNET");
+        bindCategoryShortcut(R.id.utility_phone, "TOPUP");
+        bindCategoryShortcut(R.id.utility_flight, "FLIGHT");
+        bindCategoryShortcut(R.id.utility_hotel, "HOTEL");
+        bindCategoryShortcut(R.id.utility_movie, "MOVIE");
+        bindCategoryShortcut(R.id.utility_shopping, "SHOP");
 
         View clearSearch = findViewById(R.id.btn_clear_search);
         EditText search = findViewById(R.id.utility_search);
@@ -122,6 +128,17 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
             android.content.Intent intent = new android.content.Intent(
                     CustomerUtilitiesActivity.this, UtilityBillPaymentActivity.class);
             intent.putExtra(UtilityBillPaymentActivity.EXTRA_SERVICE_ID, serviceId);
+            startActivity(intent);
+        });
+    }
+
+    private void bindCategoryShortcut(int viewId, String category) {
+        View item = findViewById(viewId);
+        if (item == null) return;
+        item.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(
+                    CustomerUtilitiesActivity.this, UtilityServiceActivity.class);
+            intent.putExtra(UtilityServiceActivity.EXTRA_CATEGORY, category);
             startActivity(intent);
         });
     }
