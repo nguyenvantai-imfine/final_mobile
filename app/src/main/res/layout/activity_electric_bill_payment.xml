@@ -308,7 +308,7 @@
                         android:background="@android:color/transparent"
                         android:hint="@string/customer_code_placeholder"
                         android:inputType="text"
-                        android:text="@string/customer_code_value"
+                        android:text=""
                         android:textColor="@color/tdt_text_primary"
                         android:textColorHint="@color/tdt_text_secondary"
                         android:textSize="16sp" />
@@ -345,8 +345,19 @@
                 </FrameLayout>
             </LinearLayout>
 
+            <TextView
+                android:id="@+id/tv_bill_lookup_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:text="Nhập mã khách hàng để tra cứu hóa đơn demo."
+                android:textColor="@color/tdt_text_secondary"
+                android:textSize="12sp" />
+
             <!-- Retrieved Bill Information Card -->
             <LinearLayout
+                android:id="@+id/bill_info_card"
+                android:visibility="gone"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="20dp"
@@ -446,6 +457,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                        android:id="@+id/tv_bill_amount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/bill_amount_value"
@@ -487,6 +499,7 @@
                             android:textSize="12sp" />
 
                         <TextView
+                        android:id="@+id/tv_bill_owner"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -514,6 +527,7 @@
                             android:textSize="12sp" />
 
                         <TextView
+                        android:id="@+id/tv_bill_address"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -540,6 +554,7 @@
                             android:textSize="12sp" />
 
                         <TextView
+                        android:id="@+id/tv_bill_period"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -581,6 +596,7 @@
                                 android:tint="@color/tdt_error" />
 
                             <TextView
+                        android:id="@+id/tv_bill_due"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/bill_due_value"
@@ -677,6 +693,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                        android:id="@+id/tv_bill_source_account"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
@@ -700,6 +717,7 @@
                                 android:textSize="12sp" />
 
                             <TextView
+                        android:id="@+id/tv_bill_available_balance"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="4dp"
