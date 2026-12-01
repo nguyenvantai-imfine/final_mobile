@@ -5,143 +5,155 @@
 **Active branch:** `feature/tv1-phase-1`  
 **Package:** `com.example.ck_mobile`  
 **Last updated:** 2026-12-02  
-**Execution status:** T33 Phase 1 source changes committed; local Android build/device acceptance still pending.
+**Execution status:** T33 Phase 1 — Owner device acceptance passed 7/7. T33 Phase 2 — Android upload + trusted callable source implemented; build, automated tests, Emulator and Firebase deployment verification remain pending.
 
-> This file is the active handoff for Project Owner, ChatGPT Coordinator and IDE/Coding Agents. Read it before modifying eKYC, face capture, Firebase Storage or KYC Firestore code.
+> This is the active handoff for Project Owner, ChatGPT Coordinator and IDE/Coding Agents. Read it before changing eKYC, face capture, Firebase Storage, Cloud Functions or KYC Firestore code.
 
-## 1. Requirement source and dependency
+## 1. Requirement and dependency
 
 Source: `docs/Ke_hoach_Mobile_Banking_18-28_11.xlsx`, sheet `Lộ trình`.
 
 | Task | Requirement | Dependency | Acceptance target |
 |---|---|---|---|
-| T33 | Officer helps register customer biometrics: capture a face image, upload it to Firebase Storage and persist a KYC profile | T29, T22 | Customer has a KYC profile |
-| T34 | Officer approves/rejects a KYC submission and Customer sees the resulting KYC status | T33 | Review workflow works end to end |
+| T33 | Officer helps register Customer biometrics: capture a face image, upload it to Firebase Storage and persist a KYC profile | T29, T22 | Customer has a canonical KYC profile |
+| T34 | Officer approves/rejects a KYC submission and Customer sees the resulting status | T33 | Trusted review workflow works end to end |
 
-The workbook assigns T33 to TV3, 4 effort units, High priority; T34 to TV3, 4 effort units, Medium priority. These two tasks are not complete merely because their Activity/XML files exist.
+The workbook assigns T33 to TV3, High priority; T34 to TV3, Medium priority. Existing Activity/XML files alone do not establish task completion.
 
-## 2. Active scope — T33 Phase 1: authorized capture and handoff
+## 2. T33 Phase 1 — capture handoff: OWNER ACCEPTED
 
-**Goal:** allow an authenticated Officer to select a Customer, complete the existing CameraX/ML Kit interaction challenge, capture a JPEG into the app-private cache and return a validated temporary file reference to the Officer registration screen.
+**Goal:** an authenticated Officer selects an active Customer, opens the shared CameraX/ML Kit interaction challenge, captures a JPEG into app-private cache, and returns a validated temporary file reference to the Officer registration screen.
 
-### Included
+**Owner-reported device acceptance on 2026-12-02: all 7 supplied steps passed.** The tested flow was Officer sign-in → dashboard Hỗ trợ eKYC → active Customer → Hỗ trợ đăng ký eKYC → camera permission → complete face challenge and capture → return with temporary image received → Submit remains disabled.
 
-- Officer dashboard eKYC shortcut opens Officer customer management.
-- Each Customer card has an explicit **Hỗ trợ đăng ký eKYC** action.
-- The Officer registration Activity passes an explicit purpose and target Customer UID/name to the shared face challenge Activity.
-- The shared face challenge Activity chooses the required role from the explicit purpose:
-  - `OFFICER_KYC_REGISTRATION` with a non-empty target Customer UID → Officer.
-  - All other purposes (including `TRANSACTION_AUTH`) → Customer.
-- Successful capture returns:
-  - app-private cache file path;
-  - result flag indicating the existing blink/head-turn interaction challenge reached READY;
-  - capture timestamp.
-- The Officer Activity validates that the file exists, is readable, is inside this app's cache directory and is smaller than 5 MiB.
-- The Officer Activity owns and deletes the temporary file when it is destroyed. Rejected temporary files are best-effort deleted only when they are inside the app cache.
-- The registration Submit button remains disabled. The screen clearly states that upload/persistence is a later phase.
+Phase 1 source files:
+- `CustomerEkycFaceActivity.java`: explicit Officer registration purpose and role gate; returns captured file path and challenge result.
+- `OfficerEkycRegistrationActivity.java`: validates selected active Customer and temporary cache file; Phase 1 originally kept Submit disabled.
+- `OfficerCustomerManagementActivity.java`, `OfficerMainActivity.java`, `activity_officer_dashboard.xml`: Officer dashboard entry and Customer selection.
+- Camera Activity remains non-exported.
 
-### Explicitly excluded
+### Security boundary
 
-- No Firebase Storage upload.
-- No Firestore KYC document creation/update.
-- No fake `faceImageUrl`, `demo_face_image_url` or `kyc_records` write.
-- No approval/rejection or status update.
-- No Firestore Rules or Storage Rules change/deployment.
-- No claim that CameraX/ML Kit identifies a person or establishes production-grade liveness.
+The blink/head-turn sequence is a local interaction challenge only. It is **not** identity matching, an independent liveness attestation, or production biometric authentication. Do not describe `livenessPassed` as trusted proof.
 
-### Source files changed in Phase 1
+## 3. T33 Phase 2 — Storage upload + canonical KYC registration
+
+### 3.1 Implemented source flow
+
+1. Officer captures the JPEG using the accepted Phase 1 flow.
+2. Android uploads the local file with Firebase Storage SDK to a private object path:
+   `kyc/{customerUid}/capture-{uuid}.jpg`.
+3. Android calls the trusted callable `registerCustomerKyc` in region `asia-southeast1` with only `customerUid`, `photoPath` and the demo challenge flag.
+4. Cloud Function authenticates the caller, checks Firebase Auth is not disabled, verifies the caller's Firestore profile is an ACTIVE OFFICER, and verifies the target is an ACTIVE CUSTOMER.
+5. The Function verifies the exact Customer-scoped JPEG object exists, has MIME type `image/jpeg`, and is smaller than 5 MiB.
+6. In one Firestore transaction, the Function creates/re-submits `kyc/{customerUid}`, mirrors `users/{customerUid}.kycStatus = PENDING`, and creates an immutable `audit_logs/{logId}` event.
+7. Android displays the pending-review result only after the callable reports success.
+
+Canonical KYC fields written:
+- `uid`: Customer UID and document ID.
+- `customerName`: read from the canonical Customer profile, not trusted from the client.
+- `status`: `PENDING`.
+- `photoPath`: private Storage object path, **not a public/download URL**.
+- `livenessPassed`: client-reported local demo interaction flag only.
+- `registeredBy`: authenticated Officer UID.
+- `createdAt`: server timestamp.
+
+The existing CCCD input is not included in the callable payload or KYC document. The authoritative ERD does not define a CCCD field for KYC. Do not persist or add one without a separately approved schema change.
+
+### 3.2 Backend state and idempotency
+
+- Only an ACTIVE OFFICER may call the operation.
+- Target Customer must exist, have role CUSTOMER and be ACTIVE.
+- A current `PENDING` profile blocks a second submission. Repeating the exact same path from the same Officer is idempotent and returns success without another audit row.
+- An `APPROVED` profile cannot be overwritten by registration.
+- A `REJECTED` profile may be submitted again; the canonical record returns to `PENDING`.
+- The user's denormalized `kycStatus` is updated inside the same transaction as the KYC profile and audit event.
+- Deterministic conflict/state failures attempt to delete the newly uploaded object only if no canonical KYC profile references that path. Transient/internal errors leave the object available for retry.
+- Client Firestore Rules remain unchanged: KYC create/update/delete and audit-log create remain denied to Android clients. Admin SDK writes from the callable bypass client Rules.
+
+### 3.3 Source files changed for Phase 2
 
 | File | Change |
 |---|---|
-| `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerEkycFaceActivity.java` | Purpose-based role selection; Officer KYC capture purpose; returns temporary image path and challenge result; preserves file only for the calling Officer Activity |
-| `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerEkycRegistrationActivity.java` | Uses Activity Result API; validates selected active Customer; validates cache file; takes ownership and cleans temporary image; prevents fake persistence |
-| `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerCustomerManagementActivity.java` | Adds per-Customer eKYC registration action |
-| `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerMainActivity.java` | Routes Officer biometric/eKYC shortcut to customer selection |
-| `app/src/main/res/layout/activity_officer_dashboard.xml` | Adds the dashboard shortcut ID and labels the entry as Officer eKYC support |
+| `app/build.gradle.kts` | Adds Firebase Storage Android SDK; Firebase Functions client dependency already exists |
+| `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerEkycRegistrationActivity.java` | Uploads captured JPEG; calls `registerCustomerKyc`; handles progress, retries, permanent failures and temporary-file cleanup |
+| `functions/src/kyc-validation.ts` | Strict callable-payload validator and Storage path constraints |
+| `functions/src/kyc.ts` | Trusted Officer/Customer validation, Storage object metadata checks, KYC + user status + audit transaction |
+| `functions/src/index.ts` | Exports `registerCustomerKyc` |
+| `functions/test/kyc-validation.test.js` | Node built-in unit tests for payload validation |
+| `functions/package.json` | Emulator script includes Storage; deploy target lists the new callable |
 
-### Current implementation safety rules
+### 3.4 Rules, billing and deployment state
 
-- The shared camera Activity is still non-exported in `AndroidManifest.xml`; do not make it externally exported.
-- A Customer must not be able to invoke the Officer registration purpose successfully. The shared Activity requires Officer role for this purpose.
-- The target Customer UID must be supplied by the Officer customer list; the registration Activity re-reads and checks `users/{uid}` role/status before continuing.
-- An accepted challenge is only the local eye-blink/head-turn sequence provided by `FaceChallengeState`. It is not identity matching and is not a trusted biometric assertion.
-- The JPEG is temporary in app-private cache. It is not uploaded, submitted, or kept as a permanent customer record in Phase 1.
+- `storage.rules` already defines private `/kyc/{uid}/{fileName}` access: ACTIVE owner or Officer, image MIME type, under 5 MiB. It was **not changed or deployed** in this task.
+- `firestore.rules` still denies client KYC and audit mutations. It was **not changed or deployed** in this task.
+- Cloud Functions source is committed but **not deployed**. Previous Firebase handoff records no Functions deployment.
+- Firebase's current documentation states that Cloud Functions for Firebase requires the Blaze plan. Do not link billing, upgrade the project, deploy Functions or change Firebase settings without separate explicit Project Owner approval. See [Firebase pricing plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans) and [Cloud Functions FAQ](https://firebase.google.com/docs/functions/faq-and-troubleshooting).
+- Storage availability/default bucket and live Storage Rules deployment must be verified before attempting the live upload flow. Do not infer they are active merely because the source file exists.
 
-## 3. Phase 1 acceptance checklist
+## 4. Validation status — Phase 2
 
-Run on a device/emulator with a signed-in demo Officer and demo Customer.
+**Implemented in source:** yes.  
+**Owner Phase 1 device acceptance:** passed 7/7 (Owner-reported, 2026-12-02).  
+**Android Gradle build after Phase 2 changes:** pending.  
+**Node `npm test`:** tests added; execution pending.  
+**Functions/Firestore/Storage Emulator integration:** pending.  
+**Live Firebase Storage upload / callable invocation:** not run.  
+**Functions or Storage Rules deployment:** none.
 
-1. Officer signs in and opens the dashboard.
-2. Tap **Hỗ trợ eKYC**; the app opens customer management.
-3. Select one active Customer using **Hỗ trợ đăng ký eKYC**.
-4. Confirm the registration screen shows the selected Customer's details.
-5. Grant camera permission; the front camera opens and the existing face challenge runs.
-6. Complete alignment, blink, head-turn and return-forward sequence; capture becomes enabled.
-7. Capture the image. The camera Activity returns to the Officer registration screen and shows the temporary capture received state.
-8. Confirm the Submit button remains disabled and no Firestore/Storage writes are made.
-9. Cancel/back out or deny camera permission: no successful capture result is accepted.
-10. Confirm the Customer transaction face-check purpose still requires Customer role and retains its existing result behavior.
-11. Verify leaving/destroying the Officer registration screen removes the captured temporary cache file.
-
-## 4. Validation status
-
-**Source changes committed:** yes.  
-**Android build:** not run in this execution environment.  
-**JUnit:** not run in this execution environment.  
-**Device camera acceptance:** pending Project Owner/IDE run.  
-**Firebase writes / live deployment:** none performed.
-
-Run from repository root:
+Before acceptance, run:
 
 ```bash
 git switch feature/tv1-phase-1
 git pull --ff-only origin feature/tv1-phase-1
+
+cd functions
+npm install
+npm test
+npm run build
+
+cd ..
 ./gradlew :app:assembleDebug
 ./gradlew :app:testDebugUnitTest
 ```
 
-Then execute the device acceptance checklist above. Do not start Phase 2 until the build succeeds and the Officer capture handoff is verified on a device.
+The `npm run serve` script starts Auth, Firestore, Functions and Storage Emulators. The Android app has not yet been wired to emulator host addresses; do not point a device at the live project while believing it is using emulators. Add/test an explicit debug-only emulator configuration before Android Emulator end-to-end testing.
 
-## 5. Next phase — T33 Phase 2: Storage and canonical KYC registration
+## 5. Phase 2 device / backend acceptance checklist
 
-Only start after Phase 1 acceptance.
+Only test against Firebase after the Project Owner explicitly approves Storage setup/Rules deployment and callable deployment (including any billing change).
 
-1. Add Firebase Storage SDK to the Android app (current `app/build.gradle.kts` does not yet include it).
-2. Upload the captured JPEG to the existing private path convention `kyc/{customerUid}/{fileName}`; honor current `storage.rules` size/type constraints and keep it owner/Officer scoped.
-3. Use the uploaded Storage path (not a made-up public URL) in the KYC submission contract.
-4. Persist the canonical current KYC profile at `kyc/{customerUid}` according to `docs/ERD_TDT_BANK_COMPLETE.md`.
-5. Do not write the KYC document directly from an Officer Android client. Firestore Rules currently deny client KYC mutations. Implement a trusted callable/backend operation that authenticates the Officer, verifies the target Customer, validates allowed fields and writes the KYC document + audit metadata atomically.
-6. Ensure failed Firestore persistence cleans up an orphaned Storage object or records a controlled retry state.
-7. Add Storage/Functions/Firestore Emulator tests before considering deployment.
+1. Sign in as an ACTIVE Officer and select an ACTIVE Customer.
+2. Complete the accepted camera challenge and confirm a local image is received.
+3. Tap **Lưu hồ sơ eKYC**; verify upload progress and success/error messaging.
+4. Verify one private Storage object exists at `kyc/{customerUid}/capture-{uuid}.jpg`, with JPEG metadata and size under 5 MiB.
+5. Verify `kyc/{customerUid}` has the canonical fields above and `status = PENDING`.
+6. Verify `users/{customerUid}.kycStatus = PENDING`.
+7. Verify exactly one `REGISTER_KYC` audit event exists for the first successful registration.
+8. Retry the exact same request; verify it is idempotent and does not create another audit row.
+9. Try a different image while KYC is already PENDING or APPROVED; verify backend rejects it and does not overwrite the canonical profile.
+10. Rejected profile resubmission should replace the current KYC profile with a new PENDING submission and a new audit event.
+11. Open Customer Home and verify it reads `kyc/{uid}.status` as pending-review.
+12. Confirm Android cannot directly create/update `kyc/{uid}` or write audit logs.
 
-## 6. Next phase — T34: trusted review and Customer status sync
+## 6. T34 — trusted review and Customer status sync (not started)
 
-Only start after T33 Phase 2 has a persisted `kyc/{uid}` profile.
+Only start after T33 Phase 2 has passed build, automated tests, backend integration and Owner acceptance.
 
-1. Officer review screen reads the canonical `kyc/{uid}` document and loads private Storage images using authorized access.
-2. Approve/reject must use a trusted callable/backend operation; do not use the existing direct client update of `users/{uid}.kycStatus`.
-3. Store review decision, reviewer UID, reviewedAt and rejection reason (required for REJECTED) on the canonical KYC profile.
-4. Append an immutable `audit_logs` record through the trusted operation.
-5. If `users/{uid}.kycStatus` is retained as a denormalized UI field, update it in the same trusted backend operation; `kyc/{uid}.status` remains authoritative.
-6. Customer Home/Profile must render the same latest status (PENDING / APPROVED / REJECTED) and show the rejection reason when applicable.
-7. Add Rules/Functions Emulator tests for allowed Officer review, unauthorized Customer review, invalid state transitions, missing rejection reason, and status synchronization.
+1. Officer review screen reads `kyc/{uid}` and retrieves the private Storage object using authenticated access.
+2. Approve/reject uses a trusted callable; remove the existing direct client update to `users/{uid}.kycStatus`.
+3. Persist reviewer UID, decision, reviewedAt and a required rejection note when REJECTED.
+4. Append immutable `audit_logs` event in the same backend operation.
+5. Keep `kyc/{uid}.status` authoritative and mirror `users/{uid}.kycStatus` in the same transaction.
+6. Customer Home/Profile displays PENDING / APPROVED / REJECTED and the rejection reason.
+7. Test unauthorized roles, invalid transitions, missing rejection reason, audit writes and status consistency in Emulators.
 
-## 7. Files that must be reviewed before Phase 2/3
+## 7. Mandatory agent instructions
 
-- `docs/PROJECT_COMPLETION_ROADMAP.md` — project-wide execution and branch policy.
-- `docs/ERD_TDT_BANK_COMPLETE.md` — canonical KYC path and field conventions.
-- `docs/FIREBASE_PHASE_2_HANDOFF.md` — current Firebase project/security/deployment restrictions.
-- `docs/T29_T30_FACE_SECURITY_HANDOFF.md` — existing face challenge and its limitations.
-- `firestore.rules` — currently denies client KYC document writes.
-- `storage.rules` — already contains private `/kyc/{uid}/{fileName}` image rules.
-- `app/src/main/java/com/example/ck_mobile/repository/BankDataRepository.java` — currently reads `kyc/{uid}`.
-- `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerEkycReviewActivity.java` — existing review UI still writes `users/{uid}.kycStatus` directly and must be replaced with trusted backend calls in T34.
-- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerMainActivity.java` — reads `kyc/{uid}.status` first, then profile fallback.
-
-## 8. Agent instructions
-
-- Work only on `feature/tv1-phase-1`; do not modify `main`.
-- Do not deploy Firestore Rules, Storage Rules, Functions or seed live data without explicit Project Owner approval.
-- Do not broaden client write access to `kyc` or `audit_logs`.
-- Do not mark T33 or T34 complete until their acceptance criteria and tests are evidenced.
-- After Phase 1 device validation, stop and report results before beginning Phase 2.
+- Work only on `feature/tv1-phase-1`; never modify `main`.
+- Read `docs/README.md`, `docs/PROJECT_COMPLETION_ROADMAP.md`, `docs/ERD_TDT_BANK_COMPLETE.md`, `docs/FIREBASE_PHASE_2_HANDOFF.md` and `docs/T29_T30_FACE_SECURITY_HANDOFF.md`.
+- Never broaden Android client writes to `kyc` or `audit_logs`.
+- Do not commit secrets, Service Account JSON, public download tokens or customer biometric images.
+- Do not deploy Firestore Rules, Storage Rules, Functions, seed data or change billing without explicit Project Owner approval.
+- Do not mark T33 complete until Phase 2 build, unit tests, Emulator/backend and device acceptance have evidence.
+- After T33 Phase 2 acceptance, stop and report results before beginning T34.
