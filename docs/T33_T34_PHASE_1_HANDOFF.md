@@ -161,3 +161,24 @@ Only start after T33 Phase 2 has passed build, automated tests, backend integrat
 - Do not deploy Firestore Rules, Storage Rules, Functions, seed data or change billing without explicit Project Owner approval.
 - Do not mark T33 complete until Phase 2 build, unit tests, Emulator/backend and device acceptance have evidence.
 - After T33 Phase 2 acceptance, stop and report results before beginning T34.
+
+
+## T33 Phase 2 — local Emulator routing (2026-12-02)
+
+- The root `firebase.json` already defines Auth (9099), Firestore (8080), Functions (5001), Storage (9199) and Emulator UI (4000).
+- Added `TdtBankApplication` to configure all four Android Firebase SDK clients to `10.0.2.2` only when the build is explicitly created with `-PuseFirebaseEmulators=true`.
+- The Gradle property defaults to `false`; regular Debug builds and every Release build retain the configured Firebase endpoints. The emulator switch runs during Application startup, before Activities initialize Auth, Firestore, Functions or Storage.
+- The Android app's `google-services.json` project ID is `ebank-final`; start the local Emulator Suite with that same project ID so the Android SDK and Emulator agree. All four app-side services used in T33 are routed to local emulators in the opt-in build.
+- For an Android Studio AVD, `10.0.2.2` addresses the host computer. This setup is for an Android Emulator/AVD, not a physical handset.
+
+### Owner test sequence
+
+1. From `functions/`, start the local suite with `npm run serve -- --project ebank-final`. This runs the Functions build and starts Auth, Firestore, Functions, Storage and the UI; it does not deploy to Firebase.
+2. In a second terminal at the repository root, run `./gradlew :app:assembleDebug :app:testDebugUnitTest -PuseFirebaseEmulators=true`.
+3. Install/run the opted-in build on an Android Emulator using `./gradlew :app:installDebug -PuseFirebaseEmulators=true`.
+4. Create synthetic Auth users and matching `users/{uid}` documents in Emulator UI (Officer: role `OFFICER`, status `ACTIVE`; target: role `CUSTOMER`, status `ACTIVE`). Do not import real user records or service-account credentials.
+5. Test the Officer capture → Storage upload → `registerCustomerKyc` callable → `kyc/{customerUid}`, `users/{customerUid}.kycStatus`, and `audit_logs` flow. Verify the image remains private and that a repeated/rejected/approved submission follows the documented state rules.
+
+- Emulator UI: `http://127.0.0.1:4000` on the development computer.
+- The emulator data is local and disposable. No live seed script, `firebase deploy`, billing change or production write is part of this test.
+- Stop if any request appears to target a live Firebase endpoint. Do not proceed to T34 until Emulator and device acceptance are recorded and the Project Owner accepts T33 Phase 2.
