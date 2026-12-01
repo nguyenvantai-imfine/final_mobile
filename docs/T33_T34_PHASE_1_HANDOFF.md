@@ -98,7 +98,7 @@ The existing CCCD input is not included in the callable payload or KYC document.
 **Android `:app:testDebugUnitTest`:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (25 actionable tasks; the supplied Gradle output does not show the number of executed test cases).  
 **Functions `npm test`:** Owner-reported success on Node v24.14.1; TypeScript `tsc` build succeeded and Node test runner reported 18 passed / 0 failed (T25 6, T33 KYC validator 7, T12 profile 5). Owner reran this after `npm audit fix --dry-run` and again received 18 passed / 0 failed.  
 **Node runtime warning:** the successful `npm test` run was performed under Node v24.14.1, while `functions/package.json` requires Node 22. Re-run install/tests under Node 22 before accepting the Functions runtime. The later `npm audit` output did not include a fresh `node -v`, so the active Node version for that audit is unconfirmed.  
-**Dependency audit:** Owner ran `npm audit` and reported 8 Moderate findings through the transitive UUID dependency chain. On a subsequent `npm audit fix --dry-run`, npm simulated changing `gaxios` 6.7.1 → 6.3.0 but still reported 9 Moderate findings and continued to recommend a forced upgrade of `firebase-admin` to 14.5.1 (major version). The dry-run did not resolve the advisory; no real dependency fix was applied. Do not run `npm audit fix --force` before reviewing the Admin SDK 14 migration and regression tests. Inspect `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request` under Node 22 before deciding. Advisory: [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq).  
+**Dependency audit:** The affected package tree was identified as `firebase-admin@13.10.0` → Firestore 7.11.6 / Storage 7.22.0 → `google-gax@4.6.1`, `gaxios@6.7.1`, `teeny-request@9.0.0` → `uuid@9.0.1`. The `npm audit fix --dry-run` simulation changed `gaxios` 6.7.1 → 6.3.0 but still reported 9 Moderate findings and suggested Firebase Admin 14.5.1. To avoid an incompatible major upgrade (the current `firebase-functions@6.6.0` peer range ends before Admin 14), `functions/package.json` now contains the Firebase-maintainer-recommended override `"overrides": { "uuid": "^11.1.1" }`. UUID 11 keeps CommonJS support; UUID 12 removes it. This source change is not yet validated locally: run `npm install`, inspect `npm ls uuid`, run `npm audit` and `npm test`. Do not claim the advisory is fixed until the audit confirms it. Advisory: [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq).  
 **Android `:app:assembleDebug` after Phase 2 changes:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (38 actionable tasks, all up-to-date).  
 **Functions/Firestore/Storage Emulator integration:** pending.  
 **Live Firebase Storage upload / callable invocation:** not run.  
@@ -107,19 +107,19 @@ The existing CCCD input is not included in the callable payload or KYC document.
 Remaining local verification commands:
 
 ```bash
-# Switch to Node.js 22.x first.
+# Use the already selected Node.js 22.23.5.
 cd functions
 node -v
 npm install
-npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request
-npm audit fix --dry-run
+npm ls uuid
+npm audit
 npm test
 
 cd ..
 ./gradlew :app:assembleDebug
 ```
 
-At this update, `functions/package-lock.json` is not present on the remote branch. Check `git status --short`; after dependency versions are reviewed and tests pass, commit the generated lockfile so future installs are reproducible. Do not use `npm ci` until the Functions lockfile is committed.
+`functions/package-lock.json` was absent from the remote branch at the last inspection. `npm install` should generate/update it locally; review and commit both `functions/package.json` and `functions/package-lock.json` after `npm ls uuid`, `npm audit` and `npm test` pass. Do not use `npm ci` until the lockfile is committed.
 
 The `npm run serve` script starts Auth, Firestore, Functions and Storage Emulators. The Android app has not yet been wired to emulator host addresses; do not point a device at the live project while believing it is using emulators. Add/test an explicit debug-only emulator configuration before Android Emulator end-to-end testing.
 
