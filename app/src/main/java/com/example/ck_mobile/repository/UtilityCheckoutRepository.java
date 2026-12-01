@@ -18,7 +18,7 @@ import java.util.Map;
  * T39 demo utility checkout for TOPUP, FLIGHT, HOTEL, MOVIE and SHOP.
  *
  * The catalog item and provider are read from Firestore. An order, immutable
- * UTILITY ledger row and Checking debit are committed atomically. No external
+ * category-specific ledger row and Checking debit are committed atomically. No external
  * provider or real-money service is called.
  */
 public class UtilityCheckoutRepository {
