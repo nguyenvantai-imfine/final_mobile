@@ -10,7 +10,9 @@
     "seed:dry": "node seed.js",
     "seed:apply": "node seed.js --apply",
     "payment-demo:dry": "node seed-payment-providers.js",
-    "payment-demo:apply": "node seed-payment-providers.js --apply"
+    "payment-demo:apply": "node seed-payment-providers.js --apply",
+    "utility-bills:dry": "node seed-utility-bills.js",
+    "utility-bills:apply": "node seed-utility-bills.js --apply"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0"
