@@ -118,11 +118,14 @@ public class TransactionResultActivity extends BaseSecureActivity {
         TextView demoNotice = findViewById(R.id.text_transfer_result_demo_notice);
         if (demoNotice != null) {
             if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
-                String balanceNotice = balanceAfter > 0L
+                String balanceNotice = balanceAfter >= 0L
                         ? " Số dư khả dụng của tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
                         : "";
                 demoNotice.setText("Giao dịch mô phỏng nội bộ TDT Bank: số dư tài khoản demo đã được cập nhật và lịch sử đã lưu. Ứng dụng không gửi lệnh tới Napas/ngân hàng nhận."
                         + balanceNotice);
+            } else if ("BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)) {
+                demoNotice.setText("Thanh toán tiện ích demo đã được ghi nhận. Tài khoản Checking đã bị trừ tiền, đơn hàng/hóa đơn và lịch sử giao dịch đã được lưu trên Firestore. Số dư khả dụng sau thanh toán: "
+                        + formatVnd(balanceAfter) + ". Không có kết nối hoặc thanh toán tới nhà cung cấp thật.");
             } else {
                 demoNotice.setText("Giao dịch demo TDT Bank. Dữ liệu hiển thị từ kết quả xử lý trong ứng dụng; không đại diện cho thanh toán tiền thật.");
             }
@@ -321,8 +324,9 @@ public class TransactionResultActivity extends BaseSecureActivity {
         lines.add("Loại giao dịch: " + transactionTypeLabel(type));
         lines.add("Số tiền: " + formatVnd(amount));
         lines.add("Phí: " + (fee > 0L ? formatVnd(fee) : "Miễn phí"));
-        if (balanceAfter > 0L && "SUCCESS".equalsIgnoreCase(status)
-                && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type))) {
+        if ("SUCCESS".equalsIgnoreCase(status)
+                && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)
+                    || "BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type))) {
             lines.add("Số dư khả dụng sau giao dịch: " + formatVnd(balanceAfter));
         }
         lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
