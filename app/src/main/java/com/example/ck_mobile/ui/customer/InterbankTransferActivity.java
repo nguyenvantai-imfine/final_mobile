@@ -269,7 +269,10 @@ public class InterbankTransferActivity extends BaseSecureActivity {
         if (banks.isEmpty()) useFallbackBanks();
         Collections.sort(banks, (left, right) ->
                 left.name.compareToIgnoreCase(right.name));
-        if (!banks.isEmpty()) selectBank(banks.get(0));
+        if (!banks.isEmpty()) {
+            BankInfo preferred = findBank("VCB", "VIETCOMBANK");
+            selectBank(preferred != null ? preferred : banks.get(0));
+        }
     }
 
     private void useFallbackBanks() {
@@ -347,7 +350,23 @@ public class InterbankTransferActivity extends BaseSecureActivity {
             selectedBankSubtitleText.setText("Mã ngân hàng: " + bank.code + " • Mô phỏng");
         }
         if (bankFeeText != null) bankFeeText.setText(formatVnd(bankFee));
+        updateBankChipSelection();
         updateAmountSummary();
+    }
+
+    private void updateBankChipSelection() {
+        updateBankChip(R.id.chip_vietcombank, findBank("VCB", "VIETCOMBANK"));
+        updateBankChip(R.id.chip_bidv, findBank("BIDV"));
+        updateBankChip(R.id.chip_techcombank, findBank("TCB", "TECHCOMBANK"));
+        updateBankChip(R.id.chip_mb_bank, findBank("MB", "MBBANK", "MB BANK"));
+    }
+
+    private void updateBankChip(int viewId, BankInfo bank) {
+        View chip = findViewById(viewId);
+        if (chip == null) return;
+        boolean selected = bank != null && bank.code.equalsIgnoreCase(selectedBankCode);
+        chip.setBackgroundResource(selected
+                ? R.drawable.bg_bank_chip_selected : R.drawable.bg_bank_chip_inactive);
     }
 
     private void bindAmountTag(int viewId, long value) {
