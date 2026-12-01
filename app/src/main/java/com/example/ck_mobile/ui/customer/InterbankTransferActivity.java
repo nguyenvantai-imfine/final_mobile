@@ -162,9 +162,6 @@ public class InterbankTransferActivity extends BaseSecureActivity {
             confirmButton.setOnClickListener(v -> proceedToConfirmation());
         }
 
-        View toolbar = findViewById(R.id.toolbar);
-        if (toolbar != null) toolbar.setOnClickListener(v -> finish());
-
         // The design reference contains a verification badge, but this task has no
         // receiving-bank API. Do not present a typed account number as verified.
         View verifiedCard = findViewById(R.id.recipient_verified_card);
