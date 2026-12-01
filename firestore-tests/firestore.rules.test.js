@@ -130,6 +130,16 @@ beforeEach(async () => {
         dueDate: new Date("2026-12-22T00:00:00.000Z"),
         details: { demo: true, customerName: "Alice Customer", meterCode: "SAW-METER-001" }
       }],
+      ["orders/t38-internet-alice", {
+        ownerUid: "alice", type: "BILL", isDemo: true,
+        serviceId: "BILL_INTERNET", itemId: "BILL_INTERNET",
+        itemTitle: "Hóa đơn Internet", providerName: "TDT Net",
+        customerCode: "DEMO-INTERNET-001", period: "12/2026",
+        total: 220000, unitPrice: 220000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-25T00:00:00.000Z"),
+        details: { demo: true, customerName: "Alice Customer", serviceAddress: "25 Nguyễn Huệ", packageName: "300 Mbps" }
+      }],
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
@@ -140,6 +150,10 @@ beforeEach(async () => {
         updatedAt: new Date("2026-11-01T00:00:00.000Z"), updatedBy: "officer"
       }],
       ["service_catalog/electricity", { active: true, displayOrder: 1 }],
+      ["service_catalog/BILL_INTERNET", {
+        serviceId: "BILL_INTERNET", category: "BILL", providerCode: "TDT_NET",
+        providerName: "TDT Net", active: true, isDemo: true
+      }],
       ["service_catalog/MOBILE_VIETTEL", {
         serviceId: "MOBILE_VIETTEL", category: "TOPUP", providerCode: "VIETTEL",
         providerName: "Viettel", active: true, isDemo: true
@@ -1029,6 +1043,13 @@ describe("T38 demo utility bill payment", () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(
       db, "t38-water-tx-001", 140000, "t38-water-alice"
+    ).commit());
+  });
+
+  it("allows an atomic Internet bill payment for the seeded TDT Net demo service", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(
+      db, "t38-internet-tx-001", 220000, "t38-internet-alice"
     ).commit());
   });
 
