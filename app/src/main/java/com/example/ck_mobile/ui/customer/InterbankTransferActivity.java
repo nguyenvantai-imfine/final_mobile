@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 
 public class InterbankTransferActivity extends BaseSecureActivity {
 
@@ -471,6 +472,8 @@ public class InterbankTransferActivity extends BaseSecureActivity {
         intent.putExtra(CashTransactionOtpActivity.EXTRA_BANK_CODE, selectedBankCode);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_BANK_NAME, selectedBankName);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_INTERBANK_RECIPIENT_ACCOUNT, recipientAccount);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TRANSFER_ID,
+                "IBK_" + UUID.randomUUID().toString().replace("-", ""));
         intent.putExtra(CashTransactionOtpActivity.EXTRA_DESCRIPTION, description);
         startActivity(intent);
     }
