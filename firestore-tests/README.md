@@ -28,7 +28,8 @@ The test command starts the Firestore Emulator, loads the repository's `../fires
 - Customer reads for accounts, transactions and loan installments
 - Locked-customer restrictions
 - Customer reference-data reads and chat-message append constraints
-- Denial of client writes to accounts, transactions, orders, OTP, KYC, rates and audit logs
+- Denial of client writes to accounts, transactions, OTP, KYC, rates and audit logs
+- T38's narrow atomic demo BILL payment exception: order ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
 - Officer read permissions and denial of privileged client-side writes
 - Demo-only account lookup
 
