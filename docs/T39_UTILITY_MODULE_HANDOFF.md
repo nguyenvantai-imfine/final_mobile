@@ -62,7 +62,7 @@ npm install
 npm run test:utilities
 ```
 
-The focused test command selects T38 and T39, so the unrelated T28 test failure does not block utility-rule verification. The suite contains positive tests for Internet and all five T39 categories, plus negative checks for invalid catalog pricing, unpaired orders and cross-customer account writes.
+The focused test command selects T38 and T39, so the unrelated T28 test failure does not block utility-rule verification. The suite contains positive tests for Internet and all five T39 categories, plus negative checks for invalid catalog pricing, insufficient available balance, route/detail tampering, unpaired orders and cross-customer account writes.
 
 The last owner-provided full Rules run had 43 passing / 2 failing tests before the T39 tests were added. T38 electric/water passed 5/5 at that point. T28 is explicitly deferred by the project owner; T31's post-denial missing-document assertion was corrected to inspect the Emulator with Rules disabled.
 
