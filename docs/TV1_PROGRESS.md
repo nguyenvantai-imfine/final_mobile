@@ -3717,3 +3717,46 @@ This Session 51 design supersedes the SMS / first-use phone-link / two-OTP imple
 - Not run in this session: :app:assembleDebug, :app:testDebugUnitTest, emulator or physical-device acceptance. Static checks do not establish compilation or runtime success.
 - No Firestore Rules changed. No Firestore Rules deployment, live financial data mutation, Functions/Storage deployment, bank API/Napas integration or real-money transaction was performed.
 - Status: T31/T32 source implementation committed to feature/tv1-phase-1; local build, unit tests and device acceptance pending. T31 remains a coursework simulation, not a real interbank transfer.
+
+---
+
+## Work Log — T33 Phase 2: Storage + trusted KYC registration (2026-12-02)
+
+### Owner-reported acceptance
+
+- Project Owner completed the seven manual Phase 1 device checks: Officer sign-in, Hỗ trợ eKYC dashboard entry, active Customer selection, Officer registration screen, camera permission, face challenge + capture, return with temporary image received and Submit still disabled.
+- Owner reported all 7/7 steps worked correctly. This is recorded as Owner-reported manual device evidence; it does not establish Phase 2 success.
+
+### Source inspected and implemented
+
+- Inspected current `app/build.gradle.kts`, Officer eKYC Activity, `firestore.rules`, `storage.rules`, `firebase.json`, Functions package/source, Firestore ERD, Firebase handoff and Customer Home status loading.
+- Confirmed Firestore Rules deny client KYC create/update/delete and client audit-log creation. Existing Storage Rules already define private `kyc/{uid}/{fileName}` access for active owner/Officer and images under 5 MiB.
+- Added Firebase Storage Android dependency and upload flow. The Officer Activity uploads the JPEG first, then calls `registerCustomerKyc` in `asia-southeast1`.
+- Added a strict payload validator and trusted callable. Backend verifies the Officer and target active Customer, verifies uploaded JPEG object metadata, and writes the canonical KYC profile, the Customer's denormalized PENDING status and an immutable REGISTER_KYC audit event in one Firestore transaction.
+- Pending profiles are not duplicated; an exact repeat from the same Officer/path is idempotent. Approved profiles cannot be overwritten. Rejected profiles may be resubmitted.
+- Added seven Node unit cases for payload validation.
+- Updated `docs/README.md`, `docs/T33_T34_PHASE_1_HANDOFF.md`, `docs/PROJECT_COMPLETION_ROADMAP.md` and this Firebase/progress context so future Agents/IDE sessions know the active task and restrictions.
+
+### Security and deployment restrictions preserved
+
+- No direct Android KYC Firestore write.
+- No public/download URL stored in Firestore; only the private Storage object path is saved.
+- Existing Firestore and Storage Rules were not changed or deployed.
+- No Cloud Function deployment, Firebase data mutation, project-setting change or billing-plan change was performed.
+- The local blink/head-turn result remains a demo client-reported flag, not trusted liveness or identity proof.
+- Cloud Functions deployment requires Blaze billing; obtain explicit Owner approval before any billing linkage or deployment.
+
+### Verification status
+
+- GitHub source writes completed on `feature/tv1-phase-1`.
+- Node validator tests added but not executed in this environment.
+- Functions TypeScript build not run.
+- Android Gradle assemble and JUnit not run after the Phase 2 changes.
+- Auth/Firestore/Functions/Storage Emulator integration not run.
+- Live Storage upload/callable flow not run.
+- Phase 1 camera acceptance passed per Owner report (7/7).
+
+### Next action
+
+Run `cd functions && npm install && npm test && npm run build`, then from repository root run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`. Wire a debug-only Android Emulator host configuration before Android Emulator integration. Do not deploy live Storage Rules or Functions or change billing without the Project Owner's explicit approval. Stop for Owner acceptance before starting T34.
+
