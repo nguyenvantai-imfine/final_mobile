@@ -254,6 +254,18 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
                         "deliveryAddress");
                 break;
+            case "GIFT":
+                addField("Tên người nhận", "Nhập tên người nhận quà", InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, "recipientName");
+                addField("Số điện thoại người nhận", "Nhập số điện thoại 10 chữ số",
+                        InputType.TYPE_CLASS_PHONE, "recipientPhone");
+                break;
+            case "INSURANCE":
+                addField("Họ tên người được bảo hiểm", "Nhập họ tên", InputType.TYPE_CLASS_TEXT
+                        | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, "insuredName");
+                addField("Ngày bắt đầu bảo hiểm", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
+                        | InputType.TYPE_DATETIME_VARIATION_DATE, "coverageStartDate");
+                break;
             default:
                 break;
         }
@@ -406,6 +418,34 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 details.put("quantity", quantity);
                 break;
             }
+            case "GIFT": {
+                String recipientName = fieldValue("recipientName");
+                String recipientPhone = fieldValue("recipientPhone");
+                if (recipientName.length() < 2 || recipientName.length() > 80) {
+                    throw new IllegalArgumentException("Tên người nhận phải từ 2 đến 80 ký tự.");
+                }
+                if (!recipientPhone.matches("^0[0-9]{9}$")) {
+                    throw new IllegalArgumentException("Số điện thoại người nhận phải gồm 10 chữ số.");
+                }
+                details.put("recipientName", recipientName);
+                details.put("recipientPhone", recipientPhone);
+                details.put("voucherName", detailString("voucherName"));
+                details.put("voucherValue", selectedItem.details.get("voucherValue"));
+                break;
+            }
+            case "INSURANCE": {
+                String insuredName = fieldValue("insuredName");
+                String startDate = fieldValue("coverageStartDate");
+                if (insuredName.length() < 2 || insuredName.length() > 80) {
+                    throw new IllegalArgumentException("Họ tên người được bảo hiểm phải từ 2 đến 80 ký tự.");
+                }
+                requireFutureDate(startDate, "Ngày bắt đầu bảo hiểm");
+                details.put("insuredName", insuredName);
+                details.put("coverageStartDate", startDate);
+                details.put("planName", detailString("planName"));
+                details.put("coverageType", detailString("coverageType"));
+                break;
+            }
             default:
                 throw new IllegalArgumentException("Tiện ích chưa được hỗ trợ.");
         }
@@ -551,7 +591,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private String normalizeCategory(String value) {
         if (value == null) return null;
         String normalized = value.trim().toUpperCase(Locale.ROOT);
-        return normalized.matches("TOPUP|FLIGHT|HOTEL|MOVIE|SHOP") ? normalized : null;
+        return normalized.matches("TOPUP|FLIGHT|HOTEL|MOVIE|SHOP|GIFT|INSURANCE") ? normalized : null;
     }
 
     private String categoryTitle(String value) {
@@ -561,6 +601,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             case "HOTEL": return "Đặt phòng khách sạn";
             case "MOVIE": return "Đặt vé xem phim";
             case "SHOP": return "Mua sắm trực tuyến";
+            case "GIFT": return "Quà tặng điện tử";
+            case "INSURANCE": return "Bảo hiểm";
             default: return "Tiện ích";
         }
     }
