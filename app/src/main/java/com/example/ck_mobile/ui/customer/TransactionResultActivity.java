@@ -119,7 +119,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
         if (demoNotice != null) {
             if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
                 String balanceNotice = balanceAfter > 0L
-                        ? " Số dư tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
+                        ? " Số dư khả dụng của tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
                         : "";
                 demoNotice.setText("Giao dịch mô phỏng nội bộ TDT Bank: số dư tài khoản demo đã được cập nhật và lịch sử đã lưu. Ứng dụng không gửi lệnh tới Napas/ngân hàng nhận."
                         + balanceNotice);
@@ -320,7 +320,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
         lines.add("Phí: " + (fee > 0L ? formatVnd(fee) : "Miễn phí"));
         if (balanceAfter > 0L && "SUCCESS".equalsIgnoreCase(status)
                 && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type))) {
-            lines.add("Số dư sau giao dịch: " + formatVnd(balanceAfter));
+            lines.add("Số dư khả dụng sau giao dịch: " + formatVnd(balanceAfter));
         }
         lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
         lines.add("Thời gian: " + valueOrFallback(time, "—"));
