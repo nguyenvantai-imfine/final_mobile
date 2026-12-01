@@ -28,7 +28,7 @@
 - Client Firestore Rules remain unchanged; Android cannot create/update KYC profiles or audit events directly.
 - Phase 2 tests have been added but not run in this editing environment. Android Gradle build, Node tests, Emulator integration and device backend acceptance are pending.
 - No Storage Rules, Functions or Firestore Rules were deployed. No Firebase data, project settings or billing plan were changed.
-- Cloud Functions deployment requires the Firebase Blaze plan. Do not link a billing account or deploy any Firebase component without separate explicit Project Owner approval.
+- Both Cloud Storage for Firebase and Cloud Functions require the Firebase Blaze plan (Storage requirement effective 2026-02-03). Do not link a billing account, upgrade the project or deploy any Firebase component without separate explicit Project Owner approval.
 - The active source-of-truth handoff is `docs/T33_T34_PHASE_1_HANDOFF.md`. It records exact implementation, acceptance criteria, current test gaps and T34 boundary.
 - Do not confuse this T33 delivery phase with the project-wide **PHASE 1 — SELECTIVE INTEGRATION FROM BRANCH HUY** later in this roadmap; they are separate planning tracks.
 
