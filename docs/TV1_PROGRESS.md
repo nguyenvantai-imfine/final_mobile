@@ -3786,3 +3786,19 @@ Firebase's current documentation confirms both Cloud Storage for Firebase and Cl
 ### Next action
 
 Use Node.js 22 in the `functions` directory, run `npm ci` and `npm test`, then return to repository root and run `./gradlew :app:assembleDebug`. Once source build verification passes, prepare the debug-only Emulator host configuration and validate the Storage + callable flow locally. Keep live Firebase blocked until the Project Owner separately approves the Blaze billing requirement and deployment.
+---
+
+## T33 Phase 2 — Android build and npm audit update (2026-12-02)
+
+- Owner-reported `./gradlew :app:assembleDebug`: **BUILD SUCCESSFUL** (38 actionable tasks, all up-to-date).
+- Combined with the earlier Owner-reported `:app:testDebugUnitTest`: **BUILD SUCCESSFUL**, Android source/build verification is now positive after adding Firebase Storage.
+- Owner ran `npm audit`: **8 Moderate** findings, all reported under the transitive `uuid` advisory chain: `gaxios`, `google-gax`, `@google-cloud/firestore`, `@google-cloud/storage`, `teeny-request` and `retry-request`.
+- npm's proposed `npm audit fix --force` upgrades `firebase-admin` to 14.5.1, which is a major change. No dependency upgrade was performed. The official Firebase Admin release notes say 13.10.0 removed the direct `uuid` dependency and 14.4.0 upgraded Firestore/Storage packages; these notes do not prove that the 13.x branch removes every transitive affected copy. Inspect the actual dependency tree and `npm audit fix --dry-run` before any remediation.
+- Advisory details: https://github.com/advisories/GHSA-w5hq-g745-h8pq. Affected uuid branches are below 11.1.1, 12.0.0, and 13.0.0; fixed releases are 11.1.1, 12.0.1 and 13.0.1.
+- The earlier successful Functions `npm test` was under Node v24.14.1; `functions/package.json` requires Node 22. The active Node version at the time of the later audit is not known because no fresh `node -v` was included. Re-run `npm test` under Node 22.
+- Remote branch inspection found no `functions/package-lock.json`. Check local `git status --short`; after resolving dependency versions, commit the lockfile for deterministic installs. Until then, use `npm install`, not `npm ci`.
+- No `npm audit fix`, `npm audit fix --force`, dependency pin/override, Firebase Rules change, deployment or billing change was performed.
+
+### Next verification
+
+Under Node 22, run `node -v`, then `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request`, `npm audit fix --dry-run` and `npm test`. Review the actual proposal before editing dependencies. Emulator integration and live Storage/Function acceptance remain pending.
