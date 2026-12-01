@@ -78,6 +78,31 @@ Mã tra cứu demo dùng trong ứng dụng:
 
 Mã giống nhau giữa các Customer demo nhưng repository luôn giới hạn truy vấn bằng `ownerUid` của người đăng nhập. Không tìm thấy hoặc đã thanh toán thì không thể tiếp tục. T38 thanh toán mô phỏng bằng một Firestore transaction ghép ba thay đổi: order `UNPAID/PENDING → PAID`, tài khoản Checking demo bị trừ đúng tổng tiền, và ledger `transactions/{txId}` loại `BILL` được tạo. Firestore Rules giới hạn ba thao tác này thành một cặp atomic demo payment. Đây chưa phải thanh toán điện/nước thật; T36 sẽ bổ sung OTP demo và lịch sử thanh toán.
 
+## Bổ sung danh mục tiện ích và hóa đơn Internet cho T39
+
+Các dịch vụ đang hiển thị trong màn hình Utilities được xử lý theo dữ liệu Firestore:
+
+- Điện EVNHCMC, nước SAWACO và Internet TDT Net: tra cứu order BILL thuộc đúng UID, sau đó thanh toán hóa đơn.
+- Nạp điện thoại: chọn nhà mạng và mệnh giá, nhập số điện thoại nhận tiền.
+- Vé máy bay: chọn hãng/hành trình, ngày bay và số hành khách.
+- Khách sạn: chọn phòng, ngày nhận/trả phòng, số đêm và số khách.
+- Vé xem phim: chọn phim/rạp, ngày, suất chiếu và số vé.
+- Mua sắm: chọn sản phẩm, số lượng và địa chỉ giao hàng.
+
+Script `seed-utility-services.js` tạo danh mục `utility_catalog` còn thiếu và hóa đơn Internet BILL cho Customer demo. Nó chỉ tạo document còn thiếu, không ghi đè catalog/order có sẵn, không thay đổi `accounts`, `transactions` hoặc số dư.
+
+Từ thư mục repository root, chạy:
+
+```bash
+cd firebase-seed
+npm run utility-services:dry
+npm run utility-services:apply
+```
+
+Dự kiến danh mục mới có 22 sản phẩm demo; số hóa đơn Internet phụ thuộc số Customer ACTIVE có `isDemo=true` tại thời điểm chạy. Mã tra cứu Internet là `DEMO-INTERNET-001`. Người dùng khác UID không thể tra cứu hóa đơn của Customer đang đăng nhập.
+
+Mọi đơn TOPUP/FLIGHT/HOTEL/MOVIE/SHOP dùng một Firestore transaction duy nhất để tạo order PAID, tạo ledger loại tương ứng và trừ `balance` + `availableBalance` của tài khoản Checking demo. Firestore Rules đối chiếu lại item, nhà cung cấp, giá, số lượng, chi tiết theo loại tiện ích, UID sở hữu và số dư trước/sau; không cho client tự tạo đơn hoặc ledger rời. Đây là luồng mô phỏng, không gửi lệnh sang Viettel/VinaPhone, hãng bay, khách sạn, rạp chiếu hay đơn vị bán hàng thật.
+
 ## Dữ liệu được tạo
 
 | Collection / resource | Số lượng dự kiến |
