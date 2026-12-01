@@ -95,26 +95,25 @@ The existing CCCD input is not included in the callable payload or KYC document.
 
 **Implemented in source:** yes.  
 **Owner Phase 1 device acceptance:** passed 7/7 (Owner-reported, 2026-12-02).  
-**Android Gradle build after Phase 2 changes:** pending.  
-**Node `npm test`:** tests added; execution pending.  
+**Android `:app:testDebugUnitTest`:** Owner-reported `BUILD SUCCESSFUL` on 2026-12-02 (25 actionable tasks; the supplied Gradle output does not show the number of executed test cases).  
+**Functions `npm test`:** Owner-reported success on Node v24.14.1; TypeScript `tsc` build succeeded and Node test runner reported 18 passed / 0 failed (T25 6, T33 KYC validator 7, T12 profile 5).  
+**Node runtime warning:** `functions/package.json` requires Node 22; `npm install` emitted `EBADENGINE` because the environment used Node v24.14.1. Re-run install/tests under Node 22 before accepting the Functions runtime.  
+**Dependency audit:** `npm install` reported 8 moderate vulnerabilities and install-script approval notices; triage with `npm audit` is pending. Do not use `npm audit fix --force` without reviewing dependency changes.  
+**Android `:app:assembleDebug` after Phase 2 changes:** pending.  
 **Functions/Firestore/Storage Emulator integration:** pending.  
 **Live Firebase Storage upload / callable invocation:** not run.  
 **Functions or Storage Rules deployment:** none.
 
-Before acceptance, run:
+Remaining local verification commands:
 
 ```bash
-git switch feature/tv1-phase-1
-git pull --ff-only origin feature/tv1-phase-1
-
+# Switch to Node.js 22.x first; use the committed package-lock.json.
 cd functions
-npm install
+npm ci
 npm test
-npm run build
 
 cd ..
 ./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
 ```
 
 The `npm run serve` script starts Auth, Firestore, Functions and Storage Emulators. The Android app has not yet been wired to emulator host addresses; do not point a device at the live project while believing it is using emulators. Add/test an explicit debug-only emulator configuration before Android Emulator end-to-end testing.
