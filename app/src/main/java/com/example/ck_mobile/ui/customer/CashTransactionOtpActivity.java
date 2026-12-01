@@ -511,8 +511,14 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     }
 
     private void openTransactionResult(String status, String errorMessage, String reference) {
-        openTransactionResult(status, errorMessage, reference, null, amount, interbankFee,
-                accountNumber, interbankBankName, interbankRecipientAccount, description, 0L);
+        boolean interbank = "INTERBANK_TRANSFER".equals(type);
+        String displayRecipientName = interbank
+                ? interbankBankName + " (" + interbankBankCode + ")" : recipientNameMasked;
+        String displayRecipientAccount = interbank
+                ? interbankRecipientAccount : recipientAccountNumber;
+        openTransactionResult(status, errorMessage, reference, null, amount,
+                interbank ? interbankFee : 0L, accountNumber, displayRecipientName,
+                displayRecipientAccount, description, 0L);
     }
 
     private void openTransactionResult(String status, String errorMessage, String reference,
