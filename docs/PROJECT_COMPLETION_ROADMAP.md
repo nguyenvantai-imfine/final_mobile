@@ -26,7 +26,7 @@
 - Project Owner confirmed the T33 Phase 1 Officer camera-capture flow passed all 7 manual device checks on 2026-12-02.
 - Phase 2 source is now implemented on `feature/tv1-phase-1`: Android Firebase Storage upload to a private Customer-scoped path, callable `registerCustomerKyc`, strict callable payload validation, Storage metadata checks, and atomic writes to `kyc/{uid}`, `users/{uid}.kycStatus`, and `audit_logs`.
 - Client Firestore Rules remain unchanged; Android cannot create/update KYC profiles or audit events directly.
-- Phase 2 tests have been added but not run in this editing environment. Android Gradle build, Node tests, Emulator integration and device backend acceptance are pending.
+- Owner-reported verification: `:app:testDebugUnitTest` BUILD SUCCESSFUL; Functions `npm test` passed 18/18 and TypeScript compilation succeeded under Node v24.14.1. The package expects Node 22, so rerun under Node 22. `:app:assembleDebug` after the Phase 2 dependency change, Emulator integration and device backend acceptance remain pending.
 - No Storage Rules, Functions or Firestore Rules were deployed. No Firebase data, project settings or billing plan were changed.
 - Both Cloud Storage for Firebase and Cloud Functions require the Firebase Blaze plan (Storage requirement effective 2026-02-03). Do not link a billing account, upgrade the project or deploy any Firebase component without separate explicit Project Owner approval.
 - The active source-of-truth handoff is `docs/T33_T34_PHASE_1_HANDOFF.md`. It records exact implementation, acceptance criteria, current test gaps and T34 boundary.
