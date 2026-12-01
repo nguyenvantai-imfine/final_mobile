@@ -145,6 +145,7 @@ public class InterbankTransferActivity extends BaseSecureActivity {
                 }
                 @Override public void afterTextChanged(Editable s) {}
             });
+            if (charCount != null) charCount.setText("0/100");
         }
 
         if (amountInput != null) {
@@ -249,8 +250,15 @@ public class InterbankTransferActivity extends BaseSecureActivity {
 
                             Number rawFee = document.get("fee") instanceof Number
                                     ? (Number) document.get("fee") : null;
-                            long fee = rawFee == null ? DEFAULT_INTERBANK_FEE : rawFee.longValue();
-                            if (fee < 0L) fee = DEFAULT_INTERBANK_FEE;
+                            long fee = DEFAULT_INTERBANK_FEE;
+                            if (rawFee != null) {
+                                double rawFeeValue = rawFee.doubleValue();
+                                long wholeFee = rawFee.longValue();
+                                if (Double.isFinite(rawFeeValue) && rawFeeValue == (double) wholeFee
+                                        && wholeFee >= 0L) {
+                                    fee = wholeFee;
+                                }
+                            }
                             banks.add(new BankInfo(code.trim(), name.trim(), fee));
                         }
                     }
