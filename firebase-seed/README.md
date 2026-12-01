@@ -29,6 +29,31 @@ Lệnh trên chỉ in kế hoạch, không ghi dữ liệu. Sau khi đã xác nh
 node seed.js --apply
 ```
 
+## Bổ sung dữ liệu nhà cung cấp mô phỏng cho T35
+
+Không cần chạy lại toàn bộ `seed.js` để bổ sung dữ liệu T35. Script riêng dưới đây chỉ tạo/cập nhật đúng **một document**: `config/payment_providers`. Script không thay đổi Firebase Authentication, hồ sơ người dùng, tài khoản, số dư hoặc lịch sử giao dịch.
+
+```bash
+npm run payment-demo:dry
+```
+
+Lệnh trên chỉ xem trước dữ liệu. Sau khi đã kiểm tra `.env`, Service Account và đúng Firebase project `ebank-final`, chạy:
+
+```bash
+npm run payment-demo:apply
+```
+
+Hoặc chạy trực tiếp:
+
+```bash
+node seed-payment-providers.js
+node seed-payment-providers.js --apply
+```
+
+Cấu hình tạo ba kênh giả lập: TDT QR Demo, TDT Card Demo và TDT Wallet Demo. Mỗi kênh có bốn tình huống kiểm thử: SUCCESS, PENDING, FAILED và CANCELLED. Tình huống ngoài SUCCESS không ghi có vào tài khoản. Với SUCCESS, ứng dụng vẫn yêu cầu hoàn tất bước xác thực demo trước khi ghi ledger vào tài khoản Checking có `isDemo=true`.
+
+Script dùng Firebase Admin SDK trên máy phát triển, cần Service Account có quyền ghi Firestore. Không đưa Service Account JSON hoặc `.env` vào GitHub/APK. Không cần Cloud Functions, Firebase Storage, Stripe hoặc VNPay.
+
 ## Dữ liệu được tạo
 
 | Collection / resource | Số lượng dự kiến |
