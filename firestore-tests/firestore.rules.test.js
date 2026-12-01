@@ -305,6 +305,148 @@ describe("T26 demo internal transfer", () => {
   });
 });
 
+describe("T31 demo interbank transfer", () => {
+  it("allows an atomic sender debit including fee and creates one immutable ledger row", async () => {
+    const db = customerDb("alice");
+    const transactionId = "IBK_demo_transfer_0001";
+    const amount = 100000;
+    const fee = 7000;
+    const totalDebit = amount + fee;
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: 1000000 - totalDebit,
+      availableBalance: 900000 - totalDebit,
+      lastTransactionId: transactionId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + transactionId), {
+      txId: transactionId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      idempotencyKey: transactionId,
+      type: "INTERBANK_TRANSFER",
+      credit: false,
+      toBankCode: "TCB",
+      toBankName: "Techcombank",
+      toAccountNumber: "1900123456789",
+      amount,
+      fee,
+      balanceBefore: 1000000,
+      balanceAfter: 1000000 - totalDebit,
+      availableBalanceBefore: 900000,
+      availableBalanceAfter: 900000 - totalDebit,
+      description: "T31 demo payment",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+
+    await assertSucceeds(batch.commit());
+
+    const source = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    const ledger = await assertSucceeds(getDoc(doc(db, "transactions/" + transactionId)));
+    assert.equal(source.get("balance"), 893000);
+    assert.equal(source.get("availableBalance"), 793000);
+    assert.equal(source.get("lastTransactionId"), transactionId);
+    assert.equal(ledger.get("type"), "INTERBANK_TRANSFER");
+    assert.equal(ledger.get("amount"), amount);
+    assert.equal(ledger.get("fee"), fee);
+    assert.equal(ledger.get("toAccountNumber"), "1900123456789");
+    assert.equal(ledger.get("status"), "SUCCESS");
+  });
+
+  it("denies an interbank debit when the available balance cannot cover amount plus fee", async () => {
+    const db = customerDb("alice");
+    const transactionId = "IBK_demo_transfer_0002";
+    const amount = 950000;
+    const fee = 7000;
+    const totalDebit = amount + fee;
+    const batch = writeBatch(db);
+
+    batch.update(doc(db, "accounts/alice-checking"), {
+      balance: 1000000 - totalDebit,
+      availableBalance: 900000 - totalDebit,
+      lastTransactionId: transactionId,
+      updatedAt: serverTimestamp()
+    });
+    batch.set(doc(db, "transactions/" + transactionId), {
+      txId: transactionId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      idempotencyKey: transactionId,
+      type: "INTERBANK_TRANSFER",
+      credit: false,
+      toBankCode: "TCB",
+      toBankName: "Techcombank",
+      toAccountNumber: "1900123456789",
+      amount,
+      fee,
+      balanceBefore: 1000000,
+      balanceAfter: 1000000 - totalDebit,
+      availableBalanceBefore: 900000,
+      availableBalanceAfter: 900000 - totalDebit,
+      description: "Insufficient funds",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    });
+
+    await assertFails(batch.commit());
+  });
+
+  it("denies a ledger row when the source balance is not changed in the same write", async () => {
+    const db = customerDb("alice");
+    const transactionId = "IBK_demo_transfer_0003";
+
+    await assertFails(setDoc(doc(db, "transactions/" + transactionId), {
+      txId: transactionId,
+      ownerUid: "alice",
+      actorUid: "alice",
+      actorRole: "CUSTOMER",
+      initiatedBy: "CUSTOMER",
+      accountId: "alice-checking",
+      accountNumber: "100000000001",
+      idempotencyKey: transactionId,
+      type: "INTERBANK_TRANSFER",
+      credit: false,
+      toBankCode: "TCB",
+      toBankName: "Techcombank",
+      toAccountNumber: "1900123456789",
+      amount: 100000,
+      fee: 7000,
+      balanceBefore: 1000000,
+      balanceAfter: 893000,
+      availableBalanceBefore: 900000,
+      availableBalanceAfter: 793000,
+      description: "Orphan ledger row",
+      status: "SUCCESS",
+      otpVerified: true,
+      faceVerified: false,
+      channel: "TDT_DEMO",
+      createdAt: serverTimestamp(),
+      completedAt: serverTimestamp(),
+      isDemo: true
+    }));
+  });
+});
+
 describe("TDT Bank Firestore Rules – unauthenticated access", () => {
   it("denies private banking data but permits only valid demo login lookup", async () => {
     const db = testEnv.unauthenticatedContext().firestore();
