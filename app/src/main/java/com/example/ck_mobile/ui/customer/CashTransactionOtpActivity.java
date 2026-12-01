@@ -434,7 +434,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         if ("INTERBANK_TRANSFER".equals(type)) {
             openTransactionResult("SUCCESS",
                     "Mô phỏng hoàn tất. Không gửi lệnh thanh toán tới ngân hàng và không trừ số dư thật.",
-                    buildReference("IBK"));
+                    buildReference("SIM-IBK"));
             return;
         }
 
