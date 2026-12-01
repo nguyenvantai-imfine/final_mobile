@@ -73,7 +73,7 @@
                         android:layout_width="28dp"
                         android:layout_height="28dp"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_tv"
+                        android:src="@drawable/ic_water_drop"
                         android:tint="@color/tdt_brand_primary_container" />
                 </FrameLayout>
             </LinearLayout>
@@ -228,7 +228,7 @@
                                     android:layout_width="20dp"
                                     android:layout_height="20dp"
                                     android:layout_gravity="center"
-                                    android:src="@drawable/ic_tv"
+                                    android:src="@drawable/ic_water_drop"
                                     android:tint="@color/tdt_text_secondary" />
                             </FrameLayout>
 
