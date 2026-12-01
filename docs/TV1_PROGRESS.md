@@ -3763,4 +3763,26 @@ Run `cd functions && npm install && npm test && npm run build`, then from reposi
 ### Billing clarification — verified 2026-12-02
 
 Firebase's current documentation confirms both Cloud Storage for Firebase and Cloud Functions for Firebase require the Blaze plan. The Cloud Storage requirement has applied since 2026-02-03; Spark projects lose bucket read/write access and may receive 402/403 responses. No billing account was linked and no plan was changed. If the current `ebank-final` project remains on Spark, live T33 Phase 2 is blocked pending explicit Project Owner approval. Source changes and local Emulator work may continue. References: https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024 and https://firebase.google.com/docs/functions/faq-and-troubleshooting.
+---
 
+## T33 Phase 2 — Owner verification update (2026-12-02)
+
+### Test evidence received from Project Owner
+
+- `./gradlew :app:testDebugUnitTest`: **BUILD SUCCESSFUL**. Gradle reported 25 actionable tasks (4 executed, 21 up-to-date). The pasted output did not report an individual JUnit test-case count.
+- From `functions/`, `npm install` completed under Node **v24.14.1**. It emitted `EBADENGINE` because `functions/package.json` requires Node **22**. npm also reported 8 moderate vulnerabilities and approval notices for two package install scripts.
+- `npm test`: **passed**. The script first ran `npm run build` (`tsc`, succeeded), then Node test runner reported **18 tests, 18 passed, 0 failed**:
+  - T25 cash transaction validation: 6
+  - T33 KYC payload validation: 7
+  - T12 customer profile validation: 5
+
+### Remaining verification
+
+- Re-run Functions install/tests using Node.js 22 to match the configured Functions runtime. Inspect the 8 moderate npm audit findings (`npm audit`) before making dependency changes; do not run `npm audit fix --force` blindly.
+- Run `./gradlew :app:assembleDebug` after adding Firebase Storage.
+- Auth/Firestore/Functions/Storage Emulator integration and device-side upload/callable acceptance are still pending.
+- No live Firebase deployment, billing change, Storage Rules change or Firestore Rules change has occurred.
+
+### Next action
+
+Use Node.js 22 in the `functions` directory, run `npm ci` and `npm test`, then return to repository root and run `./gradlew :app:assembleDebug`. Once source build verification passes, prepare the debug-only Emulator host configuration and validate the Storage + callable flow locally. Keep live Firebase blocked until the Project Owner separately approves the Blaze billing requirement and deployment.
