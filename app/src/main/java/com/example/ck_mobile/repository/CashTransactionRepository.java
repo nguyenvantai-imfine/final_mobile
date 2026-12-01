@@ -29,15 +29,17 @@ public class CashTransactionRepository {
         private final long amount;
         private final long balanceBefore;
         private final long balanceAfter;
+        private final String description;
 
         Result(String transactionId, String accountNumber, String type, long amount,
-               long balanceBefore, long balanceAfter) {
+               long balanceBefore, long balanceAfter, String description) {
             this.transactionId = transactionId;
             this.accountNumber = accountNumber;
             this.type = type;
             this.amount = amount;
             this.balanceBefore = balanceBefore;
             this.balanceAfter = balanceAfter;
+            this.description = description;
         }
 
         public String getTransactionId() { return transactionId; }
@@ -46,6 +48,7 @@ public class CashTransactionRepository {
         public long getAmount() { return amount; }
         public long getBalanceBefore() { return balanceBefore; }
         public long getBalanceAfter() { return balanceAfter; }
+        public String getDescription() { return description; }
     }
 
     private final FirebaseFirestore db;
@@ -60,6 +63,16 @@ public class CashTransactionRepository {
      */
     public void executeDemoCashTransaction(String uid, String accountId, String type,
                                            long amount, boolean faceVerified, Callback callback) {
+        executeDemoCashTransaction(uid, accountId, type, amount, faceVerified, null, callback);
+    }
+
+    /**
+     * Optional description lets T35 preserve the selected demo provider in the ledger.
+     * Existing T25 callers continue to use the original overload.
+     */
+    public void executeDemoCashTransaction(String uid, String accountId, String type,
+                                           long amount, boolean faceVerified,
+                                           String customDescription, Callback callback) {
         if (callback == null) return;
         if (uid == null || uid.trim().isEmpty() ||
                 accountId == null || accountId.trim().isEmpty()) {
@@ -142,8 +155,17 @@ public class CashTransactionRepository {
             ledgerEntry.put("balanceAfter", balanceAfter);
             ledgerEntry.put("availableBalanceBefore", availableBefore);
             ledgerEntry.put("availableBalanceAfter", availableAfter);
-            ledgerEntry.put("description", "DEPOSIT".equals(type)
-                    ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng");
+            String ledgerDescription = "DEPOSIT".equals(type)
+                    ? "Nạp tiền demo qua ứng dụng" : "Rút tiền demo qua ứng dụng";
+            if ("DEPOSIT".equals(type) && customDescription != null
+                    && !customDescription.trim().isEmpty()) {
+                String normalizedDescription = customDescription.trim();
+                if (normalizedDescription.length() > 100) {
+                    throw new IllegalStateException("Mô tả giao dịch vượt giới hạn cho phép.");
+                }
+                ledgerDescription = normalizedDescription;
+            }
+            ledgerEntry.put("description", ledgerDescription);
             ledgerEntry.put("status", "SUCCESS");
             ledgerEntry.put("otpVerified", !faceVerified);
             ledgerEntry.put("faceVerified", faceVerified);
@@ -157,7 +179,7 @@ public class CashTransactionRepository {
             transaction.set(transactionRef, ledgerEntry);
 
             return new Result(transactionRef.getId(), accountNumber, type, amount,
-                    balanceBefore, balanceAfter);
+                    balanceBefore, balanceAfter, ledgerDescription);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
