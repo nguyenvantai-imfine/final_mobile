@@ -1,8 +1,8 @@
 "use strict";
 
-// T39 utility catalog + Internet bill seeder.
-// Dry-run is the default. --apply creates only missing utility_catalog items
-// and missing demo Internet BILL orders. It never changes balances or ledger rows.
+// Idempotent T39 utility seed.
+// Creates only missing supplemental service_catalog docs, utility_catalog items,
+// and demo Internet/Tuition/TV BILL orders. Never changes accounts or transactions.
 
 const fs = require("node:fs");
 const path = require("node:path");
@@ -25,7 +25,6 @@ loadEnvFile(path.join(__dirname, ".env"));
 
 const APPLY = process.argv.includes("--apply");
 const PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "ebank-final";
-const INTERNET_CODE = "DEMO-INTERNET-001";
 
 async function loadAdmin() {
   const admin = require("firebase-admin");
@@ -62,6 +61,22 @@ function makeCatalogItem(id, category, service, title, description, priceVnd, di
   };
 }
 
+function serviceData(admin, spec, displayOrder) {
+  return {
+    serviceId: spec.serviceId,
+    category: spec.category,
+    providerCode: spec.providerCode,
+    providerName: spec.providerName,
+    title: spec.title,
+    basePrice: spec.basePrice,
+    active: true,
+    displayOrder,
+    details: spec.details || {},
+    updatedAt: admin.firestore.Timestamp.now(),
+    isDemo: true,
+  };
+}
+
 async function main() {
   console.log("\nTDT BANK T39 UTILITY SERVICES SEED");
   console.log("Project: " + PROJECT_ID);
@@ -72,28 +87,87 @@ async function main() {
 
   const admin = await loadAdmin();
   const db = admin.firestore();
+
+  // These four providers are intentionally added here rather than re-running
+  // the root seed, which also seeds users, accounts, transactions and balances.
+  const supplementalServices = [
+    {
+      serviceId: "GIFT_DEMO", category: "GIFT", providerCode: "TDT_GIFT",
+      providerName: "TDT Gift", title: "Quà tặng điện tử demo",
+      basePrice: 100000, details: { productType: "E_VOUCHER" }
+    },
+    {
+      serviceId: "INSURANCE_DEMO", category: "INSURANCE", providerCode: "TDT_INSURANCE",
+      providerName: "TDT Insurance", title: "Bảo hiểm demo",
+      basePrice: 350000, details: { productType: "PERSONAL_AND_TRAVEL" }
+    },
+    {
+      serviceId: "BILL_TUITION", category: "BILL", providerCode: "TDT_TUITION",
+      providerName: "Đại học TDT", title: "Thanh toán học phí",
+      basePrice: 2500000, details: { billType: "TUITION" }
+    },
+    {
+      serviceId: "BILL_TV", category: "BILL", providerCode: "TDT_TV",
+      providerName: "TDT Television", title: "Thanh toán truyền hình",
+      basePrice: 180000, details: { billType: "TV" }
+    },
+  ];
+  const supplementalById = new Map(supplementalServices.map(item => [item.serviceId, item]));
+
   const serviceIds = [
     "MOBILE_VIETTEL", "MOBILE_VINAPHONE",
     "FLIGHT_VNA", "FLIGHT_VJ", "HOTEL_DEMO",
     "MOVIE_CGV", "MOVIE_GALAXY", "SHOP_DEMO", "SHOP_TECH",
-    "BILL_INTERNET"
+    "BILL_INTERNET",
+    ...supplementalServices.map(item => item.serviceId),
   ];
-  const serviceSnapshots = await Promise.all(serviceIds.map(id =>
-    db.collection("service_catalog").doc(id).get()
-  ));
 
   const services = new Map();
+  let serviceCreated = 0;
+  let serviceSkipped = 0;
   for (let index = 0; index < serviceIds.length; index += 1) {
-    const snapshot = serviceSnapshots[index];
-    if (!snapshot.exists || snapshot.get("active") !== true || snapshot.get("isDemo") !== true) {
-      throw new Error("Thiếu service_catalog active demo: " + serviceIds[index]);
+    const serviceId = serviceIds[index];
+    const ref = db.collection("service_catalog").doc(serviceId);
+    const snapshot = await ref.get();
+    const supplemental = supplementalById.get(serviceId);
+
+    if (snapshot.exists) {
+      if (snapshot.get("active") !== true || snapshot.get("isDemo") !== true) {
+        throw new Error("Service không active/demo hoặc không đúng cấu hình: " + serviceId);
+      }
+      const service = {
+        serviceId,
+        category: snapshot.get("category"),
+        providerCode: snapshot.get("providerCode"),
+        providerName: snapshot.get("providerName"),
+        basePrice: Number(snapshot.get("basePrice")),
+      };
+      if (supplemental && (service.category !== supplemental.category
+          || service.providerCode !== supplemental.providerCode
+          || service.providerName !== supplemental.providerName)) {
+        throw new Error("Service catalog đã tồn tại nhưng không khớp cấu hình T39: " + serviceId);
+      }
+      services.set(serviceId, service);
+      serviceSkipped += supplemental ? 1 : 0;
+      continue;
     }
-    services.set(serviceIds[index], {
-      serviceId: serviceIds[index],
-      category: snapshot.get("category"),
-      providerCode: snapshot.get("providerCode"),
-      providerName: snapshot.get("providerName"),
-      basePrice: Number(snapshot.get("basePrice")),
+
+    if (!supplemental) {
+      throw new Error("Thiếu service_catalog active demo: " + serviceId);
+    }
+
+    if (APPLY) {
+      await ref.create(serviceData(admin, supplemental, 13 + supplementalServices.indexOf(supplemental)));
+      serviceCreated += 1;
+    } else {
+      serviceCreated += 1; // Planned creation in dry-run only.
+    }
+    services.set(serviceId, {
+      serviceId: supplemental.serviceId,
+      category: supplemental.category,
+      providerCode: supplemental.providerCode,
+      providerName: supplemental.providerName,
+      basePrice: supplemental.basePrice,
     });
   }
 
@@ -166,16 +240,70 @@ async function main() {
       { productName: option[2], sku: option[0] }));
   });
 
+  const gift = services.get("GIFT_DEMO");
+  items.push(makeCatalogItem("GIFT_TDT_VOUCHER_100K", "GIFT", gift,
+    "Voucher mua sắm 100.000 đ", "E-voucher quà tặng demo",
+    100000, 1, { voucherName: "Voucher mua sắm 100.000 đ", voucherValue: 100000 }));
+  items.push(makeCatalogItem("GIFT_TDT_COFFEE_200K", "GIFT", gift,
+    "Voucher cà phê 200.000 đ", "E-voucher quà tặng demo",
+    200000, 2, { voucherName: "Voucher cà phê 200.000 đ", voucherValue: 200000 }));
+
+  const insurance = services.get("INSURANCE_DEMO");
+  items.push(makeCatalogItem("INSURANCE_ACCIDENT_12M", "INSURANCE", insurance,
+    "An tâm cá nhân 12 tháng", "Gói bảo hiểm tai nạn cá nhân mô phỏng",
+    350000, 1, { planName: "An tâm cá nhân 12 tháng", coverageType: "PERSONAL_ACCIDENT" }));
+  items.push(makeCatalogItem("INSURANCE_TRAVEL_7D", "INSURANCE", insurance,
+    "Du lịch nội địa 7 ngày", "Gói bảo hiểm du lịch mô phỏng",
+    200000, 2, { planName: "Du lịch nội địa 7 ngày", coverageType: "TRAVEL" }));
+
   const usersSnapshot = await db.collection("users")
     .where("role", "==", "CUSTOMER").get();
   const customers = usersSnapshot.docs.filter(doc =>
     doc.get("status") === "ACTIVE" && doc.get("isDemo") === true
   );
   const now = new Date();
-  console.log("Utility catalog items expected: " + items.length);
-  console.log("Active demo Customers for Internet bills: " + customers.length);
-  console.log("Internet bill customer code: " + INTERNET_CODE);
+  const month = dateStamp(now);
+  const billSpecs = [
+    {
+      serviceId: "BILL_INTERNET", orderPrefix: "T39-INTERNET",
+      itemTitle: "Hóa đơn Internet", customerCode: "DEMO-INTERNET-001",
+      period: month, total: 220000, daysUntilDue: 15,
+      detail: (customer, index) => ({
+        demo: true, customerName: customer.get("fullName") || "Khách hàng demo",
+        serviceAddress: customer.get("address") || "TP. Hồ Chí Minh (dữ liệu mô phỏng)",
+        packageName: "Internet cáp quang Demo 300 Mbps",
+        reference: "NET-" + String(index + 1).padStart(3, "0"),
+      })
+    },
+    {
+      serviceId: "BILL_TUITION", orderPrefix: "T39-TUITION",
+      itemTitle: "Hóa đơn học phí", customerCode: "DEMO-TUITION-001",
+      period: "HK1/2026-2027", total: 2500000, daysUntilDue: 20,
+      detail: (customer, index) => ({
+        demo: true, customerName: customer.get("fullName") || "Sinh viên demo",
+        studentCode: "DEMO-STUDENT-" + String(index + 1).padStart(3, "0"),
+        semester: "Học kỳ I năm học 2026–2027",
+        consumption: "Học phí và lệ phí học kỳ I",
+      })
+    },
+    {
+      serviceId: "BILL_TV", orderPrefix: "T39-TV",
+      itemTitle: "Hóa đơn truyền hình", customerCode: "DEMO-TV-001",
+      period: month, total: 180000, daysUntilDue: 15,
+      detail: (customer, index) => ({
+        demo: true, customerName: customer.get("fullName") || "Thuê bao demo",
+        serviceAddress: customer.get("address") || "TP. Hồ Chí Minh (dữ liệu mô phỏng)",
+        meterCode: "TV-" + String(index + 1).padStart(3, "0"),
+        packageName: "Truyền hình số Premium Demo",
+      })
+    },
+  ];
 
+  console.log("Supplemental service documents planned: " + serviceCreated);
+  console.log("Supplemental service documents already present: " + serviceSkipped);
+  console.log("Utility catalog items expected: " + items.length);
+  console.log("Active demo Customers for Internet/Tuition/TV bills: " + customers.length);
+  console.log("Demo bill customer codes: Internet / Tuition / TV");
   if (!APPLY) {
     console.log("DRY-RUN: chưa ghi dữ liệu. Chạy npm run utility-services:apply để tạo dữ liệu còn thiếu.");
     return;
@@ -196,50 +324,47 @@ async function main() {
 
   let billsCreated = 0;
   let billsSkipped = 0;
-  const internetService = services.get("BILL_INTERNET");
   for (let index = 0; index < customers.length; index += 1) {
     const customer = customers[index];
-    const orderId = "T39-INTERNET-" + customer.id;
-    const bill = {
-      ownerUid: customer.id,
-      serviceId: "BILL_INTERNET",
-      type: "BILL",
-      itemId: "BILL_INTERNET",
-      itemTitle: "Hóa đơn Internet",
-      providerName: internetService.providerName,
-      customerCode: INTERNET_CODE,
-      period: dateStamp(now),
-      dueDate: admin.firestore.Timestamp.fromDate(new Date(now.getTime() + 15 * 86400000)),
-      quantity: 1,
-      unitPrice: 220000,
-      total: 220000,
-      status: "UNPAID",
-      transactionId: null,
-      details: {
-        demo: true,
-        customerName: customer.get("fullName") || "Khách hàng demo",
-        serviceAddress: customer.get("address") || "TP. Hồ Chí Minh (dữ liệu mô phỏng)",
-        packageName: "Internet cáp quang Demo 300 Mbps",
-        reference: "NET-" + String(index + 1).padStart(3, "0"),
-      },
-      createdAt: admin.firestore.Timestamp.fromDate(now),
-      isDemo: true,
-    };
-    try {
-      await db.collection("orders").doc(orderId).create(bill);
-      billsCreated += 1;
-    } catch (error) {
-      if (error.code === 6 || error.code === "already-exists") billsSkipped += 1;
-      else throw error;
+    for (const spec of billSpecs) {
+      const service = services.get(spec.serviceId);
+      const orderId = spec.orderPrefix + "-" + customer.id;
+      const bill = {
+        ownerUid: customer.id,
+        serviceId: spec.serviceId,
+        type: "BILL",
+        itemId: spec.serviceId,
+        itemTitle: spec.itemTitle,
+        providerName: service.providerName,
+        customerCode: spec.customerCode,
+        period: spec.period,
+        dueDate: admin.firestore.Timestamp.fromDate(new Date(now.getTime() + spec.daysUntilDue * 86400000)),
+        quantity: 1,
+        unitPrice: spec.total,
+        total: spec.total,
+        status: "UNPAID",
+        transactionId: null,
+        details: spec.detail(customer, index),
+        createdAt: admin.firestore.Timestamp.fromDate(now),
+        isDemo: true,
+      };
+      try {
+        await db.collection("orders").doc(orderId).create(bill);
+        billsCreated += 1;
+      } catch (error) {
+        if (error.code === 6 || error.code === "already-exists") billsSkipped += 1;
+        else throw error;
+      }
     }
   }
 
   console.log("\nT39 UTILITY SERVICES SEED COMPLETE");
-  console.log("Catalog created: " + catalogCreated);
-  console.log("Catalog skipped (already existed): " + catalogSkipped);
-  console.log("Internet bills created: " + billsCreated);
-  console.log("Internet bills skipped (already existed): " + billsSkipped);
-  console.log("Collections written: utility_catalog, orders");
+  console.log("Supplemental services created: " + serviceCreated);
+  console.log("Utility catalog created: " + catalogCreated);
+  console.log("Utility catalog skipped (already existed): " + catalogSkipped);
+  console.log("Internet/Tuition/TV bills created: " + billsCreated);
+  console.log("Bills skipped (already existed): " + billsSkipped);
+  console.log("Collections written: service_catalog, utility_catalog, orders");
   console.log("Accounts and transactions were not modified.");
 }
 
