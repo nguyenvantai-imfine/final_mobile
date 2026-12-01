@@ -41,6 +41,8 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
         if (promoBanner != null) promoBanner.setVisibility(View.GONE);
         if (tvPendingBills != null) tvPendingBills.setText("Đang tải hóa đơn...");
         CustomerNavigation.bind(this);
+        bindBillShortcut(R.id.utility_electric, "ELEC_EVNHCMC");
+        bindBillShortcut(R.id.utility_water, "WATER_SAWACO");
 
         View clearSearch = findViewById(R.id.btn_clear_search);
         EditText search = findViewById(R.id.utility_search);
@@ -110,6 +112,17 @@ public class CustomerUtilitiesActivity extends BaseSecureActivity {
                 if (tvPendingBills != null) tvPendingBills.setText("Không tải được hóa đơn");
                 Toast.makeText(CustomerUtilitiesActivity.this, message, Toast.LENGTH_LONG).show();
             }
+        });
+    }
+
+    private void bindBillShortcut(int viewId, String serviceId) {
+        View item = findViewById(viewId);
+        if (item == null) return;
+        item.setOnClickListener(v -> {
+            android.content.Intent intent = new android.content.Intent(
+                    CustomerUtilitiesActivity.this, UtilityBillPaymentActivity.class);
+            intent.putExtra(UtilityBillPaymentActivity.EXTRA_SERVICE_ID, serviceId);
+            startActivity(intent);
         });
     }
 
