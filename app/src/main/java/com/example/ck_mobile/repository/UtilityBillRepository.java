@@ -267,10 +267,12 @@ public class UtilityBillRepository {
             bill.address = safeText(asString(details.get("address")),
                     safeText(asString(details.get("serviceAddress")), "TP. Hồ Chí Minh"));
             bill.meterCode = safeText(asString(details.get("meterCode")),
-                    safeText(asString(details.get("serviceAddress")), ""));
+                    safeText(asString(details.get("studentCode")),
+                            safeText(asString(details.get("serviceAddress")), "")));
             bill.packageName = safeText(asString(details.get("packageName")), "");
             bill.consumption = safeText(asString(details.get("consumption")),
-                    safeText(asString(details.get("packageName")), ""));
+                    safeText(asString(details.get("semester")),
+                            safeText(asString(details.get("packageName")), "")));
         } else {
             bill.customerName = "Khách hàng demo";
             bill.address = "TP. Hồ Chí Minh";
