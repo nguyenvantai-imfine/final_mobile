@@ -18,7 +18,13 @@ npm install
 npm test
 ```
 
-The test command starts the Firestore Emulator, loads the repository's `../firestore.rules`, runs the Node.js test suite, and stops the emulator when the tests finish.
+To run only electricity/water/Internet bills and all five T39 utility checkout categories:
+
+```bash
+npm run test:utilities
+```
+
+The test commands start the Firestore Emulator, load the repository's `../firestore.rules`, run the Node.js test suite, and stop the emulator when the tests finish.
 
 ## Coverage
 
@@ -29,7 +35,8 @@ The test command starts the Firestore Emulator, loads the repository's `../fires
 - Locked-customer restrictions
 - Customer reference-data reads and chat-message append constraints
 - Denial of client writes to accounts, transactions, OTP, KYC, rates and audit logs
-- T38's narrow atomic demo BILL payment exception: order ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
+- T38's narrow atomic demo BILL payment exception: EVNHCMC, SAWACO and TDT Net Internet bill ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
+- T39 TOPUP, FLIGHT, HOTEL, MOVIE and SHOP purchases: Firestore catalog price/provider verification, category-specific order details, atomic paid order + Checking debit + immutable ledger, and denial of price tampering, unpaired orders and cross-customer account writes
 - Officer read permissions and denial of privileged client-side writes
 - Demo-only account lookup
 
