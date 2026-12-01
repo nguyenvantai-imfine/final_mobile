@@ -280,7 +280,7 @@
                                 android:background="@drawable/bg_dot_error" />
 
                             <TextView
-                                android:id="@+id/text_error_reference"
+                                android:id="@+id/text_error_status"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="@string/tx_result_failure_attempt_status"
@@ -289,6 +289,14 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/text_error_reference"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textColor="@color/tdt_text_secondary"
+                        android:textSize="11sp" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
