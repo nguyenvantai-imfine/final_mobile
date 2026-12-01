@@ -149,9 +149,10 @@ public class TransactionResultActivity extends BaseSecureActivity {
                 errorMessage == null || errorMessage.trim().isEmpty()
                         ? "Giao dịch chưa được hoàn tất. Vui lòng kiểm tra thông tin và thử lại."
                         : errorMessage.trim());
+        setText(R.id.text_error_status, "Không thành công");
         setText(R.id.text_error_reference,
                 reference == null || reference.trim().isEmpty()
-                        ? "Chưa có mã tham chiếu" : "Mã: " + reference);
+                        ? "Chưa có mã tham chiếu" : "Mã tham chiếu: " + reference);
         setText(R.id.text_error_type, transactionTypeLabel(type));
         setText(R.id.text_error_source_name, "Tài khoản nguồn");
         setText(R.id.text_error_source_number, maskAccount(senderAccount));
