@@ -36,8 +36,10 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
 
     private static final String ELECTRIC_SERVICE = "ELEC_EVNHCMC";
     private static final String WATER_SERVICE = "WATER_SAWACO";
+    private static final String INTERNET_SERVICE = "BILL_INTERNET";
     private static final String ELECTRIC_CODE = "DEMO-ELECTRIC-001";
     private static final String WATER_CODE = "DEMO-WATER-001";
+    private static final String INTERNET_CODE = "DEMO-INTERNET-001";
 
     private String serviceId;
     private String uid;
@@ -64,7 +66,9 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
 
         serviceId = getIntent().getStringExtra(EXTRA_SERVICE_ID);
         final boolean electric = ELECTRIC_SERVICE.equals(serviceId);
-        if (!electric && !WATER_SERVICE.equals(serviceId)) {
+        final boolean water = WATER_SERVICE.equals(serviceId);
+        final boolean internet = INTERNET_SERVICE.equals(serviceId);
+        if (!electric && !water && !internet) {
             Toast.makeText(this, "Loại hóa đơn không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -72,6 +76,7 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
 
         setContentView(electric
                 ? R.layout.activity_electric_bill_payment
+                : internet ? R.layout.activity_internet_bill_payment
                 : R.layout.activity_water_bill_payment);
 
         FirebaseUser user = auth.getCurrentUser();
@@ -98,9 +103,12 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
             payButton.setOnClickListener(v -> onPrimaryAction());
         }
 
-        View providerAlternative = findViewById(electric
+        View providerAlternative = internet ? null : findViewById(electric
                 ? R.id.provider_south : R.id.provider_dongnai);
         if (providerAlternative != null) providerAlternative.setVisibility(View.GONE);
+
+        View backButton = findViewById(R.id.btn_back);
+        if (backButton != null) backButton.setOnClickListener(v -> finish());
 
         View scanButton = findViewById(electric
                 ? R.id.btn_scan_bill : R.id.btn_scan_water_bill);
@@ -128,7 +136,8 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
             });
         }
 
-        setStatus("Nhập mã mẫu: " + (electric ? ELECTRIC_CODE : WATER_CODE));
+        String sampleCode = electric ? ELECTRIC_CODE : water ? WATER_CODE : INTERNET_CODE;
+        setStatus("Nhập mã mẫu: " + sampleCode);
         loadCheckingAccount();
     }
 
@@ -234,6 +243,12 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
             setText(R.id.tv_bill_owner, bill.customerName);
             setText(R.id.tv_bill_address, bill.address);
             setText(R.id.tv_bill_due, formatDate(bill.dueDate));
+        } else if (INTERNET_SERVICE.equals(serviceId)) {
+            setText(R.id.tv_water_due_date, formatDate(bill.dueDate));
+            setText(R.id.tv_water_customer_name, bill.customerName);
+            setText(R.id.tv_water_meter_code, bill.address);
+            setText(R.id.tv_water_consumption, bill.packageName);
+            setText(R.id.tv_water_provider, bill.providerName);
         } else {
             setText(R.id.tv_water_due_date, formatDate(bill.dueDate));
             setText(R.id.tv_water_customer_name, bill.customerName);
@@ -252,7 +267,7 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
                         + "\nKỳ hóa đơn: " + currentBill.period
                         + "\nSố tiền: " + formatVnd(currentBill.total)
                         + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                        + "\n\nĐây là giao dịch mô phỏng. Không kết nối nhà cung cấp điện/nước thật.")
+                        + "\n\nĐây là giao dịch mô phỏng. Không kết nối nhà cung cấp thật.")
                 .setNegativeButton("Kiểm tra lại", null)
                 .setPositiveButton("Xác nhận thanh toán", (dialog, which) -> payBill())
                 .show();
