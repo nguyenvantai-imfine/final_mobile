@@ -1118,9 +1118,15 @@ describe("T38 demo utility bill payment", () => {
   });
 
   it("T38 allows an atomic tuition bill payment for the demo university", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "accounts/alice-checking"), {
+        balance: 5000000,
+        availableBalance: 4900000
+      });
+    });
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(
-      db, "t38-tuition-tx-001", 2500000, "t38-tuition-alice"
+      db, "t38-tuition-tx-001", 2500000, "t38-tuition-alice", 5000000, 4900000
     ).commit());
   });
 
