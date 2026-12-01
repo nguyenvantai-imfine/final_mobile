@@ -938,3 +938,13 @@ These decisions supersede the original T35/T36/T37 delivery approach where it co
 **Status:** T35 source implementation committed to `feature/tv1-phase-1`. JavaScript seeder syntax, package JSON, gateway layout IDs and Manifest registration passed static checks. The seed has **not** been applied to Firebase. Android Gradle build, JUnit, Firestore Emulator/Rules and physical-device acceptance remain pending. Do not mark T35 complete until those checks pass.
 
 **Owner validation:** from the repository root run `cd firebase-seed`, `npm install` (only if dependencies are not installed), `npm run payment-demo:dry`, inspect the target project, then explicitly run `npm run payment-demo:apply`. Return to the repository root and run `./gradlew :app:assembleDebug` and `./gradlew :app:testDebugUnitTest`, followed by device checks for all four outcomes and balance/ledger reconciliation.
+
+## Project Owner execution update — 2026-12-02 (T35 → T38)
+
+- Owner accepted T35 after reporting all four demo payment outcomes (SUCCESS, PENDING, FAILED, CANCELLED) behave correctly. Android `:app:assembleDebug` and `:app:testDebugUnitTest` were Owner-reported **BUILD SUCCESSFUL**.
+- Execution now follows the dependency chain **T35 → T38 → T36 → T37**. T38 is the electricity/water BILL order lookup and demo payment prerequisite for T36's utility OTP/history.
+- T38 source has been added on `feature/tv1-phase-1`: Firestore-seeded sample orders in the canonical `orders` collection, dynamic Electricity/Water screen bindings, Customer Utilities navigation, an atomic demo Checking debit + order PAID transition + BILL ledger row, and narrow matching Firestore Rules.
+- T38 seed script is isolated and opt-in: `cd firebase-seed && npm run utility-bills:dry`; only after reviewing the project and dry-run, `npm run utility-bills:apply`. It creates missing T38 demo orders only; it does not rewrite existing customer/account/ledger data.
+- T38 validation is pending. Do not deploy `firestore.rules` until `cd firestore-tests && npm test` passes. Do not mark T38 complete until Android build/unit tests, Rules Emulator tests, seed result and device scenarios are confirmed.
+- T36 must add its demo OTP gate and utility payment history after T38 acceptance. T37 remains direct-download signed APK, after the feature set is stable.
+- Keep Firebase Spark-only constraints: no Cloud Functions deployment, no Storage dependency, no Stripe/VNPay/live utility provider, and no billing upgrade. The T38 bill/payment path is explicitly limited to pre-seeded demo orders and demo Checking accounts.
