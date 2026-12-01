@@ -35,8 +35,8 @@ The test commands start the Firestore Emulator, load the repository's `../firest
 - Locked-customer restrictions
 - Customer reference-data reads and chat-message append constraints
 - Denial of client writes to accounts, transactions, OTP, KYC, rates and audit logs
-- T38's narrow atomic demo BILL payment exception: EVNHCMC, SAWACO and TDT Net Internet bill ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
-- T39 TOPUP, FLIGHT, HOTEL, MOVIE and SHOP purchases: Firestore catalog price/provider verification, category-specific order details, atomic paid order + Checking debit + immutable ledger, and denial of price tampering, unpaired orders and cross-customer account writes
+- T38's narrow atomic demo BILL payment exception: EVNHCMC, SAWACO, TDT Net Internet, tuition and television invoice ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
+- T39 TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE purchases: Firestore catalog price/provider verification, category-specific order details, atomic paid order + Checking debit + immutable ledger, and denial of price tampering, insufficient balance, catalog-detail tampering, unpaired orders and cross-customer account writes
 - Officer read permissions and denial of privileged client-side writes
 - Demo-only account lookup
 
