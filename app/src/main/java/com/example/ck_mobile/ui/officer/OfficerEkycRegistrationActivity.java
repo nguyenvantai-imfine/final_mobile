@@ -347,6 +347,8 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
                         btnSubmit.setEnabled(false);
                         btnSubmit.setText("Đã lưu hồ sơ eKYC");
                     }
+                    View backButton = findViewById(R.id.btn_back);
+                    if (backButton != null) backButton.setEnabled(true);
                     Toast.makeText(this,
                             "Đăng ký eKYC thành công. Hồ sơ đang chờ Officer duyệt.",
                             Toast.LENGTH_LONG).show();
@@ -396,6 +398,8 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
                     ? "Thử lưu hồ sơ eKYC lại"
                     : "Thử tải ảnh và lưu lại");
         }
+        View backButton = findViewById(R.id.btn_back);
+        if (backButton != null) backButton.setEnabled(true);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
@@ -405,8 +409,6 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
             btnSubmit.setText(enabled ? "Lưu hồ sơ eKYC" : "Đang xử lý...");
         }
         if (btnCaptureFace != null) btnCaptureFace.setEnabled(false);
-        View backButton = findViewById(R.id.btn_back);
-        if (backButton != null) backButton.setEnabled(enabled);
     }
 
     @Override
