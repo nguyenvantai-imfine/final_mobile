@@ -33,7 +33,10 @@ node seed.js --apply
 
 Không cần chạy lại toàn bộ `seed.js` để bổ sung dữ liệu T35. Script riêng dưới đây chỉ tạo/cập nhật đúng **một document**: `config/payment_providers`. Script không thay đổi Firebase Authentication, hồ sơ người dùng, tài khoản, số dư hoặc lịch sử giao dịch.
 
+Từ thư mục gốc repository, vào thư mục seed trước:
+
 ```bash
+cd firebase-seed
 npm run payment-demo:dry
 ```
 
@@ -76,7 +79,7 @@ Script dùng Firebase Admin SDK trên máy phát triển, cần Service Account 
 | `config` | 1 |
 | **Tổng Firestore documents** | **781** |
 
-Tất cả bản ghi đều là dữ liệu giả lập. Script không tạo OTP đang hiệu lực và không upload ảnh KYC.
+Tất cả bản ghi đều là dữ liệu giả lập. Script không tạo OTP đang hiệu lực và không upload ảnh KYC. Bộ seed cơ sở ở bảng trên vẫn là 781 documents; script T35 bổ sung riêng 1 document `config/payment_providers`.
 
 ## Đăng nhập demo
 
