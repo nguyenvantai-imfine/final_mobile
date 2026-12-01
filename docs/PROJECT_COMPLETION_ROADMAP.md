@@ -856,3 +856,20 @@ See `docs/T26_T27_COMPLETION_T28_HANDOFF.md` for exact files and commands.
 - Ledger flags are mutually exclusive: high-value face path stores faceVerified=true, otpVerified=false; low-value OTP path stores faceVerified=false, otpVerified=true.
 - Firestore Rules enforce the mutually exclusive flags and configured threshold. Added two negative Rules tests for conflicting high-value OTP flags.
 - Source and Rules correction committed on feature/tv1-phase-1; post-correction Gradle, JUnit, Rules Emulator and device acceptance remain pending. Do not deploy Rules until Emulator tests pass and Owner approves.
+
+---
+
+## 8.4. T31 interbank transfer simulation and T32 shared result (2026-12-01)
+
+### T31 — Interbank transfer (simulation)
+- The workbook defines T31 as a bank-list/bank-code/fee/OTP flow and accepts a successful simulated interbank transfer. It does not supply a real bank/Napas integration contract.
+- Customer Home now opens a transfer chooser for internal TDT transfer or interbank simulation. The interbank form loads the signed-in Customer's own ACTIVE Checking account, reads the bank catalog, supports a fallback demo list, displays bank code and demo fee, validates the 6–20 digit destination account and checks amount + fee against available balance.
+- Low-value requests use the existing in-app demo OTP. Requests at/above the configured T30 threshold use the existing face challenge and complete without OTP after face success.
+- The interbank path returns a SIM-IBK result reference but does not write account balances or transaction ledger records. It does not contact an external bank or Napas. The fallback fee is a coursework placeholder, not a quoted bank tariff.
+
+### T32 — Shared transaction result/receipt
+- The shared TransactionResultActivity now receives T31 interbank simulation, T25 deposit/withdraw and T26 internal-transfer results.
+- Success/failure values are data-bound into the shared layouts. The screen supports reference copy, text sharing and PDF receipt save through Android's document picker.
+- Demo labels now avoid implying real interbank settlement, PCI-DSS certification or TDT Shield insurance.
+
+**Status:** T31/T32 source implemented on feature/tv1-phase-1. Android build, unit tests and device acceptance are pending. No Firestore Rules, live Firebase data, Functions, Storage or external-bank integration changed. See Session 62 in docs/TV1_PROGRESS.md for file list and validation boundary.
