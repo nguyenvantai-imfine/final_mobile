@@ -3812,3 +3812,28 @@ Under Node 22, run `node -v`, then `npm ls uuid firebase-admin @google-cloud/fir
 - Decision: do not run `npm audit fix` or `npm audit fix --force` yet. First switch to Node 22, inspect `npm ls uuid firebase-admin @google-cloud/firestore @google-cloud/storage google-gax gaxios teeny-request retry-request`, then review the dry-run and a controlled dependency update plan.
 - The `gaxios` downgrade is only reported as a dry-run simulation; it must not be treated as a committed or installed fix.
 - Android `:app:assembleDebug` and `:app:testDebugUnitTest` were both Owner-reported BUILD SUCCESSFUL earlier in this verification cycle. Emulator integration and live Storage/callable acceptance remain pending.
+---
+
+## T33 Phase 2 — scoped UUID dependency override (2026-12-02)
+
+- Owner confirmed Node.js `v22.23.5` is installed and active.
+- Owner's dependency tree showed `uuid@9.0.1` under `google-gax@4.6.1`, `gaxios@6.7.1` and `teeny-request@9.0.0`, through Firestore 7.11.6 and Storage 7.22.0 under Firebase Admin 13.10.0.
+- npm's forced fix proposed Firebase Admin 14.5.1. Avoid upgrading Admin alone: `firebase-functions@6.6.0` has a peer range ending before Admin 14. A coordinated Admin14 + Functions7 upgrade would be a larger major migration.
+- Following Firebase Admin maintainers' published guidance, added `"overrides": { "uuid": "^11.1.1" }` to `functions/package.json`. UUID 11 retains CommonJS support; UUID 12 removes it. References: https://github.com/firebase/firebase-admin-node/issues/3221 and https://github.com/uuidjs/uuid.
+- Source change commit: `c20d509fc04bca0be5a4dd95ece4b87881441e9f`.
+- The override is **not yet validated** on the Owner's local install. Do not mark the advisory fixed until local `npm ls uuid`, `npm audit` and `npm test` have been run after `npm install`.
+- Remote `functions/package-lock.json` was absent at the last inspection. The Owner should commit the generated lockfile together with the reviewed package manifest so CI/Cloud Functions install is reproducible.
+
+### Owner next steps
+
+```bash
+# Ensure the prompt shows Node v22.23.5.
+node -v
+cd functions
+npm install
+npm ls uuid
+npm audit
+npm test
+```
+
+If the override produces only patched UUID 11.1.1+ instances, `npm audit` is clean for this advisory and all 18 tests pass, commit `functions/package.json` and `functions/package-lock.json` together. If npm shows incompatible package/API errors or audit findings remain, stop and send the full output before further changes.
