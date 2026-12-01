@@ -521,10 +521,14 @@ describe("T31 demo interbank transfer", () => {
     );
 
     const unchangedSource = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
-    const absentLedger = await assertSucceeds(getDoc(doc(db, "transactions/" + transactionId)));
+    let absentLedgerExists = true;
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const ledger = await getDoc(doc(context.firestore(), "transactions/" + transactionId));
+      absentLedgerExists = ledger.exists();
+    });
     assert.equal(unchangedSource.get("balance"), 1000000);
     assert.equal(unchangedSource.get("availableBalance"), 900000);
-    assert.equal(absentLedger.exists(), false);
+    assert.equal(absentLedgerExists, false);
   });
 
   it("denies a ledger row when the source balance is not changed in the same write", async () => {
