@@ -8,17 +8,19 @@ import android.widget.EditText;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResult;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
+import com.example.ck_mobile.ui.customer.CustomerEkycFaceActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
-import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.io.File;
 
 /**
  * T33: Officer hỗ trợ đăng ký sinh trắc học cho KH
@@ -33,8 +35,6 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
     public static final String EXTRA_CUSTOMER_UID = "officer_ekyc_customer_uid";
     public static final String EXTRA_CUSTOMER_NAME = "officer_ekyc_customer_name";
 
-    private FirebaseFirestore db;
-    private FirebaseAuth auth;
     private String customerUid;
     private String customerName;
 
@@ -45,6 +45,14 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
     private Button btnSubmit;
 
     private boolean faceCaptured = false;
+    private boolean faceChallengePassed = false;
+    private File capturedFaceImage;
+
+    private final ActivityResultLauncher<Intent> faceCaptureLauncher =
+            registerForActivityResult(
+                    new ActivityResultContracts.StartActivityForResult(),
+                    this::onFaceCaptureResult
+            );
 
     @Override
     protected String getRequiredRole() {
@@ -56,13 +64,15 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_officer_ekyc_registration);
 
-        db = FirebaseFirestore.getInstance();
-        auth = FirebaseAuth.getInstance();
-
         customerUid = getIntent().getStringExtra(EXTRA_CUSTOMER_UID);
         customerName = getIntent().getStringExtra(EXTRA_CUSTOMER_NAME);
 
         initViews();
+        if (customerUid == null || customerUid.trim().isEmpty()) {
+            Toast.makeText(this, "Thiếu khách hàng cần hỗ trợ eKYC.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
         loadCustomerInfo();
     }
 
@@ -84,6 +94,7 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
 
         if (btnSubmit != null) {
             btnSubmit.setOnClickListener(v -> submitEkyc());
+            btnSubmit.setText("Lưu hồ sơ eKYC (giai đoạn 2)");
             btnSubmit.setEnabled(false);
         }
 
@@ -101,85 +112,113 @@ public class OfficerEkycRegistrationActivity extends BaseSecureActivity {
             db.collection("users").document(customerUid)
                     .get()
                     .addOnSuccessListener(this, doc -> {
-                        if (doc.exists()) {
-                            String cccd = doc.getString("cccdNumber");
+                        if (!doc.exists()
+                                || !"CUSTOMER".equalsIgnoreCase(doc.getString("role"))
+                                || !"ACTIVE".equalsIgnoreCase(doc.getString("status"))) {
+                            Toast.makeText(this, "Khách hàng không tồn tại, không hoạt động hoặc không hợp lệ.",
+                                    Toast.LENGTH_LONG).show();
+                            finish();
+                            return;
+                        }
+                        String cccd = doc.getString("cccdNumber");
                             String name = doc.getString("fullName");
                             if (cccd != null && etCccdNumber != null) {
                                 etCccdNumber.setText(cccd);
                                 etCccdNumber.setEnabled(false);
                             }
-                            if (name != null && etFullName != null && customerName == null) {
-                                etFullName.setText(name);
-                                etFullName.setEnabled(false);
-                            }
+                        if (name != null && etFullName != null && customerName == null) {
+                            etFullName.setText(name);
+                            etFullName.setEnabled(false);
                         }
+                    })
+                    .addOnFailureListener(this, error -> {
+                        Toast.makeText(this, "Không thể tải hồ sơ khách hàng: " + error.getMessage(),
+                                Toast.LENGTH_LONG).show();
+                        finish();
                     });
         }
     }
 
     private void captureFace() {
-        // Launch face capture activity
-        Intent intent = new Intent(this, com.example.ck_mobile.ui.customer.CustomerEkycFaceActivity.class);
-        startActivityForResult(intent, 1001);
+        Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+        intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE,
+                CustomerEkycFaceActivity.PURPOSE_OFFICER_KYC_REGISTRATION);
+        intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, customerUid);
+        intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_NAME, customerName);
+        faceCaptureLauncher.launch(intent);
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == 1001 && resultCode == RESULT_OK) {
-            faceCaptured = true;
-            if (tvCaptureStatus != null) {
-                tvCaptureStatus.setText("Đã chụp ảnh khuôn mặt ✓");
+    private void onFaceCaptureResult(ActivityResult result) {
+        if (isFinishing() || isDestroyed()) return;
+        if (result == null || result.getResultCode() != RESULT_OK || result.getData() == null) {
+            Toast.makeText(this, "Chưa nhận được ảnh. Hồ sơ chưa được gửi.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Intent data = result.getData();
+        String path = data.getStringExtra(CustomerEkycFaceActivity.EXTRA_CAPTURED_IMAGE_PATH);
+        boolean challengePassed = data.getBooleanExtra(
+                CustomerEkycFaceActivity.EXTRA_FACE_CHALLENGE_PASSED, false);
+        File image = resolveCapturedImage(path);
+        if (!challengePassed || image == null) {
+            Toast.makeText(this,
+                    "Ảnh chụp hoặc kết quả kiểm tra thao tác không hợp lệ. Vui lòng thử lại.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        if (capturedFaceImage != null && capturedFaceImage.exists()) {
+            capturedFaceImage.delete();
+        }
+        capturedFaceImage = image;
+        faceChallengePassed = true;
+        faceCaptured = true;
+
+        if (tvCaptureStatus != null) {
+            tvCaptureStatus.setText("Đã nhận ảnh tạm và hoàn tất chuỗi thao tác khuôn mặt demo ✓");
+        }
+        if (btnCaptureFace != null) btnCaptureFace.setText("Chụp lại ảnh khuôn mặt");
+        // Phase 1 ends at a validated in-app capture handoff. Do not write fake KYC data.
+        if (btnSubmit != null) btnSubmit.setEnabled(false);
+        Toast.makeText(this,
+                "Giai đoạn 1 hoàn tất: ảnh đang nằm tạm trong bộ nhớ riêng của ứng dụng.",
+                Toast.LENGTH_LONG).show();
+    }
+
+    @Nullable
+    private File resolveCapturedImage(@Nullable String path) {
+        if (path == null || path.trim().isEmpty()) return null;
+        try {
+            File candidate = new File(path).getCanonicalFile();
+            String cacheRoot = getCacheDir().getCanonicalPath() + File.separator;
+            if (!candidate.getPath().startsWith(cacheRoot)
+                    || !candidate.isFile()
+                    || !candidate.canRead()
+                    || candidate.length() <= 0L
+                    || candidate.length() >= 5L * 1024L * 1024L) {
+                return null;
             }
-            if (btnSubmit != null) {
-                btnSubmit.setEnabled(true);
-            }
+            return candidate;
+        } catch (Exception error) {
+            return null;
         }
     }
 
     private void submitEkyc() {
-        String cccd = etCccdNumber != null ? etCccdNumber.getText().toString().trim() : "";
-        String fullName = etFullName != null ? etFullName.getText().toString().trim() : "";
-
-        if (cccd.isEmpty()) {
-            Toast.makeText(this, "Vui lòng nhập số CCCD", Toast.LENGTH_SHORT).show();
+        if (!faceCaptured || !faceChallengePassed || capturedFaceImage == null) {
+            Toast.makeText(this, "Vui lòng hoàn tất chụp ảnh trước.", Toast.LENGTH_SHORT).show();
             return;
         }
-        if (fullName.isEmpty()) {
-            Toast.makeText(this, "Vui lòng nhập họ tên", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if (!faceCaptured) {
-            Toast.makeText(this, "Vui lòng chụp ảnh khuôn mặt", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        Toast.makeText(this,
+                "Upload Firebase Storage và lưu hồ sơ KYC sẽ được triển khai ở giai đoạn 2. Chưa có dữ liệu nào được gửi.",
+                Toast.LENGTH_LONG).show();
+    }
 
-        FirebaseUser officer = auth.getCurrentUser();
-        if (officer == null) {
-            Toast.makeText(this, "Phiên đăng nhập hết hạn", Toast.LENGTH_SHORT).show();
-            finish();
-            return;
+    @Override
+    protected void onDestroy() {
+        if (capturedFaceImage != null && capturedFaceImage.exists()) {
+            capturedFaceImage.delete();
         }
-
-        // Create KYC record in Firestore
-        Map<String, Object> kycData = new HashMap<>();
-        kycData.put("customerUid", customerUid);
-        kycData.put("cccdNumber", cccd);
-        kycData.put("fullName", fullName);
-        kycData.put("officerUid", officer.getUid());
-        kycData.put("status", "PENDING");
-        kycData.put("livenessPassed", true);
-        kycData.put("faceImageUrl", "demo_face_image_url");
-        kycData.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
-
-        db.collection("kyc_records")
-                .add(kycData)
-                .addOnSuccessListener(this, docRef -> {
-                    Toast.makeText(this, "Đã lưu hồ sơ eKYC thành công", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
-                .addOnFailureListener(this, e -> {
-                    Toast.makeText(this, "Lỗi lưu hồ sơ: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+        super.onDestroy();
     }
 }
