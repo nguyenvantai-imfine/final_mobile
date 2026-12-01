@@ -75,8 +75,9 @@ The existing CCCD input is not included in the callable payload or KYC document.
 
 | File | Change |
 |---|---|
-| `app/build.gradle.kts` | Adds Firebase Storage Android SDK; Firebase Functions client dependency already exists |
+| `app/build.gradle.kts` | Firebase SDK dependencies plus opt-in Emulator build flag and conditional debug cleartext permission |
 | `app/src/main/java/com/example/ck_mobile/ui/officer/OfficerEkycRegistrationActivity.java` | Uploads captured JPEG; calls `registerCustomerKyc`; handles progress, retries, permanent failures and temporary-file cleanup |
+| `app/src/main/java/com/example/ck_mobile/TdtBankApplication.java` | Routes Auth, Firestore, Functions and Storage to local emulators before Activity initialization when explicitly enabled |
 | `functions/src/kyc-validation.ts` | Strict callable-payload validator and Storage path constraints |
 | `functions/src/kyc.ts` | Trusted Officer/Customer validation, Storage object metadata checks, KYC + user status + audit transaction |
 | `functions/src/index.ts` | Exports `registerCustomerKyc` |
@@ -117,7 +118,7 @@ cd ..
 ./gradlew :app:assembleDebug :app:testDebugUnitTest -PuseFirebaseEmulators=true
 ```
 
-The opt-in Android Emulator switch is now implemented. It is disabled by default and only activates when the Gradle build receives `-PuseFirebaseEmulators=true`; the Application class routes Auth, Firestore, Functions (`asia-southeast1`) and Storage to `10.0.2.2` before Activities initialize those SDKs. This host address is for an Android Studio AVD, not a physical handset.
+The opt-in Android Emulator switch is now implemented. It is disabled by default and only activates when the Gradle build receives `-PuseFirebaseEmulators=true`; the Application class routes Auth, Firestore, Functions (`asia-southeast1`) and Storage to `10.0.2.2` before Activities initialize those SDKs. Android cleartext HTTP is permitted only for that opted-in Debug build; ordinary Debug and Release builds keep it disabled. This host address is for an Android Studio AVD, not a physical handset.
 
 Start the suite locally from `functions/` with `npm run serve -- --project ebank-final`. The configured ports are Auth 9099, Firestore 8080, Functions 5001, Storage 9199 and Emulator UI 4000. The Android app's `google-services.json` project ID is `ebank-final`, so the local Emulator Suite must use the same project ID. This starts local emulator processes only; it does not deploy or change live Firebase resources.
 
