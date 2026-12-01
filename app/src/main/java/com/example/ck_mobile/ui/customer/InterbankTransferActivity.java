@@ -184,6 +184,7 @@ public class InterbankTransferActivity extends BaseSecureActivity {
                 if (accounts != null) {
                     for (BankAccount item : accounts) {
                         if (!BankAccount.TYPE_CHECKING.equalsIgnoreCase(item.getAccountType())) continue;
+                        if (!"ACTIVE".equalsIgnoreCase(item.getStatus())) continue;
                         if (accountId == null || accountId.equals(item.getAccountId())) {
                             source = item;
                             break;
