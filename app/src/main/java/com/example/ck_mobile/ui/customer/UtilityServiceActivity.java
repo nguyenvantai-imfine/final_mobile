@@ -461,8 +461,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                                         new Locale("vi", "VN")).format(new Date()));
                         intent.putExtra(TransactionResultActivity.EXTRA_SENDER_ACCOUNT, result.accountNumber);
                         intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_NAME, result.description);
-                        intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_ACCOUNT, result.orderId);
-                        intent.putExtra(TransactionResultActivity.EXTRA_DESCRIPTION, result.description);
+                        intent.putExtra(TransactionResultActivity.EXTRA_DESCRIPTION,
+                                result.description + " • Mã đơn: " + result.orderId);
                         intent.putExtra(TransactionResultActivity.EXTRA_BALANCE_AFTER, result.balanceAfter);
                         startActivity(intent);
                         finish();
