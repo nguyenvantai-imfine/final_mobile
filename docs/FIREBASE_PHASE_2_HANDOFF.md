@@ -208,3 +208,11 @@ This update supersedes the earlier T25 source-only Callable/Phone Auth handoff a
 - The Android app does not yet have a debug-only emulator host switch; configure that before attempting to point Android at the local Storage/Functions Emulators.
 - The authoritative eKYC implementation and test checklist is `docs/T33_T34_PHASE_1_HANDOFF.md`. T34 review remains blocked until T33 Phase 2 is tested and accepted.
 
+### Billing requirement clarification — verified 2026-12-02
+
+- Firebase's current official documentation states that Cloud Storage for Firebase requires the Blaze plan; this became effective on **2026-02-03**. Projects on Spark lose read/write access to Storage buckets, and Storage API calls may return HTTP 402/403.
+- Cloud Functions for Firebase also requires Blaze.
+- Therefore, if `ebank-final` is still on Spark, the T33 Phase 2 live Firebase Storage + callable flow is blocked until the Project Owner explicitly approves linking Cloud Billing/upgrading. No upgrade or billing linkage was performed.
+- Source development and local Emulator work may continue without changing the live project. Emulator integration remains pending.
+- References: [Cloud Storage billing requirement](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024), [Firebase pricing plans](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans), [Cloud Functions FAQ](https://firebase.google.com/docs/functions/faq-and-troubleshooting).
+
