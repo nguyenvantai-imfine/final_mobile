@@ -211,12 +211,15 @@ service cloud.firestore {
         && item.category == data.type
         && item.serviceId == data.serviceId
         && item.providerCode == data.providerCode
+        && item.title == data.itemTitle
+        && item.providerName == data.providerName
         && item.priceVnd is int
         && item.priceVnd > 0
         && service.active == true
         && service.isDemo == true
         && service.category == data.type
         && service.providerCode == data.providerCode
+        && service.providerName == data.providerName
         && data.unitPrice == item.priceVnd
         && data.total == item.priceVnd * data.quantity
         && data.total < 10000000
