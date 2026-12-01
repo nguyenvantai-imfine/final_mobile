@@ -3868,3 +3868,45 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
 - Test amounts below 50,000 VND and above 50,000,000 VND; these must not proceed with any provider.
 
 **Status: SOURCE IMPLEMENTATION — BUILD / UNIT / FIRESTORE / DEVICE VALIDATION PENDING.**
+
+## Work Log — T35 acceptance and T38 implementation (2026-12-02)
+
+### Owner acceptance — T35
+
+- Project Owner reported all four T35 payment scenarios worked correctly: SUCCESS, PENDING, FAILED and CANCELLED.
+- T35 is recorded as **ACCEPTED for the current demo scope**. SUCCESS reaches the existing demo security step and atomic Checking/ledger update; non-success outcomes leave balance and ledger unchanged, per Owner device verification.
+- Owner-reported Android validation: `:app:assembleDebug` **BUILD SUCCESSFUL** and `:app:testDebugUnitTest` **BUILD SUCCESSFUL**.
+
+### T38 implementation committed on `feature/tv1-phase-1`
+
+- Added `UtilityBillPaymentActivity.java` to reuse the existing Electricity/Water XML screens, read the signed-in Customer's own unpaid demo BILL order, and display live Firestore order values rather than Stitch placeholder amounts/names.
+- Connected Customer Utilities hub shortcuts to EVNHCMC and SAWACO bill-payment screens and registered the new Activity in AndroidManifest.
+- Added `UtilityBillRepository.java`: owner-scoped bill lookup and a single Firestore transaction that (1) changes the matching demo order from UNPAID/PENDING to PAID, (2) deducts the exact order total from the same Customer's ACTIVE demo Checking account, and (3) creates one immutable BILL ledger row.
+- Added `firebase-seed/seed-utility-bills.js` and package scripts `utility-bills:dry` / `utility-bills:apply`. It creates only missing `orders/{T38-...}` records for ACTIVE demo Customers and does not mutate existing orders, users, accounts, transactions or balances. No separate bills collection is introduced.
+- Extended Firestore Rules with a narrow T38-only atomic demo BILL payment path. Order update, account debit and BILL ledger creation must reference each other and match owner, demo flags, bill amount, status, transaction ID and timestamps. Non-demo accounts, other customers' bills, arbitrary order edits and repeat payments remain denied.
+- Added Rules Emulator test fixtures and cases for successful atomic payment, amount mismatch, another customer's bill, and duplicate payment. Kept generic order creation and unrelated order update denied.
+- T38 currently precedes T36 by dependency. The current T38 code explicitly marks OTP/face flags false and labels the flow demo-only; T36 must add the local demo OTP gate before T36 acceptance. No real-money flow is enabled.
+
+### Files changed for T38
+
+- `app/src/main/java/com/example/ck_mobile/repository/UtilityBillRepository.java`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/UtilityBillPaymentActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerUtilitiesActivity.java`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/TransactionResultActivity.java`
+- `app/src/main/res/layout/activity_electric_bill_payment.xml`
+- `app/src/main/res/layout/activity_water_bill_payment.xml`
+- `app/src/main/AndroidManifest.xml`
+- `firestore.rules`
+- `firestore-tests/firestore.rules.test.js`
+- `firebase-seed/seed-utility-bills.js`
+- `firebase-seed/package.json`
+- `firebase-seed/README.md`
+- `firestore-tests/README.md`
+
+### Static validation and pending Owner checks
+
+- GitHub source cross-check confirmed every `R.id` referenced by `UtilityBillPaymentActivity` exists in one of the two bill layouts; the Activity is registered in the Manifest; BILL dispatch and narrow order update are present in Firestore Rules.
+- **Not yet run in this environment:** Android Gradle build, Android Unit Tests, Firestore Rules Emulator tests, live seed script, or device acceptance. Network access was not available to clone the branch for a local build.
+- Owner should pull `feature/tv1-phase-1`, run the dry-run before applying utility bill seed data, then run Android build/unit tests and Firestore Rules Emulator tests. Do not deploy Rules until the emulator suite passes.
+- No live Firestore Rules deployment, Functions/Storage deployment, billing change, or real payment provider integration was performed.
+- T38 status: **IMPLEMENTED IN SOURCE — VALIDATION PENDING**.
