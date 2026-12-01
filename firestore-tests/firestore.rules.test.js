@@ -120,6 +120,16 @@ beforeEach(async () => {
         dueDate: new Date("2026-12-20T00:00:00.000Z"),
         details: { demo: true, customerName: "Bob Customer" }
       }],
+      ["orders/t38-water-alice", {
+        ownerUid: "alice", type: "BILL", isDemo: true,
+        serviceId: "WATER_SAWACO", itemId: "WATER_SAWACO",
+        itemTitle: "Hóa đơn tiền nước", providerName: "Sawaco",
+        customerCode: "DEMO-WATER-001", period: "12/2026",
+        total: 140000, unitPrice: 140000, quantity: 1,
+        status: "UNPAID", transactionId: null,
+        dueDate: new Date("2026-12-22T00:00:00.000Z"),
+        details: { demo: true, customerName: "Alice Customer", meterCode: "SAW-METER-001" }
+      }],
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
@@ -958,6 +968,13 @@ describe("T38 demo utility bill payment", () => {
   it("allows one atomic demo bill payment with account debit and immutable BILL ledger", async () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(db, "t38-bill-tx-001").commit());
+  });
+
+  it("allows an atomic water bill payment for the seeded SAWACO demo service", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(billPaymentBatch(
+      db, "t38-water-tx-001", 140000, "t38-water-alice"
+    ).commit());
   });
 
   it("denies bill payment when the billed amount does not match the order total", async () => {
