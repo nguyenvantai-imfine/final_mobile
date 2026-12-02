@@ -631,8 +631,31 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 .setTitle(dialogTitle)
                 .setMessage(summary)
                 .setNegativeButton("Kiểm tra lại", null)
-                .setPositiveButton(actionLabel, (dialog, which) -> pay(orderDetails, quantity))
+                .setPositiveButton(actionLabel, (dialog, which) -> {
+                    if ("TOPUP".equals(category)) launchTopUpOtp(orderDetails);
+                    else pay(orderDetails, quantity);
+                })
                 .show();
+    }
+
+    private void launchTopUpOtp(Map<String, Object> details) {
+        if (checkingAccount == null || selectedItem == null || details == null) return;
+        String phoneNumber = details.get("phoneNumber") instanceof String
+                ? (String) details.get("phoneNumber") : "";
+        if (!phoneNumber.matches("^0[0-9]{9}$")) {
+            Toast.makeText(this, "Số điện thoại nhận tiền không hợp lệ.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        Intent intent = new Intent(this, CashTransactionOtpActivity.class);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, checkingAccount.getAccountId());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, checkingAccount.getAccountNumber());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TYPE, "TOPUP");
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, currentAmount());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_ITEM_ID, selectedItem.id);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_PROVIDER_NAME, selectedItem.providerName);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_PHONE_NUMBER, phoneNumber);
+        startActivity(intent);
     }
 
     private void pay(Map<String, Object> details, int quantity) {
