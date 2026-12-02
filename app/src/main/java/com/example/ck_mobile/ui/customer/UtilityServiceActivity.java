@@ -183,9 +183,21 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             @Override
             public void onError(String message) {
                 loadingCatalog = false;
-                setStatus(message);
+                if ("TOPUP".equals(category)) {
+                    topUpProviders.clear();
+                    selectedItem = null;
+                    bindProductOptions(new ArrayList<>());
+                    descriptionView.setText("Chưa có danh mục nhà mạng hoặc mệnh giá nạp. Vui lòng kiểm tra dữ liệu utility_catalog.");
+                    setStatus("Không tải được danh mục nạp tiền: " + message);
+                } else {
+                    setStatus(message);
+                }
                 updatePaymentState();
-                Toast.makeText(UtilityServiceActivity.this, message, Toast.LENGTH_LONG).show();
+                Toast.makeText(UtilityServiceActivity.this,
+                        "TOPUP".equals(category)
+                                ? "Danh mục nạp tiền chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
+                                : message,
+                        Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -235,6 +247,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         ArrayAdapter<TopUpProviderOption> adapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_item, topUpProviders);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        providerSpinner.setAdapter(adapter);
         providerSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view,
@@ -248,15 +261,18 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
             @Override
             public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedItem = null;
                 bindProductOptions(new ArrayList<>());
             }
         });
-        providerSpinner.setAdapter(adapter);
         if (topUpProviders.isEmpty()) {
             selectedItem = null;
             bindProductOptions(new ArrayList<>());
+            setStatus("Firestore chưa có nhà mạng TOPUP đang hoạt động.");
         } else {
             providerSpinner.setSelection(0);
+            // Bind the first provider explicitly; do not depend on Spinner's initial callback.
+            bindTopUpProducts(topUpProviders.get(0).code);
         }
     }
 
@@ -276,6 +292,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         ArrayAdapter<UtilityCheckoutRepository.UtilityItem> adapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_item, visibleCatalogItems);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        productSpinner.setAdapter(adapter);
         productSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View view,
@@ -291,12 +308,14 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 updatePaymentState();
             }
         });
-        productSpinner.setAdapter(adapter);
         if (visibleCatalogItems.isEmpty()) {
             selectedItem = null;
             bindSelectedItem();
         } else {
             productSpinner.setSelection(0);
+            // Initialize the selected denomination explicitly for the same reason as provider selection.
+            selectedItem = visibleCatalogItems.get(0);
+            bindSelectedItem();
         }
     }
 
