@@ -185,10 +185,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         securityCheckComplete = false;
         setOtpKeypadEnabled(false);
 
-        // T38 bills, TOPUP, hotel bookings and movie tickets require the shared demo OTP.
+        // BILL, TOPUP, FLIGHT, HOTEL, MOVIE and SHOP always use the shared demo OTP.
         // The locally generated code is a UI simulation, not production authentication.
         if ("BILL".equals(type) || "TOPUP".equals(type)
-                || "HOTEL".equals(type) || "MOVIE".equals(type)) {
+                || "FLIGHT".equals(type) || "HOTEL".equals(type)
+                || "MOVIE".equals(type) || "SHOP".equals(type)) {
             securityCheckComplete = true;
             setOtpKeypadEnabled(true);
             generateDemoOtp();
