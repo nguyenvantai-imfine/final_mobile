@@ -1278,7 +1278,7 @@ describe("T39 utility service purchases", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán " + item.title,
       status: "SUCCESS",
-      otpVerified: false,
+      otpVerified: override.otpVerified ?? (item.category === "TOPUP"),
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
@@ -1309,6 +1309,19 @@ describe("T39 utility service purchases", () => {
       assert.equal(ledger.get("credit"), false);
     });
   }
+
+  it("T39 denies TOPUP when the OTP step has not been completed", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases[0];
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-topup-no-otp-tx", "t39-topup-no-otp-order",
+      { otpVerified: false }
+    ).commit());
+
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    assert.equal(account.get("balance"), 1000000);
+    assert.equal(account.get("availableBalance"), 900000);
+  });
 
   it("T39 denies an order when the client tampers with the Firestore catalog price", async () => {
     const db = customerDb("alice");
