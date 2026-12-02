@@ -15,17 +15,17 @@
 
 ## Current work
 
-**Status: IN PROGRESS** — T33 Phase 2: Firebase Storage upload + trusted KYC persistence
+**Status: IN PROGRESS** — T39 utility module: hotel reservations and movie tickets have been implemented in source; owner-side seed, Rules Emulator, Android build and device verification are pending.
 
-- T33 Phase 1 camera capture handoff was device-tested by the Project Owner: all 7 acceptance steps passed on 2026-12-02.
-- Current source flow: Officer captures JPEG → Android uploads to the private `kyc/{customerUid}/{fileName}` Storage path → callable `registerCustomerKyc` validates Officer, Customer and image → trusted transaction writes canonical `kyc/{uid}`, mirrors `users/{uid}.kycStatus = PENDING`, and appends audit log.
-- Firestore client Rules remain restrictive; Android does not write KYC or audit records directly.
-- Owner reports `:app:testDebugUnitTest` and `:app:assembleDebug` both BUILD SUCCESSFUL; Functions `npm test` passed 18/18 including TypeScript build. The successful Functions test used Node v24.14.1 although package engines require Node 22, so rerun under Node 22.
-- `npm audit` initially reported 8 Moderate `uuid` transitive findings. The dry-run suggested a forced Firebase Admin 14.5.1 major upgrade, which conflicts with the current `firebase-functions@6.6.0` peer range. `functions/package.json` now uses the Firebase-maintainer-recommended `uuid: ^11.1.1` override; local `npm install`, `npm ls uuid`, `npm audit` and `npm test` under Node 22.23.5 are still required to validate it. No forced upgrade has been run. Emulator integration and live backend acceptance remain pending.
-- `functions/package-lock.json` is not currently present on the remote branch; commit a reviewed lockfile before using `npm ci`. Both Cloud Storage and Cloud Functions require Blaze billing; do not upgrade or deploy without separate Owner approval.
-- The blink/head-turn challenge and `livenessPassed` flag remain demo-only and are not proof of identity or production-grade liveness.
+- Hotel flow: choose hotel and room type, check-in/check-out, guests and nights; validate catalogue room/capacity and calculate nightly total.
+- Movie flow: choose cinema/movie, date/showtime and available seats; validate catalogue availability and calculate per-seat total.
+- Both flows reuse the shared local demo OTP and atomic demo utility checkout path. Result screens explicitly state that no real hotel/cinema reservation or external payment is confirmed.
+- Firestore Rules and Emulator test source include OTP enforcement, hotel room/capacity validation, movie showtime/seat availability and duplicate-seat rejection.
+- The booking catalogue seeder is dry-run by default and plans 4 hotel room records + 8 cinema/movie records. Review `npm run booking-catalog:dry` from `firebase-seed/` before any apply.
+- Run `npm run test:utilities` from `firestore-tests/` (not `firebase-seed/`). The Owner has not yet reported a successful run for this booking extension; do not treat source-level checks as test execution.
+- OTP remains local demo-only; providers are simulated, and movie seats do not have transactional shared locking. No real provider booking/payment is integrated.
 
-See [T33/T34 Execution Handoff](T33_T34_PHASE_1_HANDOFF.md) for exact file ownership, state transitions, validation status and T34 boundary.
+See [T39 Utility Module Handoff](T39_UTILITY_MODULE_HANDOFF.md) for exact implementation, commands, limitations and acceptance gates. See [TV1 Progress Log](TV1_PROGRESS.md) for chronological implementation history.
 
 ## Authoritative baselines
 
