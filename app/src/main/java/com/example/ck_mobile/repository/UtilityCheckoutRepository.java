@@ -315,7 +315,7 @@ public class UtilityCheckoutRepository {
             order.put("providerName", first.providerName);
             order.put("quantity", cart.size());
             order.put("unitPrice", first.priceVnd);
-            order.put("expectedTotal", expectedTotal);
+            order.put("total", expectedTotal);
             order.put("status", "PAID");
             order.put("transactionId", txId);
             order.put("details", details);
