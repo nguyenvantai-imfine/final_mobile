@@ -523,7 +523,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
         MaterialButton addButton = new MaterialButton(this);
         addButton.setText("Thêm vào giỏ");
-        addButton.setTextAllCaps(false);
+        addButton.setAllCaps(false);
         addButton.setCornerRadius(dp(10));
         actionRow.addView(addButton);
         addButton.setOnClickListener(v -> {
