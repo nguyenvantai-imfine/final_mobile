@@ -302,6 +302,7 @@ service cloud.firestore {
                   && data.quantity <= 6
                   && details.showTime in itemDetails.showtimes
                   && details.seats.hasOnly(itemDetails.availableSeats)
+                  && details.seats.toSet().size() == details.seats.size()
                   && details.movieTitle == itemDetails.movieTitle
                   && details.cinemaName == itemDetails.cinemaName
                 : data.type == 'SHOP'
