@@ -203,7 +203,7 @@ service cloud.firestore {
       let itemPath = utilityCatalogPath(line.itemId);
       let servicePath = serviceCatalogPath(line.serviceId);
       let item = get(itemPath).data;
-      let service = get(servicePath).data;
+      let serviceData = get(servicePath).data;
       return line is map
         && line.keys().hasOnly(['itemId', 'title', 'serviceId', 'providerCode', 'providerName', 'quantity', 'unitPrice', 'lineTotal'])
         && line.itemId is string
@@ -227,11 +227,11 @@ service cloud.firestore {
         && line.quantity >= 1
         && line.quantity <= 5
         && line.lineTotal == line.unitPrice * line.quantity
-        && service.active == true
-        && service.isDemo == true
-        && service.category == 'SHOP'
-        && service.providerCode == line.providerCode
-        && service.providerName == line.providerName;
+        && serviceData.active == true
+        && serviceData.isDemo == true
+        && serviceData.category == 'SHOP'
+        && serviceData.providerCode == line.providerCode
+        && serviceData.providerName == line.providerName;
     }
 
     function validShopCartCatalog(data) {
