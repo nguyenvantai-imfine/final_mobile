@@ -325,7 +325,12 @@ service cloud.firestore {
             && details.phoneNumber is string
             && details.phoneNumber.matches('^0[0-9]{9}$')
           : data.type == 'FLIGHT'
-            ? details.keys().hasOnly(['originCity', 'destinationCity', 'travelDate', 'passengerCount'])
+            ? details.keys().hasOnly([
+                'originCity', 'destinationCity', 'travelDate', 'passengerCount',
+                'flightCode', 'departureTime', 'arrivalTime', 'fareClass',
+                'farePriceVnd', 'seats'
+              ])
+              && itemDetails.scheduleVersion == 1
               && details.originCity is string
               && details.destinationCity is string
               && details.originCity.size() >= 2
@@ -335,7 +340,20 @@ service cloud.firestore {
               && details.originCity != details.destinationCity
               && details.travelDate is string
               && details.travelDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && details.travelDate in itemDetails.availableDates
               && details.passengerCount == data.quantity
+              && details.flightCode == itemDetails.flightCode
+              && details.departureTime in itemDetails.arrivalByDeparture.keys()
+              && details.arrivalTime == itemDetails.arrivalByDeparture[details.departureTime]
+              && details.fareClass in itemDetails.fareClasses
+              && details.farePriceVnd is int
+              && details.farePriceVnd == itemDetails.farePrices[details.fareClass]
+              && details.seats is list
+              && details.seats.size() == data.quantity
+              && data.quantity >= 1
+              && data.quantity <= 4
+              && details.seats.hasOnly(itemDetails.availableSeats)
+              && details.seats.toSet().size() == details.seats.size()
               && details.originCity == itemDetails.originCity
               && details.destinationCity == itemDetails.destinationCity
             : data.type == 'HOTEL'
@@ -383,15 +401,8 @@ service cloud.firestore {
                   && details.movieTitle == itemDetails.movieTitle
                   && details.cinemaName == itemDetails.cinemaName
                 : data.type == 'SHOP'
-                  ? details.keys().hasOnly(['productName', 'deliveryAddress', 'quantity'])
-                    && details.productName is string
-                    && details.productName.size() >= 2
-                    && details.productName.size() <= 100
-                    && details.deliveryAddress is string
-                    && details.deliveryAddress.trim().size() >= 10
-                    && details.deliveryAddress.trim().size() <= 200
-                    && details.quantity == data.quantity
-                    && details.productName == itemDetails.productName
+                  ? validShopCartCatalog(data)
+
                   : data.type == 'GIFT'
                     ? details.keys().hasOnly([
                         'recipientName', 'recipientPhone', 'voucherName', 'voucherValue'
