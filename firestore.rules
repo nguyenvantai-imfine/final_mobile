@@ -547,7 +547,7 @@ service cloud.firestore {
 
     // T38: demo-only utility bill payment. The order, Checking balance and
     // immutable BILL ledger row must be changed in one Firestore transaction.
-    // OTP is intentionally not asserted here; T36 adds its demo OTP gate.
+    // T38 requires the app's demo OTP step; this flag is not production-grade OTP proof.
     function validDemoBillAccountUpdate(accountId, txId) {
       let txPath = cashTransactionPath(txId);
       let tx = getAfter(txPath).data;
@@ -646,7 +646,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 100
         && data.status == 'SUCCESS'
-        && data.otpVerified == false
+        && data.otpVerified == true
         && data.faceVerified == false
         && data.channel == 'TDT_DEMO'
         && data.orderId is string
