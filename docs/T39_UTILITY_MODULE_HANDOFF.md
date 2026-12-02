@@ -187,8 +187,9 @@ The catalogue uses fictional coursework flight schedule data. It is not a live a
 - Flight catalogue seed dry-run and apply both completed; 4 sample flight schedule documents were created.
 - Firestore Emulator started with the project Rules. T38 passed 9/9 tests.
 - T39 passed 14/17 tests. Three successful-write cases (FLIGHT purchase, SHOP purchase and multi-item SHOP cart) hit the Firestore Rules 1,000-expression evaluation ceiling. The other 14 tests passed.
-- A Rules optimization was committed to perform deep catalogue/type-specific validation only in the paired order-create rule; transaction-create and account-update rules now check transaction/order linkage and balance invariants rather than repeating the full catalogue and cart validation.
-- The optimized rules have not yet been rerun in the Owner's Emulator. Android Gradle build, unit tests and device acceptance are also still pending.
+- The first optimization raised T39 to 16/17: FLIGHT and single-item SHOP passed, but the multi-item SHOP case still exceeded the 1,000-expression budget.
+- A second Rules optimization now validates each product against its own utility catalogue entry but validates each distinct service/provider document only once per cart. It also routes SHOP around the single-item catalog validator so the first cart item is not redundantly read before cart validation.
+- The second optimization has not yet been rerun in the Owner's Emulator. Android Gradle build, unit tests and device acceptance are also still pending.
 
 Run the focused Emulator suite from the repository root:
 
@@ -229,3 +230,13 @@ Only deploy Rules after the focused Emulator suite passes and the Owner approves
 - SHOP skips the second validShopCartCatalog invocation inside validUtilityOrderDetails because validUtilityOrderCatalog already validates every cart line.
 - Commit: 4efddb4b60f91db39936548147b34255d98ed389 (root Rules) and 8e4f759c7f00247e03ea2296739b21dcdf317d90 (Emulator Rules copy).
 - Rerun npm run test:utilities to verify the reduced Rules expression count before deploying.
+
+
+## SHOP cart expression-budget follow-up — 2026-12-03
+
+- Owner rerun after the first optimization: T38 9/9 and T39 16/17; all T39 cases passed except the multi-item SHOP cart, which still exceeded 1,000 expressions.
+- Removed repeated service_catalog reads from validShopCartLine. Each cart line is still checked against its own utility_catalog document, including active/demo status, category, service ID, provider fields, title, price, quantity and line total.
+- Added validShopCartService and deduplicated provider validation by service ID across up to three cart lines. Carts containing multiple providers remain supported; each distinct service ID is independently validated once.
+- Split validUtilityOrderCatalog into SHOP cart and single-item paths, avoiding unnecessary first-item catalogue/provider lookups before validating the SHOP lines.
+- Commit: 7fd6e70e56fcb259cc2a0ec8dd6f5de65b2750e9.
+- Rerun npm run test:utilities before considering T39 complete or deploying Rules.
