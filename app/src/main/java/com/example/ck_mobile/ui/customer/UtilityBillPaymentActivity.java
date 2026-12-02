@@ -1,11 +1,13 @@
 package com.example.ck_mobile.ui.customer;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
+import android.view.Gravity;
 import android.view.View;
-import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -19,45 +21,40 @@ import com.example.ck_mobile.repository.UtilityBillRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.text.NumberFormat;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
 /**
- * T38: Firestore-seeded electricity / water bill lookup and demo payment.
- * No external utility API is called. T36 will add demo OTP and payment history.
+ * T38: displays the signed-in customer's existing unpaid demo bills from Firestore.
+ * Payment continues through the shared demo OTP screen before the atomic Firestore debit.
  */
 public class UtilityBillPaymentActivity extends BaseSecureActivity {
     public static final String EXTRA_SERVICE_ID = "utility_bill_service_id";
-
-    private static final String ELECTRIC_SERVICE = "ELEC_EVNHCMC";
-    private static final String WATER_SERVICE = "WATER_SAWACO";
-    private static final String INTERNET_SERVICE = "BILL_INTERNET";
-    private static final String TUITION_SERVICE = "BILL_TUITION";
-    private static final String TV_SERVICE = "BILL_TV";
-    private static final String ELECTRIC_CODE = "DEMO-ELECTRIC-001";
-    private static final String WATER_CODE = "DEMO-WATER-001";
-    private static final String INTERNET_CODE = "DEMO-INTERNET-001";
-    private static final String TUITION_CODE = "DEMO-TUITION-001";
-    private static final String TV_CODE = "DEMO-TV-001";
 
     private String serviceId;
     private String uid;
     private AccountRepository accountRepository;
     private UtilityBillRepository billRepository;
     private BankAccount checkingAccount;
-    private UtilityBillRepository.BillRecord currentBill;
 
-    private EditText customerCodeInput;
-    private TextView lookupStatus;
-    private View billInfoCard;
-    private MaterialButton payButton;
-    private boolean loading;
-    private boolean paying;
+    private TextView titleView;
+    private TextView accountView;
+    private TextView balanceView;
+    private TextView statusView;
+    private TextView countView;
+    private TextView emptyView;
+    private LinearLayout billList;
+    private final List<UtilityBillRepository.BillRecord> currentBills = new ArrayList<>();
+
+    private boolean loadingBills;
+    private boolean hasLoadedBills;
 
     @Override
     protected String getRequiredRole() {
@@ -67,87 +64,45 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         serviceId = getIntent().getStringExtra(EXTRA_SERVICE_ID);
-        final boolean electric = ELECTRIC_SERVICE.equals(serviceId);
-        final boolean water = WATER_SERVICE.equals(serviceId);
-        final boolean internet = INTERNET_SERVICE.equals(serviceId);
-        final boolean tuition = TUITION_SERVICE.equals(serviceId);
-        final boolean television = TV_SERVICE.equals(serviceId);
-        if (!electric && !water && !internet && !tuition && !television) {
+        if (!isSupportedService(serviceId)) {
             Toast.makeText(this, "Loại hóa đơn không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
-        setContentView(electric
-                ? R.layout.activity_electric_bill_payment
-                : internet ? R.layout.activity_internet_bill_payment
-                : tuition ? R.layout.activity_tuition_bill_payment
-                : television ? R.layout.activity_tv_bill_payment
-                : R.layout.activity_water_bill_payment);
+        setContentView(R.layout.activity_utility_bill_payment);
+        titleView = findViewById(R.id.tv_bill_screen_title);
+        accountView = findViewById(R.id.tv_bill_source_account);
+        balanceView = findViewById(R.id.tv_bill_available_balance);
+        statusView = findViewById(R.id.tv_bill_lookup_status);
+        countView = findViewById(R.id.tv_bill_count);
+        emptyView = findViewById(R.id.tv_bill_empty);
+        billList = findViewById(R.id.layout_bill_list);
+
+        if (titleView != null) titleView.setText(serviceTitle(serviceId));
+        View back = findViewById(R.id.btn_back);
+        if (back != null) back.setOnClickListener(v -> finish());
 
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             finish();
             return;
         }
+
         uid = user.getUid();
         accountRepository = new AccountRepository();
         billRepository = new UtilityBillRepository();
 
-        customerCodeInput = findViewById(electric
-                ? R.id.customer_code_input : R.id.water_customer_code_input);
-        lookupStatus = findViewById(R.id.tv_bill_lookup_status);
-        billInfoCard = findViewById(R.id.bill_info_card);
-        payButton = findViewById(electric
-                ? R.id.btn_pay_bill : R.id.btn_pay_water_bill);
-
-        if (billInfoCard != null) billInfoCard.setVisibility(View.GONE);
-        if (customerCodeInput != null) customerCodeInput.setText("");
-        if (payButton != null) {
-            payButton.setText("Tra cứu hóa đơn");
-            payButton.setEnabled(false);
-            payButton.setOnClickListener(v -> onPrimaryAction());
-        }
-
-        View providerAlternative = (internet || tuition || television) ? null : findViewById(electric
-                ? R.id.provider_south : R.id.provider_dongnai);
-        if (providerAlternative != null) providerAlternative.setVisibility(View.GONE);
-
-        View backButton = findViewById(R.id.btn_back);
-        if (backButton != null) backButton.setOnClickListener(v -> finish());
-
-        View scanButton = findViewById(electric
-                ? R.id.btn_scan_bill : R.id.btn_scan_water_bill);
-        if (scanButton != null) {
-            scanButton.setOnClickListener(v -> Toast.makeText(this,
-                    "Quét mã chưa được bật trong bản demo. Vui lòng nhập mã hóa đơn.",
-                    Toast.LENGTH_SHORT).show());
-        }
-        View clearButton = findViewById(R.id.btn_clear_code);
-        if (clearButton != null) clearButton.setOnClickListener(v -> {
-            if (customerCodeInput != null) customerCodeInput.setText("");
-        });
-
-        if (customerCodeInput != null) {
-            customerCodeInput.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    currentBill = null;
-                    if (billInfoCard != null) billInfoCard.setVisibility(View.GONE);
-                    if (payButton != null) payButton.setText("Tra cứu hóa đơn");
-                    setStatus("Nhập mã khách hàng để tra cứu hóa đơn demo.");
-                    updateButtonState();
-                }
-                @Override public void afterTextChanged(Editable s) {}
-            });
-        }
-
-        String sampleCode = electric ? ELECTRIC_CODE : water ? WATER_CODE
-                : internet ? INTERNET_CODE : tuition ? TUITION_CODE : TV_CODE;
-        setStatus("Nhập mã mẫu: " + sampleCode);
         loadCheckingAccount();
+        loadBills();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Refresh after returning from OTP/result so a paid bill disappears from the list.
+        if (hasLoadedBills && !loadingBills) loadBills();
     }
 
     private void loadCheckingAccount() {
@@ -165,181 +120,231 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
                         }
                     }
                 }
+
                 if (checkingAccount == null) {
-                    setStatus("Không tìm thấy tài khoản Checking ACTIVE.");
+                    if (accountView != null) accountView.setText("Không tìm thấy tài khoản Checking ACTIVE");
+                    if (balanceView != null) balanceView.setText("—");
                     Toast.makeText(UtilityBillPaymentActivity.this,
                             "Bạn cần tài khoản Checking ACTIVE để thanh toán.", Toast.LENGTH_LONG).show();
                 } else {
-                    bindSourceAccount();
-                    setStatus("Đã sẵn sàng tra cứu hóa đơn demo.");
+                    bindCheckingAccount();
+                    renderBills(currentBills);
                 }
-                updateButtonState();
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
-                setStatus("Không tải được tài khoản thanh toán.");
+                if (accountView != null) accountView.setText("Không tải được tài khoản");
+                if (balanceView != null) balanceView.setText("—");
                 Toast.makeText(UtilityBillPaymentActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    private void bindSourceAccount() {
-        boolean electric = ELECTRIC_SERVICE.equals(serviceId);
-        TextView number = findViewById(electric
-                ? R.id.tv_bill_source_account : R.id.tv_water_source_account);
-        TextView balance = findViewById(electric
-                ? R.id.tv_bill_available_balance : R.id.tv_water_available_balance);
-        if (number != null) number.setText("•••• " + lastFour(checkingAccount.getAccountNumber()));
-        if (balance != null) balance.setText(formatVnd((long) checkingAccount.getBalance()));
-    }
-
-    private void onPrimaryAction() {
-        if (loading || paying || checkingAccount == null || customerCodeInput == null) return;
-        if (currentBill == null) {
-            lookupBill();
-        } else {
-            confirmPayment();
+    private void bindCheckingAccount() {
+        if (checkingAccount == null) return;
+        if (accountView != null) {
+            accountView.setText("Checking •••• " + lastFour(checkingAccount.getAccountNumber()));
+        }
+        if (balanceView != null) {
+            balanceView.setText(formatVnd((long) checkingAccount.getBalance()));
         }
     }
 
-    private void lookupBill() {
-        String customerCode = customerCodeInput.getText() == null
-                ? "" : customerCodeInput.getText().toString().trim();
-        if (customerCode.length() < 5 || customerCode.length() > 40) {
-            setStatus("Mã khách hàng phải có từ 5 đến 40 ký tự.");
+    private void loadBills() {
+        if (loadingBills || billRepository == null) return;
+        loadingBills = true;
+        setStatus("Đang tải hóa đơn của bạn từ Firestore...");
+        if (emptyView != null) emptyView.setVisibility(View.GONE);
+
+        billRepository.findUnpaidBills(uid, serviceId, new UtilityBillRepository.BillsCallback() {
+            @Override
+            public void onSuccess(List<UtilityBillRepository.BillRecord> bills) {
+                if (isFinishing() || isDestroyed()) return;
+                loadingBills = false;
+                hasLoadedBills = true;
+                currentBills.clear();
+                if (bills != null) currentBills.addAll(bills);
+                renderBills(currentBills);
+                setStatus(currentBills.isEmpty()
+                        ? "Không tìm thấy hóa đơn chưa thanh toán trong tài khoản Firestore này."
+                        : "Đã tải hóa đơn trực tiếp từ Firestore.");
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                loadingBills = false;
+                hasLoadedBills = true;
+                currentBills.clear();
+                renderBills(currentBills);
+                setStatus("Không tải được hóa đơn: " + message);
+            }
+        });
+    }
+
+    private void renderBills(List<UtilityBillRepository.BillRecord> bills) {
+        if (billList == null) return;
+        billList.removeAllViews();
+
+        int count = bills == null ? 0 : bills.size();
+        if (countView != null) countView.setText("Hóa đơn chờ thanh toán (" + count + ")");
+        if (emptyView != null) emptyView.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
+
+        if (bills == null) return;
+        for (UtilityBillRepository.BillRecord bill : bills) {
+            billList.addView(createBillCard(bill));
+        }
+    }
+
+    private View createBillCard(UtilityBillRepository.BillRecord bill) {
+        MaterialCardView card = new MaterialCardView(this);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = dp(12);
+        card.setLayoutParams(cardParams);
+        card.setRadius(dp(14));
+        card.setCardElevation(dp(1));
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(Color.parseColor("#EAE5EB"));
+        card.setCardBackgroundColor(Color.WHITE);
+        card.setUseCompatPadding(true);
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(14), dp(16), dp(14));
+        card.addView(content);
+
+        TextView title = text(bill.itemTitle, 16, "#25212A", true);
+        content.addView(title);
+
+        TextView provider = text(bill.providerName, 13, "#68616B", false);
+        addTop(content, provider, 4);
+
+        String periodAndCode = "Kỳ " + safe(bill.period, "—")
+                + "  •  Mã KH: " + safe(bill.customerCode, "—");
+        addTop(content, text(periodAndCode, 12, "#68616B", false), 8);
+
+        if (!isBlank(bill.customerName)) {
+            addTop(content, text("Khách hàng: " + bill.customerName, 13, "#3D3740", false), 4);
+        }
+        String detail = !isBlank(bill.address) ? bill.address : bill.meterCode;
+        if (!isBlank(detail)) addTop(content, text(detail, 12, "#68616B", false), 4);
+        addTop(content, text("Hạn thanh toán: " + formatDate(bill.dueDate), 12, "#68616B", false), 4);
+
+        LinearLayout bottomRow = new LinearLayout(this);
+        bottomRow.setGravity(Gravity.CENTER_VERTICAL);
+        bottomRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bottomParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bottomParams.topMargin = dp(14);
+        content.addView(bottomRow, bottomParams);
+
+        TextView amount = text(formatVnd(bill.total), 18, "#A50064", true);
+        amount.setLayoutParams(new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        bottomRow.addView(amount);
+
+        MaterialButton pay = new MaterialButton(this);
+        pay.setText("Thanh toán");
+        pay.setTextColor(Color.WHITE);
+        pay.setTextSize(13);
+        pay.setCornerRadius(dp(9));
+        pay.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#A50064")));
+        pay.setMinHeight(dp(42));
+        pay.setInsetTop(0);
+        pay.setInsetBottom(0);
+        pay.setEnabled(checkingAccount != null);
+        pay.setOnClickListener(v -> confirmBillPayment(bill));
+        bottomRow.addView(pay);
+
+        return card;
+    }
+
+    private void confirmBillPayment(UtilityBillRepository.BillRecord bill) {
+        if (checkingAccount == null || bill == null) {
+            Toast.makeText(this, "Chưa sẵn sàng tài khoản thanh toán.", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (bill.total > (long) checkingAccount.getBalance()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Số dư không đủ")
+                    .setMessage("Số dư khả dụng của tài khoản Checking không đủ để thanh toán hóa đơn này.")
+                    .setPositiveButton("Đã hiểu", null)
+                    .show();
             return;
         }
 
-        loading = true;
-        updateButtonState();
-        setStatus("Đang tra cứu hóa đơn từ Firestore...");
-        billRepository.findUnpaidBill(uid, serviceId, customerCode,
-                new UtilityBillRepository.LookupCallback() {
-                    @Override
-                    public void onSuccess(UtilityBillRepository.BillRecord bill) {
-                        if (isFinishing() || isDestroyed()) return;
-                        loading = false;
-                        currentBill = bill;
-                        bindBill(bill);
-                        if (billInfoCard != null) billInfoCard.setVisibility(View.VISIBLE);
-                        if (payButton != null) payButton.setText("Thanh toán hóa đơn");
-                        setStatus("Đã tìm thấy hóa đơn demo chưa thanh toán.");
-                        updateButtonState();
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        if (isFinishing() || isDestroyed()) return;
-                        loading = false;
-                        currentBill = null;
-                        if (billInfoCard != null) billInfoCard.setVisibility(View.GONE);
-                        if (payButton != null) payButton.setText("Tra cứu hóa đơn");
-                        setStatus(message);
-                        updateButtonState();
-                    }
-                });
-    }
-
-    private void bindBill(UtilityBillRepository.BillRecord bill) {
-        TextView amount = findViewById(R.id.tv_bill_amount);
-        TextView period = findViewById(R.id.tv_bill_period);
-        if (amount != null) amount.setText(formatVnd(bill.total));
-        if (period != null) period.setText(bill.period);
-
-        if (ELECTRIC_SERVICE.equals(serviceId)) {
-            setText(R.id.tv_bill_owner, bill.customerName);
-            setText(R.id.tv_bill_address, bill.address);
-            setText(R.id.tv_bill_due, formatDate(bill.dueDate));
-        } else if (INTERNET_SERVICE.equals(serviceId)) {
-            setText(R.id.tv_water_due_date, formatDate(bill.dueDate));
-            setText(R.id.tv_water_customer_name, bill.customerName);
-            setText(R.id.tv_water_meter_code, bill.address);
-            setText(R.id.tv_water_consumption, bill.packageName);
-            setText(R.id.tv_water_provider, bill.providerName);
-        } else {
-            setText(R.id.tv_water_due_date, formatDate(bill.dueDate));
-            setText(R.id.tv_water_customer_name, bill.customerName);
-            setText(R.id.tv_water_meter_code, bill.meterCode);
-            setText(R.id.tv_water_consumption, bill.consumption);
-            setText(R.id.tv_water_provider, bill.providerName);
-        }
-    }
-
-    private void confirmPayment() {
-        if (currentBill == null || checkingAccount == null) return;
+        String summary = "Nhà cung cấp: " + bill.providerName
+                + "\nKỳ hóa đơn: " + safe(bill.period, "—")
+                + "\nMã khách hàng: " + safe(bill.customerCode, "—")
+                + "\nSố tiền: " + formatVnd(bill.total)
+                + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                + "\n\nSau khi xác nhận, bạn cần nhập OTP demo để hoàn tất thanh toán.";
         new AlertDialog.Builder(this)
-                .setTitle("Xác nhận thanh toán hóa đơn demo")
-                .setMessage("Nhà cung cấp: " + currentBill.providerName
-                        + "\nMã khách hàng: " + currentBill.customerCode
-                        + "\nKỳ hóa đơn: " + currentBill.period
-                        + "\nSố tiền: " + formatVnd(currentBill.total)
-                        + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                        + "\n\nĐây là giao dịch mô phỏng. Không kết nối nhà cung cấp thật.")
-                .setNegativeButton("Kiểm tra lại", null)
-                .setPositiveButton("Xác nhận thanh toán", (dialog, which) -> payBill())
+                .setTitle("Xác nhận thanh toán")
+                .setMessage(summary)
+                .setNegativeButton("Để sau", null)
+                .setPositiveButton("Tiếp tục nhập OTP", (dialog, which) -> openOtp(bill))
                 .show();
     }
 
-    private void payBill() {
-        if (currentBill == null || checkingAccount == null || paying) return;
-        paying = true;
-        updateButtonState();
-        setStatus("Đang ghi nhận thanh toán demo nguyên tử...");
-        billRepository.payDemoBill(uid, checkingAccount.getAccountId(), currentBill,
-                new UtilityBillRepository.PaymentCallback() {
-                    @Override
-                    public void onSuccess(UtilityBillRepository.PaymentResult result) {
-                        if (isFinishing() || isDestroyed()) return;
-                        paying = false;
-                        openResult(result);
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        if (isFinishing() || isDestroyed()) return;
-                        paying = false;
-                        setStatus(message);
-                        updateButtonState();
-                        Toast.makeText(UtilityBillPaymentActivity.this, message, Toast.LENGTH_LONG).show();
-                    }
-                });
-    }
-
-    private void openResult(UtilityBillRepository.PaymentResult result) {
-        Intent intent = new Intent(this, TransactionResultActivity.class);
-        intent.putExtra(TransactionResultActivity.EXTRA_STATUS, "SUCCESS");
-        intent.putExtra(TransactionResultActivity.EXTRA_TYPE, "BILL");
-        intent.putExtra(TransactionResultActivity.EXTRA_AMOUNT, result.amount);
-        intent.putExtra(TransactionResultActivity.EXTRA_FEE, 0L);
-        intent.putExtra(TransactionResultActivity.EXTRA_REFERENCE, result.transactionId);
-        intent.putExtra(TransactionResultActivity.EXTRA_TIME,
-                new SimpleDateFormat("dd/MM/yyyy HH:mm:ss", new Locale("vi", "VN")).format(new Date()));
-        intent.putExtra(TransactionResultActivity.EXTRA_SENDER_ACCOUNT, result.accountNumber);
-        intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_NAME, result.description);
-        intent.putExtra(TransactionResultActivity.EXTRA_RECIPIENT_ACCOUNT, currentBill.customerCode);
-        intent.putExtra(TransactionResultActivity.EXTRA_DESCRIPTION, result.description);
-        intent.putExtra(TransactionResultActivity.EXTRA_BALANCE_AFTER, result.availableBalanceAfter);
+    private void openOtp(UtilityBillRepository.BillRecord bill) {
+        Intent intent = new Intent(this, CashTransactionOtpActivity.class);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, checkingAccount.getAccountId());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, checkingAccount.getAccountNumber());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TYPE, "BILL");
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, bill.total);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_DESCRIPTION,
+                safe(bill.itemTitle, "Hóa đơn tiện ích") + " • " + safe(bill.period, ""));
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_BILL_ORDER_ID, bill.orderId);
         startActivity(intent);
-        finish();
     }
 
-    private void setText(int viewId, String value) {
-        TextView view = findViewById(viewId);
-        if (view != null) view.setText(value == null || value.trim().isEmpty() ? "—" : value);
+    private TextView text(String value, float sizeSp, String color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value == null ? "" : value);
+        view.setTextSize(sizeSp);
+        view.setTextColor(Color.parseColor(color));
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+
+    private void addTop(LinearLayout parent, View child, int marginDp) {
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(marginDp);
+        parent.addView(child, params);
     }
 
     private void setStatus(String message) {
-        if (lookupStatus != null) lookupStatus.setText(message);
+        if (statusView != null) statusView.setText(message == null ? "" : message);
     }
 
-    private void updateButtonState() {
-        if (payButton == null) return;
-        String code = customerCodeInput == null || customerCodeInput.getText() == null
-                ? "" : customerCodeInput.getText().toString().trim();
-        payButton.setEnabled(!loading && !paying && checkingAccount != null
-                && (currentBill != null || code.length() >= 5));
+    private boolean isSupportedService(String value) {
+        return "ELEC_EVNHCMC".equals(value)
+                || "WATER_SAWACO".equals(value)
+                || "BILL_INTERNET".equals(value)
+                || "BILL_TUITION".equals(value)
+                || "BILL_TV".equals(value);
+    }
+
+    private String serviceTitle(String value) {
+        if ("ELEC_EVNHCMC".equals(value)) return "Hóa đơn tiền điện";
+        if ("WATER_SAWACO".equals(value)) return "Hóa đơn tiền nước";
+        if ("BILL_INTERNET".equals(value)) return "Hóa đơn Internet";
+        if ("BILL_TUITION".equals(value)) return "Học phí";
+        if ("BILL_TV".equals(value)) return "Hóa đơn truyền hình";
+        return "Hóa đơn tiện ích";
+    }
+
+    private String safe(String value, String fallback) {
+        return isBlank(value) ? fallback : value.trim();
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.trim().isEmpty();
     }
 
     private String formatDate(Date date) {
@@ -355,5 +360,9 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
         if (value == null) return "••••";
         String digits = value.replaceAll("\\s+", "");
         return digits.length() <= 4 ? digits : digits.substring(digits.length() - 4);
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }
