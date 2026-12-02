@@ -294,15 +294,16 @@ public class ShoppingCartActivity extends BaseSecureActivity {
             Toast.makeText(this, "Số dư Checking không đủ thanh toán.", Toast.LENGTH_LONG).show();
             return;
         }
+        final long checkoutTotal = total;
         summary.append("\n\nĐịa chỉ giao hàng: ").append(address)
-                .append("\nTổng thanh toán: ").append(formatVnd(total))
+                .append("\nTổng thanh toán: ").append(formatVnd(checkoutTotal))
                 .append("\nNguồn tiền: Checking •••• ").append(lastFour(checkingAccount.getAccountNumber()))
                 .append("\n\nXác thực OTP trước khi trừ tiền và ghi nhận đơn hàng.");
         new AlertDialog.Builder(this)
                 .setTitle("Xác nhận giỏ hàng")
                 .setMessage(summary.toString())
                 .setNegativeButton("Tiếp tục mua sắm", null)
-                .setPositiveButton("Xác thực OTP", (dialog, which) -> launchCartOtp(items, cart, address, total))
+                .setPositiveButton("Xác thực OTP", (dialog, which) -> launchCartOtp(items, cart, address, checkoutTotal))
                 .show();
     }
 
