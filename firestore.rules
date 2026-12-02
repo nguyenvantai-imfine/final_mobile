@@ -404,7 +404,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == false
+        && tx.otpVerified == true
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
@@ -573,7 +573,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == false
+        && tx.otpVerified == true
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && tx.balanceBefore == resource.data.balance
@@ -713,7 +713,7 @@ service cloud.firestore {
         && tx.isDemo == true
         && tx.credit == false
         && tx.fee == 0
-        && tx.otpVerified == false
+        && tx.otpVerified == true
         && tx.faceVerified == false
         && tx.createdAt == request.time
         && tx.completedAt == request.time
