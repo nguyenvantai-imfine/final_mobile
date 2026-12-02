@@ -399,8 +399,6 @@ public class CustomerMainActivity extends BaseSecureActivity {
         View transferAction = findViewById(R.id.btn_quick_transfer);
         if (transferAction != null) transferAction.setOnClickListener(v -> showTransferPicker());
 
-        // Home quick actions: open the existing demo utility flows instead of
-        // showing the generic "under development" toast.
         View payBill = findViewById(R.id.btn_quick_pay_bill);
         if (payBill != null) payBill.setOnClickListener(v -> openUtilitiesHub());
 
@@ -428,9 +426,15 @@ public class CustomerMainActivity extends BaseSecureActivity {
         View branches = findViewById(R.id.util_branches);
         if (branches != null) branches.setOnClickListener(v -> openBranches());
 
+        View btnChatbot = findViewById(R.id.btn_chatbot_fab);
+        if (btnChatbot != null) {
+            btnChatbot.setOnClickListener(v ->
+                    startActivity(new Intent(this, AiChatbotActivity.class)));
+        }
+
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
-                R.id.btn_quick_scan_qr, R.id.btn_chatbot_fab
+                R.id.btn_quick_scan_qr
         };
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         for (int id : developingIds) {
