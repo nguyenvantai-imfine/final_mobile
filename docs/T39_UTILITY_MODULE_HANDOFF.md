@@ -130,3 +130,15 @@ The test source now includes HOTEL/MOVIE success fixtures and negative cases for
 - Hotel/cinema providers are fictional/demo catalogue entries; no external provider API or real payment is connected.
 - Seat availability is validated against the catalogue at checkout, but there is no transactional shared seat-lock/hold mechanism. Concurrent customers may attempt to select the same seat before either order commits.
 - Next owner steps: run booking catalogue dry-run and review; apply only after confirming the plan; run `npm run test:utilities` inside `firestore-tests`; only after Rules tests pass and Owner review, deploy Rules; then run Android build/unit tests and device acceptance for hotel and movie flows.
+
+
+## Booking date picker refinement — 2026-12-03
+
+- Replaced free-text date inputs in the HOTEL and MOVIE forms with read-only fields that open the native Android calendar picker (`DatePickerDialog`).
+- Movie show date and hotel check-in date have a minimum selectable date of tomorrow; today and all earlier dates are disabled by the picker.
+- Hotel checkout cannot be opened until check-in is selected. Its calendar minimum is the later of tomorrow or the day after check-in, so checkout must be strictly after both today and check-in.
+- If the user changes check-in to a date on/after an already selected checkout, the old checkout is cleared and must be selected again.
+- The client-side form validation and checkout builder independently revalidate both hotel dates as future dates and ensure checkout > check-in. Movie date is also revalidated as future before enabling checkout and before order creation.
+- Selected dates continue to be stored as `yyyy-MM-dd`, preserving the existing order/Firestore field contract.
+- Source commit: `f347d030f00f262c5b6e19e5078c33617f84c680`.
+- Validation so far: targeted source assertions confirmed the picker wiring, tomorrow minimum, checkout-after-check-in constraint, and ISO date persistence. Android Gradle build and on-device calendar interaction have not yet been run; do not mark those checks passed.
