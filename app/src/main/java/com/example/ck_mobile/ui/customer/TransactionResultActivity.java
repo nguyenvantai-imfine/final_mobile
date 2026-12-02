@@ -102,6 +102,8 @@ public class TransactionResultActivity extends BaseSecureActivity {
             statusView.setText("INTERBANK".equalsIgnoreCase(type)
                     || "INTERBANK_TRANSFER".equalsIgnoreCase(type)
                     ? "Mô phỏng chuyển liên ngân hàng hoàn tất"
+                    : "TOPUP".equalsIgnoreCase(type)
+                    ? "Đã ghi nhận khoản thanh toán"
                     : "Giao dịch demo thành công!");
         }
 
@@ -117,7 +119,9 @@ public class TransactionResultActivity extends BaseSecureActivity {
 
         TextView demoNotice = findViewById(R.id.text_transfer_result_demo_notice);
         if (demoNotice != null) {
-            if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
+            if ("TOPUP".equalsIgnoreCase(type)) {
+                demoNotice.setText("TDT Bank đã ghi nhận khoản thanh toán, cập nhật số dư Checking và lưu lịch sử giao dịch. Ứng dụng hiện chưa kết nối trực tiếp với nhà mạng nên chưa xác nhận thuê bao đã nhận tiền.");
+            } else if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
                 String balanceNotice = balanceAfter > 0L
                         ? " Số dư khả dụng của tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
                         : "";
@@ -202,6 +206,7 @@ public class TransactionResultActivity extends BaseSecureActivity {
             case "INTERBANK":
             case "INTERBANK_TRANSFER": return "Chuyển liên ngân hàng (mô phỏng)";
             case "BILL": return "Thanh toán hóa đơn tiện ích";
+            case "TOPUP": return "Nạp tiền điện thoại";
             case "UTILITY": return "Thanh toán tiện ích";
             default: return rawType;
         }
@@ -224,7 +229,8 @@ public class TransactionResultActivity extends BaseSecureActivity {
         } else if ("INTERBANK".equalsIgnoreCase(type)
                 || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InterbankTransferActivity.class);
-        } else if ("BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)) {
+        } else if ("BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)
+                || "TOPUP".equalsIgnoreCase(type)) {
             intent = new Intent(this, CustomerUtilitiesActivity.class);
         } else {
             intent = new Intent(this, CustomerMainActivity.class);
@@ -326,7 +332,8 @@ public class TransactionResultActivity extends BaseSecureActivity {
         lines.add("Phí: " + (fee > 0L ? formatVnd(fee) : "Miễn phí"));
         if ("SUCCESS".equalsIgnoreCase(status)
                 && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)
-                    || "BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type))) {
+                    || "BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)
+                    || "TOPUP".equalsIgnoreCase(type))) {
             lines.add("Số dư khả dụng sau giao dịch: " + formatVnd(balanceAfter));
         }
         lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
@@ -338,7 +345,9 @@ public class TransactionResultActivity extends BaseSecureActivity {
         if (errorMessage != null && !errorMessage.trim().isEmpty()) {
             lines.add("Lý do: " + errorMessage.trim());
         }
-        if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
+        if ("TOPUP".equalsIgnoreCase(type)) {
+            lines.add("Lưu ý: TDT Bank đã ghi nhận khoản thanh toán nội bộ; ứng dụng chưa gửi yêu cầu nạp tiền tới nhà mạng.");
+        } else if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             lines.add("Lưu ý: Giao dịch mô phỏng; không gửi lệnh thanh toán tới ngân hàng và không trừ số dư.");
         } else {
             lines.add("Lưu ý: Giao dịch demo TDT Bank.");
