@@ -15,18 +15,18 @@
 
 ## Current work
 
-**Status: IN PROGRESS** — T39 utility module: hotel reservations and movie tickets have been implemented in source; owner-side seed, Rules Emulator, Android build and device verification are pending.
+**Status: IN PROGRESS** — T39/T40 utility module: hotel and movie booking, flight booking, product catalogue/cart and unified OTP checkout have been implemented in source. Seed, Rules Emulator, Android build and device acceptance remain pending.
 
-- Hotel flow: choose hotel and room type, check-in/check-out, guests and nights; validate catalogue room/capacity and calculate nightly total.
-- Movie flow: choose cinema/movie, date/showtime and available seats; validate catalogue availability and calculate per-seat total.
-- Booking dates use native calendar pickers; all dates must be after today. Hotel checkout must be at least one day after check-in and cannot be selected before check-in.
-- Both flows reuse the shared local demo OTP and atomic demo utility checkout path. Result screens explicitly state that no real hotel/cinema reservation or external payment is confirmed.
-- Firestore Rules and Emulator test source include OTP enforcement, hotel room/capacity validation, movie showtime/seat availability and duplicate-seat rejection.
-- The booking catalogue seeder is dry-run by default and plans 4 hotel room records + 8 cinema/movie records. Review `npm run booking-catalog:dry` from `firebase-seed/` before any apply.
-- Run `npm run test:utilities` from `firestore-tests/` (not `firebase-seed/`). The Owner has not yet reported a successful run for this booking extension; do not treat source-level checks as test execution.
-- OTP remains local demo-only; providers are simulated, and movie seats do not have transactional shared locking. No real provider booking/payment is integrated.
+- **Flight:** select airline and flight, choose a future date from the schedule calendar, departure time, fare class and 1–4 available seats; price is based on the selected fare class.
+- **Hotel/movie:** native calendar pickers enforce future dates; checkout must be later than hotel check-in; movie seats/showtime are checked against the catalogue.
+- **Shopping:** browse SHOP catalogue cards, add products to a per-customer local cart, increment/decrement/remove, enter delivery address and checkout. Cart limit is 3 distinct products, quantity 1–5 each.
+- TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE utility catalogue checkouts now route through the shared OTP screen. The existing BILL flow retains its OTP gate.
+- SHOP checkout revalidates products and writes one account debit, one order and one ledger row atomically after OTP. Firestore Rules validate flight schedule/fare/seats, SHOP cart lines/totals and mandatory OTP flags.
+- Flight sample catalogue seeder is dry-run by default: run npm run flight-catalog:dry from firebase-seed/ and inspect before npm run flight-catalog:apply. Hotel/movie catalogue remains handled by the booking catalogue seeder.
+- Run npm run test:utilities from firestore-tests/ (not firebase-seed/). No successful Rules Emulator, Gradle build or device result has yet been reported for the current T40 changes.
+- OTP remains local demo-only. Flight data and providers are simulated; no live airline/merchant API, real settlement or distributed seat/stock locking exists.
 
-See [T39 Utility Module Handoff](T39_UTILITY_MODULE_HANDOFF.md) for exact implementation, commands, limitations and acceptance gates. See [TV1 Progress Log](TV1_PROGRESS.md) for chronological implementation history.
+See [T39 Utility Module Handoff](T39_UTILITY_MODULE_HANDOFF.md) for implementation details, seed/test commands, limitations and acceptance gates. See [TV1 Progress Log](TV1_PROGRESS.md) for chronological implementation history.
 
 ## Authoritative baselines
 
