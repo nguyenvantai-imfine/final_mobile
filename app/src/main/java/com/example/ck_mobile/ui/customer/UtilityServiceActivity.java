@@ -838,21 +838,34 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             unitPriceView.setText("—");
             selectedSeats.clear();
             selectedShowtime = null;
-            if ("MOVIE".equals(category)) {
+            selectedFlightDeparture = null;
+            selectedFlightArrival = null;
+            selectedFareClass = null;
+            selectedFarePriceVnd = 0L;
+            if ("MOVIE".equals(category) || "FLIGHT".equals(category)) {
                 if (movieSeatGrid != null) movieSeatGrid.removeAllViews();
                 if (showtimeSpinner != null) {
                     ArrayAdapter<String> emptyTimes = new ArrayAdapter<>(
                             this, android.R.layout.simple_spinner_item, new ArrayList<>());
                     showtimeSpinner.setAdapter(emptyTimes);
                 }
+                if (flightTimeSpinner != null) {
+                    flightTimeSpinner.setAdapter(new ArrayAdapter<>(
+                            this, android.R.layout.simple_spinner_item, new ArrayList<>()));
+                }
+                if (flightFareSpinner != null) {
+                    flightFareSpinner.setAdapter(new ArrayAdapter<>(
+                            this, android.R.layout.simple_spinner_item, new ArrayList<>()));
+                }
             }
         } else {
             descriptionView.setText(selectedItem.providerName + " • " + selectedItem.description);
             unitPriceView.setText(formatVnd(selectedItem.priceVnd));
             if ("FLIGHT".equals(category)) {
-                String from = detailString("originCity");
-                String to = detailString("destinationCity");
-                descriptionView.setText(selectedItem.providerName + " • " + from + " → " + to);
+                descriptionView.setText(selectedItem.providerName + " • "
+                        + detailString("flightCode") + " • "
+                        + detailString("originCity") + " → " + detailString("destinationCity"));
+                bindFlightScheduleAndSeats();
             } else if ("HOTEL".equals(category)) {
                 descriptionView.setText(detailString("hotelName") + " • "
                         + detailString("roomType") + " • " + detailString("city")
@@ -871,15 +884,36 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     }
 
     private void updateTotal() {
-        if (selectedItem == null || ("MOVIE".equals(category) && selectedSeats.isEmpty())) {
+        if ("SHOP".equals(category)) {
+            long cartTotal = 0L;
+            int count = 0;
+            for (Map.Entry<String, Integer> entry : ShopCartStore.getItems(this, uid).entrySet()) {
+                for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+                    if (item.id.equals(entry.getKey())) {
+                        cartTotal += item.priceVnd * entry.getValue();
+                        count += entry.getValue();
+                        break;
+                    }
+                }
+            }
+            totalView.setText(formatVnd(cartTotal));
+            payButton.setText("Xem giỏ hàng (" + count + ")");
+            payButton.setEnabled(!loadingCatalog && !paying);
+            return;
+        }
+
+        int quantity = currentQuantity();
+        long unitPrice = currentUnitPrice();
+        boolean needsSeats = "MOVIE".equals(category) || "FLIGHT".equals(category);
+        if (selectedItem == null || (needsSeats && selectedSeats.isEmpty()) || unitPrice <= 0L) {
             totalView.setText("—");
         } else {
-            int quantity = currentQuantity();
-            long total = selectedItem.priceVnd * quantity;
-            totalView.setText(formatVnd(total));
+            totalView.setText(formatVnd(unitPrice * quantity));
         }
+
         boolean topUpPhoneValid = !"TOPUP".equals(category)
                 || fieldValue("phoneNumber").matches("^0[0-9]{9}$");
+        boolean flightDetailsValid = !"FLIGHT".equals(category) || isFlightFormReady();
         boolean hotelDetailsValid = !"HOTEL".equals(category) || isHotelFormReady();
         boolean movieDetailsValid = !"MOVIE".equals(category)
                 || (selectedSeats.size() >= 1 && selectedSeats.size() <= 6
@@ -887,15 +921,20 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         boolean valid = !loadingCatalog && !paying && selectedItem != null
                 && checkingAccount != null && currentAmount() > 0L
                 && currentAmount() < 10000000L && topUpPhoneValid
-                && hotelDetailsValid && movieDetailsValid;
+                && flightDetailsValid && hotelDetailsValid && movieDetailsValid;
         payButton.setEnabled(valid);
     }
 
     private int currentQuantity() {
         if ("TOPUP".equals(category)) return 1;
-        if ("MOVIE".equals(category)) return selectedSeats.size();
+        if ("MOVIE".equals(category) || "FLIGHT".equals(category)) return selectedSeats.size();
         if (quantitySpinner == null || quantitySpinner.getSelectedItemPosition() < 0) return 1;
         return quantitySpinner.getSelectedItemPosition() + 1;
+    }
+
+    private long currentUnitPrice() {
+        if (selectedItem == null) return 0L;
+        return "FLIGHT".equals(category) ? selectedFarePriceVnd : selectedItem.priceVnd;
     }
 
     private Map<String, Object> buildOrderDetails() {
@@ -913,10 +952,32 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             case "FLIGHT": {
                 String date = fieldValue("travelDate");
                 requireFutureDate(date, "Ngày khởi hành");
+                List<String> dates = stringListDetail("availableDates");
+                if (!dates.contains(date)) {
+                    throw new IllegalArgumentException("Ngày khởi hành không có trong lịch bay.");
+                }
+                if (selectedFlightDeparture == null || selectedFlightArrival == null) {
+                    throw new IllegalArgumentException("Vui lòng chọn giờ khởi hành.");
+                }
+                if (selectedFareClass == null || selectedFarePriceVnd <= 0L) {
+                    throw new IllegalArgumentException("Vui lòng chọn hạng vé.");
+                }
+                List<String> availableSeats = stringListDetail("availableSeats");
+                if (quantity < 1 || quantity > 4 || selectedSeats.size() != quantity
+                        || !availableSeats.containsAll(selectedSeats)
+                        || new java.util.HashSet<>(selectedSeats).size() != selectedSeats.size()) {
+                    throw new IllegalArgumentException("Vui lòng chọn từ 1 đến 4 ghế còn trống.");
+                }
                 details.put("originCity", detailString("originCity"));
                 details.put("destinationCity", detailString("destinationCity"));
                 details.put("travelDate", date);
                 details.put("passengerCount", quantity);
+                details.put("flightCode", detailString("flightCode"));
+                details.put("departureTime", selectedFlightDeparture);
+                details.put("arrivalTime", selectedFlightArrival);
+                details.put("fareClass", selectedFareClass);
+                details.put("farePriceVnd", selectedFarePriceVnd);
+                details.put("seats", new ArrayList<>(selectedSeats));
                 break;
             }
             case "HOTEL": {
@@ -1015,7 +1076,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         }
 
         int quantity = currentQuantity();
-        long amount = selectedItem.priceVnd * quantity;
+        long amount = currentAmount();
         if (amount > (long) checkingAccount.getBalance()) {
             Toast.makeText(this, "Số dư khả dụng không đủ để thực hiện giao dịch.", Toast.LENGTH_LONG).show();
             return;
@@ -1023,7 +1084,21 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         String summary;
         String dialogTitle;
         String actionLabel;
-        if ("HOTEL".equals(category)) {
+        if ("FLIGHT".equals(category)) {
+            summary = "Hãng bay: " + selectedItem.providerName
+                    + "\nChuyến bay: " + orderDetails.get("flightCode")
+                    + "\nHành trình: " + orderDetails.get("originCity") + " → " + orderDetails.get("destinationCity")
+                    + "\nNgày bay: " + orderDetails.get("travelDate")
+                    + "\nGiờ bay: " + orderDetails.get("departureTime") + " – " + orderDetails.get("arrivalTime")
+                    + "\nHạng vé: " + fareClassLabel((String) orderDetails.get("fareClass"))
+                    + "\nGhế: " + android.text.TextUtils.join(", ", (List<String>) orderDetails.get("seats"))
+                    + "\nGiá mỗi vé: " + formatVnd(selectedFarePriceVnd)
+                    + "\nTổng thanh toán: " + formatVnd(amount)
+                    + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\n\nVé máy bay được ghi nhận trong hệ thống demo TDT Bank.";
+            dialogTitle = "Xác nhận đặt vé máy bay";
+            actionLabel = "Xác thực OTP và đặt vé";
+        } else if ("HOTEL".equals(category)) {
             summary = "Khách sạn: " + orderDetails.get("hotelName")
                     + "\nLoại phòng: " + orderDetails.get("roomType")
                     + "\nĐịa điểm: " + orderDetails.get("city")
@@ -1075,11 +1150,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 .setNegativeButton("Kiểm tra lại", null)
                 .setPositiveButton(actionLabel, (dialog, which) -> {
                     if ("TOPUP".equals(category)) launchTopUpOtp(orderDetails);
-                    else if ("HOTEL".equals(category) || "MOVIE".equals(category)) {
-                        launchBookingOtp(orderDetails);
-                    } else {
-                        pay(orderDetails, quantity);
-                    }
+                    else if ("FLIGHT".equals(category) || "HOTEL".equals(category)
+                            || "MOVIE".equals(category)) launchBookingOtp(orderDetails);
+                    else if ("SHOP".equals(category)) openShoppingCart();
+                    else pay(orderDetails, quantity);
                 })
                 .show();
     }
@@ -1162,15 +1236,39 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
     private void updatePaymentState() {
         updateTotal();
-        if ("MOVIE".equals(category) && statusView != null && selectedItem != null) {
+        if (statusView == null || selectedItem == null) return;
+        if ("FLIGHT".equals(category)) {
+            if (selectedSeats.isEmpty()) {
+                setStatus("Chọn ngày bay, giờ bay, hạng vé và từ 1 đến 4 ghế.");
+            } else {
+                setStatus("Đã chọn " + selectedSeats.size() + " ghế: "
+                        + android.text.TextUtils.join(", ", selectedSeats)
+                        + " • " + fareClassLabel(selectedFareClass));
+            }
+        } else if ("MOVIE".equals(category)) {
             setStatus(selectedSeats.isEmpty()
                     ? "Chọn ít nhất một ghế để tính tổng tiền."
-                    : "Đã chọn " + selectedSeats.size() + " ghế: " + android.text.TextUtils.join(", ", selectedSeats));
+                    : "Đã chọn " + selectedSeats.size() + " ghế: "
+                    + android.text.TextUtils.join(", ", selectedSeats));
+        } else if ("SHOP".equals(category)) {
+            setStatus("Đã thêm " + ShopCartStore.getItemCount(this, uid)
+                    + " sản phẩm vào giỏ hàng.");
         }
     }
 
     private long currentAmount() {
-        return selectedItem == null ? 0L : selectedItem.priceVnd * currentQuantity();
+        try {
+            return Math.multiplyExact(currentUnitPrice(), (long) currentQuantity());
+        } catch (ArithmeticException error) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    private String fareClassLabel(String fareClass) {
+        if ("PREMIUM_ECONOMY".equals(fareClass)) return "Phổ thông đặc biệt";
+        if ("BUSINESS".equals(fareClass)) return "Thương gia";
+        if ("ECONOMY".equals(fareClass)) return "Phổ thông";
+        return fareClass == null ? "Chưa chọn" : fareClass;
     }
 
     private String fieldValue(String key) {
@@ -1182,6 +1280,249 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (selectedItem == null) return "";
         Object value = selectedItem.details.get(key);
         return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    private void addFlightSelectionControls() {
+        addDynamicLabel("Giờ khởi hành");
+        flightTimeSpinner = new Spinner(this);
+        flightTimeSpinner.setBackgroundResource(R.drawable.bg_search_bar);
+        flightTimeSpinner.setPadding(dp(8), 0, dp(8), 0);
+        fieldsContainer.addView(flightTimeSpinner, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        flightTimeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                Object raw = parent.getItemAtPosition(position);
+                selectedFlightDeparture = raw == null ? null : raw.toString();
+                selectedFlightArrival = flightArrivalFor(selectedFlightDeparture);
+                updatePaymentState();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedFlightDeparture = null;
+                selectedFlightArrival = null;
+                updatePaymentState();
+            }
+        });
+
+        addDynamicLabel("Hạng vé");
+        flightFareSpinner = new Spinner(this);
+        flightFareSpinner.setBackgroundResource(R.drawable.bg_search_bar);
+        flightFareSpinner.setPadding(dp(8), 0, dp(8), 0);
+        fieldsContainer.addView(flightFareSpinner, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        flightFareSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                Object raw = parent.getItemAtPosition(position);
+                if (raw instanceof FlightFareOption) {
+                    FlightFareOption fare = (FlightFareOption) raw;
+                    selectedFareClass = fare.code;
+                    selectedFarePriceVnd = fare.priceVnd;
+                    unitPriceView.setText(formatVnd(fare.priceVnd));
+                } else {
+                    selectedFareClass = null;
+                    selectedFarePriceVnd = 0L;
+                }
+                updatePaymentState();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedFareClass = null;
+                selectedFarePriceVnd = 0L;
+                updatePaymentState();
+            }
+        });
+
+        addDynamicLabel("Chọn ghế (tối đa 4)");
+        TextView screen = new TextView(this);
+        screen.setText("MÁY BAY");
+        screen.setGravity(android.view.Gravity.CENTER);
+        screen.setTextSize(11f);
+        screen.setTypeface(null, android.graphics.Typeface.BOLD);
+        screen.setTextColor(getColor(R.color.tdt_text_secondary));
+        fieldsContainer.addView(screen, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(32)));
+
+        movieSeatGrid = new GridLayout(this);
+        movieSeatGrid.setColumnCount(6);
+        movieSeatGrid.setUseDefaultMargins(false);
+        fieldsContainer.addView(movieSeatGrid, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView help = new TextView(this);
+        help.setText("Ghế màu hồng: đã chọn • Ghế màu xám: không khả dụng");
+        help.setTextSize(11f);
+        help.setTextColor(getColor(R.color.tdt_text_secondary));
+        help.setPadding(0, dp(6), 0, dp(4));
+        fieldsContainer.addView(help);
+    }
+
+    private void addDynamicLabel(String value) {
+        TextView label = new TextView(this);
+        label.setText(value);
+        label.setTextSize(13f);
+        label.setTypeface(null, android.graphics.Typeface.BOLD);
+        label.setTextColor(getColor(R.color.tdt_text_primary));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(10);
+        fieldsContainer.addView(label, params);
+    }
+
+    private static class FlightFareOption {
+        final String code;
+        final long priceVnd;
+
+        FlightFareOption(String code, long priceVnd) {
+            this.code = code;
+            this.priceVnd = priceVnd;
+        }
+
+        @Override public String toString() {
+            return fareClassLabelStatic(code) + " • "
+                    + NumberFormat.getNumberInstance(new Locale("vi", "VN")).format(priceVnd) + " đ";
+        }
+    }
+
+    private static String fareClassLabelStatic(String fareClass) {
+        if ("PREMIUM_ECONOMY".equals(fareClass)) return "Phổ thông đặc biệt";
+        if ("BUSINESS".equals(fareClass)) return "Thương gia";
+        if ("ECONOMY".equals(fareClass)) return "Phổ thông";
+        return fareClass;
+    }
+
+    private String flightArrivalFor(String departure) {
+        if (selectedItem == null || departure == null) return null;
+        Object raw = selectedItem.details.get("arrivalByDeparture");
+        if (!(raw instanceof Map)) return null;
+        Object arrival = ((Map<?, ?>) raw).get(departure);
+        return arrival instanceof String ? (String) arrival : null;
+    }
+
+    private void bindFlightScheduleAndSeats() {
+        selectedSeats.clear();
+        selectedFlightDeparture = null;
+        selectedFlightArrival = null;
+        selectedFareClass = null;
+        selectedFarePriceVnd = 0L;
+        if (selectedItem == null) return;
+
+        List<String> departures = stringListDetail("departureTimes");
+        departures.sort(String::compareTo);
+        ArrayAdapter<String> timeAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, departures);
+        timeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        if (flightTimeSpinner != null) {
+            flightTimeSpinner.setAdapter(timeAdapter);
+            if (!departures.isEmpty()) {
+                flightTimeSpinner.setSelection(0);
+                selectedFlightDeparture = departures.get(0);
+                selectedFlightArrival = flightArrivalFor(selectedFlightDeparture);
+            }
+        }
+
+        List<FlightFareOption> fares = new ArrayList<>();
+        List<String> fareClasses = stringListDetail("fareClasses");
+        Object rawPrices = selectedItem.details.get("farePrices");
+        if (rawPrices instanceof Map) {
+            Map<?, ?> prices = (Map<?, ?>) rawPrices;
+            for (String fareClass : fareClasses) {
+                Object price = prices.get(fareClass);
+                if (price instanceof Number && ((Number) price).longValue() > 0L) {
+                    fares.add(new FlightFareOption(fareClass, ((Number) price).longValue()));
+                }
+            }
+        }
+        ArrayAdapter<FlightFareOption> fareAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, fares);
+        fareAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        if (flightFareSpinner != null) {
+            flightFareSpinner.setAdapter(fareAdapter);
+            if (!fares.isEmpty()) {
+                flightFareSpinner.setSelection(0);
+                selectedFareClass = fares.get(0).code;
+                selectedFarePriceVnd = fares.get(0).priceVnd;
+                unitPriceView.setText(formatVnd(selectedFarePriceVnd));
+            }
+        }
+
+        renderSeatGrid(4, "flight");
+        updatePaymentState();
+    }
+
+    private void renderSeatGrid(int maximumSeats, String kind) {
+        selectedSeats.clear();
+        if (movieSeatGrid == null) return;
+        movieSeatGrid.removeAllViews();
+        List<String> availableSeats = stringListDetail("availableSeats");
+        List<String> blockedSeats = stringListDetail("blockedSeats");
+        List<String> seatLayout = stringListDetail("seatLayout");
+        if (seatLayout.isEmpty()) seatLayout.addAll(availableSeats);
+        int columns = "flight".equals(kind) ? 6 : 5;
+        movieSeatGrid.setColumnCount(columns);
+        for (int index = 0; index < seatLayout.size(); index++) {
+            String seat = seatLayout.get(index);
+            boolean blocked = blockedSeats.contains(seat) || !availableSeats.contains(seat);
+            Button seatButton = new Button(this);
+            seatButton.setText(seat);
+            seatButton.setTextSize(10f);
+            seatButton.setAllCaps(false);
+            seatButton.setMinWidth(0);
+            seatButton.setMinimumWidth(0);
+            seatButton.setPadding(0, 0, 0, 0);
+            seatButton.setEnabled(!blocked);
+            seatButton.setBackgroundTintList(ColorStateList.valueOf(
+                    blocked ? Color.parseColor("#E5E7EB") : Color.parseColor("#F3F4F6")));
+            seatButton.setTextColor(blocked ? Color.parseColor("#9CA3AF") : Color.parseColor("#344054"));
+            seatButton.setOnClickListener(v -> {
+                if (selectedSeats.contains(seat)) {
+                    selectedSeats.remove(seat);
+                    seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F3F4F6")));
+                    seatButton.setTextColor(Color.parseColor("#344054"));
+                } else if (selectedSeats.size() < maximumSeats && availableSeats.contains(seat)) {
+                    selectedSeats.add(seat);
+                    selectedSeats.sort(String::compareTo);
+                    seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#D82D8B")));
+                    seatButton.setTextColor(Color.WHITE);
+                } else {
+                    Toast.makeText(this, "Bạn chỉ có thể chọn tối đa " + maximumSeats + " ghế.",
+                            Toast.LENGTH_SHORT).show();
+                }
+                updatePaymentState();
+            });
+            int row = index / columns;
+            int column = index % columns;
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                    GridLayout.spec(row), GridLayout.spec(column, 1f));
+            params.width = 0;
+            params.height = dp(44);
+            params.setMargins(dp(3), dp(3), dp(3), dp(3));
+            movieSeatGrid.addView(seatButton, params);
+        }
+    }
+
+    private boolean isFlightFormReady() {
+        if (selectedItem == null) return false;
+        try {
+            String date = fieldValue("travelDate");
+            requireFutureDate(date, "Ngày khởi hành");
+            if (!stringListDetail("availableDates").contains(date)) return false;
+            if (selectedFlightDeparture == null || selectedFlightArrival == null
+                    || !selectedFlightArrival.equals(flightArrivalFor(selectedFlightDeparture))) return false;
+            Object rawPrices = selectedItem.details.get("farePrices");
+            if (!(rawPrices instanceof Map) || selectedFareClass == null
+                    || !selectedItem.details.get("fareClasses").toString().contains(selectedFareClass)) return false;
+            Object price = ((Map<?, ?>) rawPrices).get(selectedFareClass);
+            if (!(price instanceof Number)
+                    || ((Number) price).longValue() != selectedFarePriceVnd) return false;
+            List<String> available = stringListDetail("availableSeats");
+            return selectedSeats.size() >= 1 && selectedSeats.size() <= 4
+                    && available.containsAll(selectedSeats)
+                    && new java.util.HashSet<>(selectedSeats).size() == selectedSeats.size();
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
     }
 
     private void addMovieShowtimeAndSeatControls() {
