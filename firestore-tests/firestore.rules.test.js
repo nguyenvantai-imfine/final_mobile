@@ -1315,7 +1315,7 @@ describe("T39 utility service purchases", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán " + item.title,
       status: "SUCCESS",
-      otpVerified: override.otpVerified ?? ["TOPUP", "FLIGHT", "HOTEL", "MOVIE", "SHOP"].includes(item.category),
+      otpVerified: override.otpVerified ?? ["TOPUP", "FLIGHT", "HOTEL", "MOVIE", "SHOP", "GIFT", "INSURANCE"].includes(item.category),
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
