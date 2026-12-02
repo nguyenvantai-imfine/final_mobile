@@ -3910,3 +3910,28 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
 - Owner should pull `feature/tv1-phase-1`, run the dry-run before applying utility bill seed data, then run Android build/unit tests and Firestore Rules Emulator tests. Do not deploy Rules until the emulator suite passes.
 - No live Firestore Rules deployment, Functions/Storage deployment, billing change, or real payment provider integration was performed.
 - T38 status: **IMPLEMENTED IN SOURCE — VALIDATION PENDING**.
+
+
+---
+
+## T39 hotel reservation and movie ticket extension — implementation handoff (2026-12-03)
+
+- Extended the existing `UtilityServiceActivity` HOTEL/MOVIE catalogue UI: hotel/provider and room selection, per-night price, check-in/out, nights and guest count; cinema/movie selection, show date/time, seat grid, per-seat price and total. Hotel dates/capacity and movie showtime/seat availability are checked against catalogue metadata.
+- HOTEL/MOVIE both route through the shared local demo OTP screen. Successful OTP calls `UtilityCheckoutRepository.purchaseAfterOtp(...)`; the result/receipt records selected hotel/room/dates/nights or cinema/movie/showtime/seats.
+- Repository gate: direct `purchase()` cannot bypass OTP-required TOPUP/HOTEL/MOVIE categories; `purchaseAfterOtp()` is the common OTP-gated entry point. The previous `purchaseTopUpAfterOtp()` compatibility wrapper remains.
+- Firestore Rules now require the OTP flag for TOPUP/HOTEL/MOVIE, match HOTEL room type and guest capacity, and validate MOVIE catalogue showtime, available unique seats and quantity (1–6).
+- Added `firebase-seed/seed-booking-catalog.js` plus `booking-catalog:dry` / `booking-catalog:apply` scripts. Dry-run is the default; expected catalogue additions are 4 hotel room records + 8 cinema/movie records. The script requires existing matching HOTEL/CGV/GALAXY service documents and does not overwrite existing catalogue documents.
+- Expanded `firestore-tests/firestore.rules.test.js` with HOTEL/MOVIE fixtures and success/denial coverage, including missing OTP, unavailable seat, invalid showtime and duplicate seat IDs.
+- Added booking-specific labels and explicit demo-only non-confirmation notices to the transaction result/receipt. Updated the shared utility layout with the dynamic unit-price label.
+- **Source/commit status:** implementation committed to `feature/tv1-phase-1`; latest implementation commit before this documentation update: `d19288be6b0ebc91e91b9c0ffe905b27118e03df`.
+- **Not yet verified:** owner has not supplied booking catalogue dry-run/apply output, Firestore Emulator test output, Gradle build/unit-test output or device acceptance. Do not mark the extension validated or Rules deployed until evidence is provided.
+- **Command correction:** run `npm run test:utilities` from `firestore-tests/`, not `firebase-seed/`. The latter has its own booking catalogue seed scripts and therefore correctly reports “Missing script” for the Rules test command.
+- Demo limitations: local-only OTP, no external hotel/cinema provider/payment integration, and no shared transactional movie-seat hold/locking. This is not production booking/payment infrastructure.
+
+### Owner next steps
+
+1. From repo root: `cd firebase-seed && npm run booking-catalog:dry`; inspect all 12 planned/existing records and any mismatch.
+2. Only after confirming the dry-run: `npm run booking-catalog:apply`.
+3. Run `cd ../firestore-tests && npm install && npm run test:utilities`.
+4. Deploy Firestore Rules only after the Emulator suite passes and the Owner explicitly approves.
+5. Run `./gradlew --stop && ./gradlew --no-configuration-cache :app:assembleDebug && ./gradlew :app:testDebugUnitTest`, then test hotel and movie scenarios on device.
