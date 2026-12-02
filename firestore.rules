@@ -477,7 +477,7 @@ service cloud.firestore {
         && tx.completedAt == request.time;
     }
 
-    // TOPUP, HOTEL and MOVIE must carry the completed in-app demo OTP flag; other utilities do not.
+    // TOPUP, FLIGHT, HOTEL, MOVIE and SHOP must carry the completed in-app demo OTP flag.
     function validDemoUtilityAccountUpdate(accountId, txId) {
       let txPath = cashTransactionPath(txId);
       let tx = getAfter(txPath).data;
@@ -502,7 +502,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == (tx.type in ['TOPUP', 'HOTEL', 'MOVIE'])
+        && tx.otpVerified == (tx.type in ['TOPUP', 'FLIGHT', 'HOTEL', 'MOVIE', 'SHOP'])
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
@@ -577,7 +577,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 100
         && data.status == 'SUCCESS'
-        && data.otpVerified == (data.type in ['TOPUP', 'HOTEL', 'MOVIE'])
+        && data.otpVerified == (data.type in ['TOPUP', 'FLIGHT', 'HOTEL', 'MOVIE', 'SHOP'])
         && data.faceVerified == false
         && faceVerificationMatchesThreshold(data.amount, false)
         && data.channel == 'TDT_DEMO'
