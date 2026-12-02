@@ -104,10 +104,14 @@ public class TransactionResultActivity extends BaseSecureActivity {
                     ? "Mô phỏng chuyển liên ngân hàng hoàn tất"
                     : "TOPUP".equalsIgnoreCase(type)
                     ? "Đã ghi nhận khoản thanh toán"
+                    : "FLIGHT".equalsIgnoreCase(type)
+                    ? "Đã ghi nhận yêu cầu đặt vé máy bay"
                     : "HOTEL".equalsIgnoreCase(type)
                     ? "Đã ghi nhận yêu cầu đặt phòng"
                     : "MOVIE".equalsIgnoreCase(type)
-                    ? "Đã ghi nhận yêu cầu đặt vé"
+                    ? "Đã ghi nhận yêu cầu đặt vé xem phim"
+                    : "SHOP".equalsIgnoreCase(type)
+                    ? "Đã ghi nhận đơn mua sắm"
                     : "Giao dịch demo thành công!");
         }
 
@@ -125,10 +129,14 @@ public class TransactionResultActivity extends BaseSecureActivity {
         if (demoNotice != null) {
             if ("TOPUP".equalsIgnoreCase(type)) {
                 demoNotice.setText("TDT Bank đã ghi nhận khoản thanh toán, cập nhật số dư Checking và lưu lịch sử giao dịch. Ứng dụng hiện chưa kết nối trực tiếp với nhà mạng nên chưa xác nhận thuê bao đã nhận tiền.");
+            } else if ("FLIGHT".equalsIgnoreCase(type)) {
+                demoNotice.setText("TDT Bank đã ghi nhận đơn vé máy bay demo, trừ số dư Checking và lưu lịch sử. Chưa có vé điện tử hoặc xác nhận chỗ từ hãng bay thật.");
             } else if ("HOTEL".equalsIgnoreCase(type)) {
                 demoNotice.setText("TDT Bank đã ghi nhận khoản đặt phòng mô phỏng, trừ số dư Checking và lưu đơn hàng. Chưa có đặt chỗ hoặc xác nhận phòng từ khách sạn thật.");
             } else if ("MOVIE".equalsIgnoreCase(type)) {
                 demoNotice.setText("TDT Bank đã ghi nhận khoản đặt vé mô phỏng, trừ số dư Checking và lưu đơn hàng. Ghế và suất chiếu chưa được đặt chỗ hoặc xác nhận bởi rạp thật.");
+            } else if ("SHOP".equalsIgnoreCase(type)) {
+                demoNotice.setText("TDT Bank đã ghi nhận đơn hàng từ giỏ, trừ số dư Checking và lưu từng mặt hàng. Ứng dụng chưa gửi đơn hoặc thanh toán tới cửa hàng thật.");
             } else if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
                 String balanceNotice = balanceAfter > 0L
                         ? " Số dư khả dụng của tài khoản demo sau giao dịch: " + formatVnd(balanceAfter) + "."
@@ -215,8 +223,10 @@ public class TransactionResultActivity extends BaseSecureActivity {
             case "INTERBANK_TRANSFER": return "Chuyển liên ngân hàng (mô phỏng)";
             case "BILL": return "Thanh toán hóa đơn tiện ích";
             case "TOPUP": return "Nạp tiền điện thoại";
+            case "FLIGHT": return "Đặt vé máy bay (mô phỏng)";
             case "HOTEL": return "Đặt phòng khách sạn (mô phỏng)";
             case "MOVIE": return "Đặt vé xem phim (mô phỏng)";
+            case "SHOP": return "Mua sắm từ giỏ hàng";
             case "UTILITY": return "Thanh toán tiện ích";
             default: return rawType;
         }
@@ -240,8 +250,9 @@ public class TransactionResultActivity extends BaseSecureActivity {
                 || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             intent = new Intent(this, InterbankTransferActivity.class);
         } else if ("BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)
-                || "TOPUP".equalsIgnoreCase(type) || "HOTEL".equalsIgnoreCase(type)
-                || "MOVIE".equalsIgnoreCase(type)) {
+                || "TOPUP".equalsIgnoreCase(type) || "FLIGHT".equalsIgnoreCase(type)
+                || "HOTEL".equalsIgnoreCase(type) || "MOVIE".equalsIgnoreCase(type)
+                || "SHOP".equalsIgnoreCase(type)) {
             intent = new Intent(this, CustomerUtilitiesActivity.class);
         } else {
             intent = new Intent(this, CustomerMainActivity.class);
@@ -344,8 +355,9 @@ public class TransactionResultActivity extends BaseSecureActivity {
         if ("SUCCESS".equalsIgnoreCase(status)
                 && ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)
                     || "BILL".equalsIgnoreCase(type) || "UTILITY".equalsIgnoreCase(type)
-                    || "TOPUP".equalsIgnoreCase(type) || "HOTEL".equalsIgnoreCase(type)
-                    || "MOVIE".equalsIgnoreCase(type))) {
+                    || "TOPUP".equalsIgnoreCase(type) || "FLIGHT".equalsIgnoreCase(type)
+                    || "HOTEL".equalsIgnoreCase(type) || "MOVIE".equalsIgnoreCase(type)
+                    || "SHOP".equalsIgnoreCase(type))) {
             lines.add("Số dư khả dụng sau giao dịch: " + formatVnd(balanceAfter));
         }
         lines.add("Mã tham chiếu: " + valueOrFallback(reference, "—"));
@@ -359,10 +371,14 @@ public class TransactionResultActivity extends BaseSecureActivity {
         }
         if ("TOPUP".equalsIgnoreCase(type)) {
             lines.add("Lưu ý: TDT Bank đã ghi nhận khoản thanh toán nội bộ; ứng dụng chưa gửi yêu cầu nạp tiền tới nhà mạng.");
+        } else if ("FLIGHT".equalsIgnoreCase(type)) {
+            lines.add("Lưu ý: Đơn vé chỉ được ghi nhận trong TDT Bank demo, chưa có vé điện tử hoặc xác nhận từ hãng bay thật.");
         } else if ("HOTEL".equalsIgnoreCase(type)) {
             lines.add("Lưu ý: Đơn đặt phòng chỉ được ghi nhận trong TDT Bank demo, chưa có xác nhận từ khách sạn thật.");
         } else if ("MOVIE".equalsIgnoreCase(type)) {
             lines.add("Lưu ý: Vé và ghế chỉ được ghi nhận trong TDT Bank demo, chưa có xác nhận từ rạp chiếu thật.");
+        } else if ("SHOP".equalsIgnoreCase(type)) {
+            lines.add("Lưu ý: Đơn hàng demo đã được ghi nhận trong TDT Bank; chưa gửi đơn hoặc thanh toán tới cửa hàng thật.");
         } else if ("INTERBANK".equalsIgnoreCase(type) || "INTERBANK_TRANSFER".equalsIgnoreCase(type)) {
             lines.add("Lưu ý: Giao dịch mô phỏng; không gửi lệnh thanh toán tới ngân hàng và không trừ số dư.");
         } else {
