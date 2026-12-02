@@ -13,7 +13,7 @@ import java.util.Map;
 /** Local per-customer shopping cart. Checkout revalidates every line against Firestore. */
 public final class ShopCartStore {
     private static final String PREFS = "tdt_shop_cart_v1";
-    private static final int MAX_DISTINCT_ITEMS = 4;
+    private static final int MAX_DISTINCT_ITEMS = 3;
     private static final int MAX_QUANTITY_PER_ITEM = 5;
 
     private ShopCartStore() { }
