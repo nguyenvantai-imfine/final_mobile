@@ -50,6 +50,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_BANK_CODE = "otp_interbank_bank_code";
     public static final String EXTRA_BANK_NAME = "otp_interbank_bank_name";
     public static final String EXTRA_INTERBANK_RECIPIENT_ACCOUNT = "otp_interbank_recipient_account";
+    public static final String EXTRA_BILL_ORDER_ID = "otp_bill_order_id";
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
@@ -69,6 +70,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private String interbankBankCode;
     private String interbankBankName;
     private String interbankRecipientAccount;
+    private String billOrderId;
     private long interbankFee;
     private String generatedOtp;
     private long expiresAtMs;
@@ -116,6 +118,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         interbankBankCode = getIntent().getStringExtra(EXTRA_BANK_CODE);
         interbankBankName = getIntent().getStringExtra(EXTRA_BANK_NAME);
         interbankRecipientAccount = getIntent().getStringExtra(EXTRA_INTERBANK_RECIPIENT_ACCOUNT);
+        billOrderId = getIntent().getStringExtra(EXTRA_BILL_ORDER_ID);
         interbankFee = getIntent().getLongExtra(EXTRA_FEE, 0L);
 
         boolean cashType = "DEPOSIT".equals(type) || "WITHDRAW".equals(type);
@@ -126,8 +129,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                 && !isBlank(transferId) && transferId.matches("[A-Za-z0-9_-]{16,80}")
                 && !isBlank(interbankBankCode) && !isBlank(interbankBankName)
                 && isValidInterbankAccount(interbankRecipientAccount) && interbankFee >= 0L;
+        boolean billType = "BILL".equals(type) && !isBlank(billOrderId);
         if (accountId == null || accountId.trim().isEmpty()
-                || amount <= 0 || (!cashType && !transferType && !interbankType)) {
+                || amount <= 0 || (!cashType && !transferType && !interbankType && !billType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -141,6 +145,15 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private void loadThresholdAndStartSecurityStep() {
         securityCheckComplete = false;
         setOtpKeypadEnabled(false);
+
+        // T38 always requires the shared demo OTP screen before the bill can be paid.
+        // This locally generated OTP is a UI simulation, not production authentication.
+        if ("BILL".equals(type)) {
+            securityCheckComplete = true;
+            setOtpKeypadEnabled(true);
+            generateDemoOtp();
+            return;
+        }
         if (notificationText != null) {
             notificationText.setText("Đang tải ngưỡng xác thực giao dịch từ cấu hình ngân hàng...");
         }
@@ -297,6 +310,8 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             } else if ("INTERBANK_TRANSFER".equals(type)) {
                 transactionTargetText.setText(interbankBankName + " (" + interbankBankCode + ")"
                         + " • " + maskAccount(interbankRecipientAccount));
+            } else if ("BILL".equals(type)) {
+                transactionTargetText.setText(description == null ? "Hóa đơn tiện ích" : description);
             } else {
                 transactionTargetText.setText("Tài khoản Checking • " + maskAccount(accountNumber));
             }
@@ -430,6 +445,30 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         processing = true;
         if (confirmButton != null) confirmButton.setEnabled(false);
         if (resendButton != null) resendButton.setEnabled(false);
+
+        if ("BILL".equals(type)) {
+            new UtilityBillRepository().payDemoBillAfterOtp(
+                    user.getUid(), accountId, billOrderId, amount,
+                    new UtilityBillRepository.PaymentCallback() {
+                        @Override
+                        public void onSuccess(UtilityBillRepository.PaymentResult result) {
+                            if (isFinishing() || isDestroyed()) return;
+                            openTransactionResult("SUCCESS", null, result.transactionId,
+                                    "BILL", result.amount, 0L, result.accountNumber,
+                                    result.description, null, result.description,
+                                    result.availableBalanceAfter);
+                        }
+
+                        @Override
+                        public void onError(String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            openTransactionResult("FAILED", message, buildReference("ERR-BILL"),
+                                    "BILL", amount, 0L, accountNumber,
+                                    description, null, description, 0L);
+                        }
+                    });
+            return;
+        }
 
         if ("INTERBANK_TRANSFER".equals(type)) {
             new InterbankTransferRepository().executeDemoInterbankTransfer(
