@@ -785,6 +785,14 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 initial.get(Calendar.MONTH),
                 initial.get(Calendar.DAY_OF_MONTH));
         dialog.getDatePicker().setMinDate(minimum.getTimeInMillis());
+        if ("travelDate".equals(key) && selectedItem != null) {
+            List<String> dates = stringListDetail("availableDates");
+            if (!dates.isEmpty()) {
+                dates.sort(String::compareTo);
+                Calendar maximum = parseIsoCalendar(dates.get(dates.size() - 1));
+                if (maximum != null) dialog.getDatePicker().setMaxDate(maximum.getTimeInMillis());
+            }
+        }
         dialog.show();
     }
 
@@ -1276,6 +1284,14 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         return edit == null || edit.getText() == null ? "" : edit.getText().toString().trim();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if ("SHOP".equals(category) && uid != null && !loadingCatalog) {
+            updatePaymentState();
+        }
+    }
+
     private String detailString(String key) {
         if (selectedItem == null) return "";
         Object value = selectedItem.details.get(key);
@@ -1512,7 +1528,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     || !selectedFlightArrival.equals(flightArrivalFor(selectedFlightDeparture))) return false;
             Object rawPrices = selectedItem.details.get("farePrices");
             if (!(rawPrices instanceof Map) || selectedFareClass == null
-                    || !selectedItem.details.get("fareClasses").toString().contains(selectedFareClass)) return false;
+                    || !stringListDetail("fareClasses").contains(selectedFareClass)) return false;
             Object price = ((Map<?, ?>) rawPrices).get(selectedFareClass);
             if (!(price instanceof Number)
                     || ((Number) price).longValue() != selectedFarePriceVnd) return false;
