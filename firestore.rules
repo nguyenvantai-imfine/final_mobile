@@ -262,7 +262,7 @@ service cloud.firestore {
               && details.originCity == itemDetails.originCity
               && details.destinationCity == itemDetails.destinationCity
             : data.type == 'HOTEL'
-              ? details.keys().hasOnly(['hotelName', 'city', 'checkInDate', 'checkOutDate', 'nightCount', 'guestCount'])
+              ? details.keys().hasOnly(['hotelName', 'city', 'roomType', 'checkInDate', 'checkOutDate', 'nightCount', 'guestCount'])
                 && details.hotelName is string
                 && details.city is string
                 && details.hotelName.size() >= 2
@@ -278,6 +278,10 @@ service cloud.firestore {
                 && details.guestCount is int
                 && details.guestCount >= 1
                 && details.guestCount <= 6
+                && itemDetails.maxGuests is int
+                && details.guestCount <= itemDetails.maxGuests
+                && details.roomType is string
+                && details.roomType == itemDetails.roomType
                 && details.hotelName == itemDetails.hotelName
                 && details.city == itemDetails.city
               : data.type == 'MOVIE'
@@ -294,6 +298,10 @@ service cloud.firestore {
                   && details.showTime.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')
                   && details.seats is list
                   && details.seats.size() == data.quantity
+                  && data.quantity >= 1
+                  && data.quantity <= 6
+                  && details.showTime in itemDetails.showtimes
+                  && details.seats.hasOnly(itemDetails.availableSeats)
                   && details.movieTitle == itemDetails.movieTitle
                   && details.cinemaName == itemDetails.cinemaName
                 : data.type == 'SHOP'
@@ -380,7 +388,7 @@ service cloud.firestore {
         && tx.completedAt == request.time;
     }
 
-    // TOPUP must carry the completed in-app demo OTP flag; other utility categories do not.
+    // TOPUP, HOTEL and MOVIE must carry the completed in-app demo OTP flag; other utilities do not.
     function validDemoUtilityAccountUpdate(accountId, txId) {
       let txPath = cashTransactionPath(txId);
       let tx = getAfter(txPath).data;
@@ -405,7 +413,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == (tx.type == 'TOPUP')
+        && tx.otpVerified == (tx.type in ['TOPUP', 'HOTEL', 'MOVIE'])
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
@@ -480,7 +488,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 100
         && data.status == 'SUCCESS'
-        && data.otpVerified == (data.type == 'TOPUP')
+        && data.otpVerified == (data.type in ['TOPUP', 'HOTEL', 'MOVIE'])
         && data.faceVerified == false
         && faceVerificationMatchesThreshold(data.amount, false)
         && data.channel == 'TDT_DEMO'
