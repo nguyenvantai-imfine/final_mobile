@@ -67,6 +67,16 @@ public class UtilityCheckoutRepository {
         }
     }
 
+    public static class ShopCartLine {
+        public final UtilityItem item;
+        public final int quantity;
+
+        public ShopCartLine(UtilityItem item, int quantity) {
+            this.item = item;
+            this.quantity = quantity;
+        }
+    }
+
     public static class PaymentResult {
         public final String transactionId;
         public final String orderId;
@@ -168,8 +178,195 @@ public class UtilityCheckoutRepository {
         purchaseInternal(uid, accountId, item, quantity, details, true, callback);
     }
 
+    /**
+     * Atomically checks every SHOP cart line, debits Checking once, and writes
+     * one paid order plus one immutable ledger row after the demo OTP succeeds.
+     */
+    public void purchaseShopCartAfterOtp(String uid, String accountId,
+                                         List<ShopCartLine> lines, String deliveryAddress,
+                                         PaymentCallback callback) {
+        if (callback == null) return;
+        if (isBlank(uid) || isBlank(accountId) || lines == null
+                || lines.isEmpty() || lines.size() > 4
+                || isBlank(deliveryAddress)
+                || deliveryAddress.trim().length() < 10
+                || deliveryAddress.trim().length() > 200) {
+            callback.onError("Giỏ hàng hoặc địa chỉ giao hàng không hợp lệ.");
+            return;
+        }
+
+        List<ShopCartLine> cart = new ArrayList<>(lines);
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        long total = 0L;
+        for (ShopCartLine line : cart) {
+            if (line == null || line.item == null || !"SHOP".equals(line.item.category)
+                    || line.quantity < 1 || line.quantity > 5
+                    || !seen.add(line.item.id)) {
+                callback.onError("Giỏ hàng chứa sản phẩm trùng hoặc số lượng không hợp lệ.");
+                return;
+            }
+            try {
+                total = Math.addExact(total, Math.multiplyExact(line.item.priceVnd, (long) line.quantity));
+            } catch (ArithmeticException error) {
+                callback.onError("Tổng giá trị giỏ hàng vượt giới hạn.");
+                return;
+            }
+        }
+        if (total <= 0L || total >= 10000000L) {
+            callback.onError("Tổng thanh toán giỏ hàng phải nhỏ hơn 10.000.000 đ.");
+            return;
+        }
+
+        DocumentReference accountRef = db.collection("accounts").document(accountId);
+        DocumentReference orderRef = db.collection("orders").document();
+        DocumentReference transactionRef = db.collection("transactions").document();
+        db.runTransaction(transaction -> {
+            List<DocumentSnapshot> catalogs = new ArrayList<>();
+            List<DocumentSnapshot> services = new ArrayList<>();
+            for (ShopCartLine line : cart) {
+                DocumentSnapshot catalog = transaction.get(
+                        db.collection("utility_catalog").document(line.item.id));
+                DocumentSnapshot service = transaction.get(
+                        db.collection("service_catalog").document(line.item.serviceId));
+                catalogs.add(catalog);
+                services.add(service);
+            }
+            DocumentSnapshot account = transaction.get(accountRef);
+
+            long verifiedTotal = 0L;
+            List<Map<String, Object>> orderLines = new ArrayList<>();
+            for (int index = 0; index < cart.size(); index++) {
+                ShopCartLine line = cart.get(index);
+                UtilityItem item = line.item;
+                DocumentSnapshot catalog = catalogs.get(index);
+                DocumentSnapshot service = services.get(index);
+                if (!catalog.exists()
+                        || !Boolean.TRUE.equals(catalog.getBoolean("active"))
+                        || !Boolean.TRUE.equals(catalog.getBoolean("isDemo"))
+                        || !"SHOP".equals(catalog.getString("category"))
+                        || !item.serviceId.equals(catalog.getString("serviceId"))
+                        || !item.providerCode.equals(catalog.getString("providerCode"))
+                        || !item.title.equals(catalog.getString("title"))
+                        || readWholeVnd(catalog.get("priceVnd"), "Đơn giá") != item.priceVnd
+                        || !service.exists()
+                        || !Boolean.TRUE.equals(service.getBoolean("active"))
+                        || !Boolean.TRUE.equals(service.getBoolean("isDemo"))
+                        || !"SHOP".equals(service.getString("category"))
+                        || !item.providerCode.equals(service.getString("providerCode"))) {
+                    throw new IllegalStateException("Một sản phẩm trong giỏ đã thay đổi hoặc ngừng kinh doanh.");
+                }
+                long lineTotal = Math.multiplyExact(item.priceVnd, (long) line.quantity);
+                verifiedTotal = Math.addExact(verifiedTotal, lineTotal);
+                Map<String, Object> row = new HashMap<>();
+                row.put("itemId", item.id);
+                row.put("title", item.title);
+                row.put("serviceId", item.serviceId);
+                row.put("providerCode", item.providerCode);
+                row.put("providerName", item.providerName);
+                row.put("quantity", line.quantity);
+                row.put("unitPrice", item.priceVnd);
+                row.put("lineTotal", lineTotal);
+                orderLines.add(row);
+            }
+            if (verifiedTotal != total) {
+                throw new IllegalStateException("Giá trị giỏ hàng đã thay đổi. Vui lòng tải lại giỏ hàng.");
+            }
+
+            if (!account.exists()
+                    || !uid.equals(account.getString("ownerUid"))
+                    || !"CHECKING".equals(account.getString("type"))
+                    || !"ACTIVE".equals(account.getString("status"))
+                    || !Boolean.TRUE.equals(account.getBoolean("isDemo"))) {
+                throw new IllegalStateException("Chỉ tài khoản Checking ACTIVE của bạn mới được thanh toán.");
+            }
+            long balanceBefore = readWholeVnd(account.get("balance"), "Số dư tài khoản");
+            long holdAmount = optionalWholeVnd(account.get("holdAmount"), 0L, "Số tiền phong tỏa");
+            long availableBefore = account.get("availableBalance") instanceof Number
+                    ? readWholeVnd(account.get("availableBalance"), "Số dư khả dụng")
+                    : Math.max(0L, balanceBefore - holdAmount);
+            if (total > balanceBefore || total > availableBefore) {
+                throw new IllegalStateException("Số dư khả dụng không đủ để thanh toán giỏ hàng.");
+            }
+
+            long balanceAfter = Math.subtractExact(balanceBefore, total);
+            long availableAfter = Math.subtractExact(availableBefore, total);
+            String accountNumber = account.getString("number");
+            if (isBlank(accountNumber)) accountNumber = accountId;
+            UtilityItem first = cart.get(0).item;
+            String txId = transactionRef.getId();
+            String description = "Thanh toán giỏ hàng " + cart.size()
+                    + " sản phẩm • " + formatVnd(total);
+            if (description.length() > 100) description = description.substring(0, 100);
+
+            Map<String, Object> details = new HashMap<>();
+            details.put("deliveryAddress", deliveryAddress.trim());
+            details.put("cartItems", orderLines);
+
+            Map<String, Object> order = new HashMap<>();
+            order.put("ownerUid", uid);
+            order.put("serviceId", first.serviceId);
+            order.put("providerCode", first.providerCode);
+            order.put("type", "SHOP");
+            order.put("itemId", first.id);
+            order.put("itemTitle", first.title);
+            order.put("providerName", first.providerName);
+            order.put("quantity", cart.size());
+            order.put("unitPrice", first.priceVnd);
+            order.put("total", total);
+            order.put("status", "PAID");
+            order.put("transactionId", txId);
+            order.put("details", details);
+            order.put("createdAt", FieldValue.serverTimestamp());
+            order.put("paidAt", FieldValue.serverTimestamp());
+            order.put("isDemo", true);
+
+            Map<String, Object> accountChanges = new HashMap<>();
+            accountChanges.put("balance", balanceAfter);
+            accountChanges.put("availableBalance", availableAfter);
+            accountChanges.put("lastTransactionId", txId);
+            accountChanges.put("updatedAt", FieldValue.serverTimestamp());
+
+            Map<String, Object> ledger = new HashMap<>();
+            ledger.put("txId", txId);
+            ledger.put("ownerUid", uid);
+            ledger.put("actorUid", uid);
+            ledger.put("actorRole", "CUSTOMER");
+            ledger.put("initiatedBy", "CUSTOMER");
+            ledger.put("accountId", accountId);
+            ledger.put("accountNumber", accountNumber);
+            ledger.put("idempotencyKey", txId);
+            ledger.put("type", "SHOP");
+            ledger.put("utilityCategory", "SHOP");
+            ledger.put("credit", false);
+            ledger.put("amount", total);
+            ledger.put("fee", 0L);
+            ledger.put("balanceBefore", balanceBefore);
+            ledger.put("balanceAfter", balanceAfter);
+            ledger.put("availableBalanceBefore", availableBefore);
+            ledger.put("availableBalanceAfter", availableAfter);
+            ledger.put("description", description);
+            ledger.put("status", "SUCCESS");
+            ledger.put("otpVerified", true);
+            ledger.put("faceVerified", false);
+            ledger.put("channel", "TDT_DEMO");
+            ledger.put("orderId", orderRef.getId());
+            ledger.put("createdAt", FieldValue.serverTimestamp());
+            ledger.put("completedAt", FieldValue.serverTimestamp());
+            ledger.put("isDemo", true);
+
+            transaction.update(accountRef, accountChanges);
+            transaction.set(orderRef, order);
+            transaction.set(transactionRef, ledger);
+            return new PaymentResult(txId, orderRef.getId(), accountNumber,
+                    total, balanceAfter, availableAfter, description);
+        }).addOnSuccessListener(callback::onSuccess)
+                .addOnFailureListener(error -> callback.onError(readableError(error)));
+    }
+
     private boolean requiresOtp(String category) {
-        return "TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category);
+        return "TOPUP".equals(category) || "FLIGHT".equals(category)
+                || "HOTEL".equals(category) || "MOVIE".equals(category)
+                || "SHOP".equals(category);
     }
 
     private void purchaseInternal(String uid, String accountId, UtilityItem item, int quantity,
@@ -197,9 +394,11 @@ public class UtilityCheckoutRepository {
             }
         }
 
+        final long unitPrice;
         final long amount;
         try {
-            amount = Math.multiplyExact(item.priceVnd, (long) quantity);
+            unitPrice = resolveUnitPrice(item, details);
+            amount = Math.multiplyExact(unitPrice, (long) quantity);
         } catch (ArithmeticException error) {
             callback.onError("Tổng tiền vượt giới hạn.");
             return;
@@ -230,9 +429,14 @@ public class UtilityCheckoutRepository {
                 throw new IllegalStateException("Sản phẩm tiện ích không còn khả dụng. Vui lòng tải lại danh mục.");
             }
 
-            long currentUnitPrice = readWholeVnd(catalog.get("priceVnd"), "Đơn giá");
-            if (currentUnitPrice != item.priceVnd) {
+            long catalogBasePrice = readWholeVnd(catalog.get("priceVnd"), "Đơn giá");
+            if (catalogBasePrice != item.priceVnd) {
                 throw new IllegalStateException("Giá dịch vụ đã thay đổi. Vui lòng chọn lại sản phẩm.");
+            }
+            long currentUnitPrice = "FLIGHT".equals(item.category)
+                    ? readCatalogFarePrice(catalog, details) : catalogBasePrice;
+            if (currentUnitPrice != unitPrice) {
+                throw new IllegalStateException("Giá vé theo hạng ghế đã thay đổi. Vui lòng chọn lại chuyến bay.");
             }
 
             if (!service.exists()
@@ -338,6 +542,32 @@ public class UtilityCheckoutRepository {
                     amount, balanceAfter, availableAfter, description);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
+    }
+
+    private long resolveUnitPrice(UtilityItem item, Map<String, Object> details) {
+        if (!"FLIGHT".equals(item.category)) return item.priceVnd;
+        Object rawPrice = details.get("farePriceVnd");
+        if (!(rawPrice instanceof Number)) {
+            throw new IllegalStateException("Vui lòng chọn hạng vé hợp lệ.");
+        }
+        return readWholeVnd(rawPrice, "Giá vé");
+    }
+
+    @SuppressWarnings("unchecked")
+    private long readCatalogFarePrice(DocumentSnapshot catalog, Map<String, Object> details) {
+        String fareClass = details.get("fareClass") instanceof String
+                ? ((String) details.get("fareClass")).trim() : "";
+        Object rawDetails = catalog.get("details");
+        if (!(rawDetails instanceof Map)) throw new IllegalStateException("Thiếu bảng giá vé.");
+        Object rawPrices = ((Map<String, Object>) rawDetails).get("farePrices");
+        if (!(rawPrices instanceof Map)) throw new IllegalStateException("Thiếu bảng giá vé.");
+        Object price = ((Map<String, Object>) rawPrices).get(fareClass);
+        long catalogPrice = readWholeVnd(price, "Giá hạng vé");
+        long requestedPrice = readWholeVnd(details.get("farePriceVnd"), "Giá vé");
+        if (catalogPrice != requestedPrice) {
+            throw new IllegalStateException("Giá vé không khớp hạng vé đã chọn.");
+        }
+        return catalogPrice;
     }
 
     private UtilityItem mapItem(DocumentSnapshot document) {
