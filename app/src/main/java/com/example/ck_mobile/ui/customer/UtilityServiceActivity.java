@@ -208,7 +208,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     setStatus("Chưa có sản phẩm đang kinh doanh.");
                 } else {
                     setStatus("Đã tải " + catalogItems.size()
-                            + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
+                            + " lựa chọn từ Firestore.");
                 }
                 updatePaymentState();
             }
