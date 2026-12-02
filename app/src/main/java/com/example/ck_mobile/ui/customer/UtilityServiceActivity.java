@@ -50,7 +50,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private UtilityCheckoutRepository.UtilityItem selectedItem;
 
     private Spinner productSpinner;
+    private Spinner providerSpinner;
     private Spinner quantitySpinner;
+    private TextView providerLabelView;
+    private TextView productLabelView;
     private LinearLayout fieldsContainer;
     private TextView titleView;
     private TextView descriptionView;
@@ -61,6 +64,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private TextView statusView;
     private MaterialButton payButton;
     private final Map<String, EditText> fields = new HashMap<>();
+    private final List<UtilityCheckoutRepository.UtilityItem> visibleCatalogItems = new ArrayList<>();
+    private final List<TopUpProviderOption> topUpProviders = new ArrayList<>();
     private boolean loadingCatalog = true;
     private boolean paying;
 
@@ -83,6 +88,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         titleView = findViewById(R.id.tv_utility_service_title);
         descriptionView = findViewById(R.id.tv_utility_item_description);
         productSpinner = findViewById(R.id.sp_utility_product);
+        providerSpinner = findViewById(R.id.sp_utility_provider);
+        providerLabelView = findViewById(R.id.tv_utility_provider_label);
+        productLabelView = findViewById(R.id.tv_utility_product_label);
         quantitySpinner = findViewById(R.id.sp_utility_quantity);
         fieldsContainer = findViewById(R.id.layout_utility_form_fields);
         unitPriceView = findViewById(R.id.tv_utility_unit_price);
@@ -96,6 +104,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         payButton.setEnabled(false);
         payButton.setOnClickListener(v -> confirmPurchase());
+        configureCategoryPresentation();
 
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
@@ -156,28 +165,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 loadingCatalog = false;
                 catalogItems.clear();
                 catalogItems.addAll(items);
-                ArrayAdapter<UtilityCheckoutRepository.UtilityItem> adapter =
-                        new ArrayAdapter<>(UtilityServiceActivity.this,
-                                android.R.layout.simple_spinner_item, catalogItems);
-                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                productSpinner.setAdapter(adapter);
-                productSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(android.widget.AdapterView<?> parent, View view,
-                                               int position, long id) {
-                        selectedItem = position >= 0 && position < catalogItems.size()
-                                ? catalogItems.get(position) : null;
-                        bindSelectedItem();
-                    }
-
-                    @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {
-                        selectedItem = null;
-                        updatePaymentState();
-                    }
-                });
-                if (!catalogItems.isEmpty()) {
-                    selectedItem = catalogItems.get(0);
-                    bindSelectedItem();
+                if ("TOPUP".equals(category)) {
+                    configureTopUpCatalog();
+                } else {
+                    bindProductOptions(catalogItems);
                 }
                 setStatus("Đã tải " + catalogItems.size() + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
                 updatePaymentState();
@@ -191,6 +182,116 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 Toast.makeText(UtilityServiceActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
+    }
+
+    private void configureCategoryPresentation() {
+        boolean isTopUp = "TOPUP".equals(category);
+        providerLabelView.setVisibility(isTopUp ? View.VISIBLE : View.GONE);
+        providerSpinner.setVisibility(isTopUp ? View.VISIBLE : View.GONE);
+        productLabelView.setText(isTopUp ? "Mệnh giá nạp" : "Chọn dịch vụ / sản phẩm");
+        if (isTopUp) {
+            providerLabelView.setText("Nhà mạng");
+            descriptionView.setText("Chọn nhà mạng, mệnh giá và nhập số điện thoại nhận tiền.");
+            payButton.setText("Nạp tiền");
+        }
+    }
+
+    private static class TopUpProviderOption {
+        final String code;
+        final String name;
+
+        TopUpProviderOption(String code, String name) {
+            this.code = code;
+            this.name = name;
+        }
+
+        @Override
+        public String toString() {
+            return name;
+        }
+    }
+
+    private void configureTopUpCatalog() {
+        topUpProviders.clear();
+        for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+            boolean alreadyAdded = false;
+            for (TopUpProviderOption provider : topUpProviders) {
+                if (provider.code.equalsIgnoreCase(item.providerCode)) {
+                    alreadyAdded = true;
+                    break;
+                }
+            }
+            if (!alreadyAdded) {
+                topUpProviders.add(new TopUpProviderOption(item.providerCode, item.providerName));
+            }
+        }
+
+        ArrayAdapter<TopUpProviderOption> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, topUpProviders);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        providerSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                if (position >= 0 && position < topUpProviders.size()) {
+                    bindTopUpProducts(topUpProviders.get(position).code);
+                } else {
+                    bindProductOptions(new ArrayList<>());
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                bindProductOptions(new ArrayList<>());
+            }
+        });
+        providerSpinner.setAdapter(adapter);
+        if (topUpProviders.isEmpty()) {
+            selectedItem = null;
+            bindProductOptions(new ArrayList<>());
+        } else {
+            providerSpinner.setSelection(0);
+        }
+    }
+
+    private void bindTopUpProducts(String providerCode) {
+        List<UtilityCheckoutRepository.UtilityItem> providerItems = new ArrayList<>();
+        for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+            if (providerCode.equalsIgnoreCase(item.providerCode)) {
+                providerItems.add(item);
+            }
+        }
+        bindProductOptions(providerItems);
+    }
+
+    private void bindProductOptions(List<UtilityCheckoutRepository.UtilityItem> options) {
+        visibleCatalogItems.clear();
+        if (options != null) visibleCatalogItems.addAll(options);
+        ArrayAdapter<UtilityCheckoutRepository.UtilityItem> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, visibleCatalogItems);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        productSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                selectedItem = position >= 0 && position < visibleCatalogItems.size()
+                        ? visibleCatalogItems.get(position) : null;
+                bindSelectedItem();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedItem = null;
+                updatePaymentState();
+            }
+        });
+        productSpinner.setAdapter(adapter);
+        if (visibleCatalogItems.isEmpty()) {
+            selectedItem = null;
+            bindSelectedItem();
+        } else {
+            productSpinner.setSelection(0);
+        }
     }
 
     private void setupQuantityOptions() {
@@ -227,8 +328,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         fields.clear();
         switch (category) {
             case "TOPUP":
-                addField("Số điện thoại nhận tiền", "Nhập số điện thoại 10 chữ số",
-                        InputType.TYPE_CLASS_PHONE, "phoneNumber");
+                addField("Số điện thoại nhận tiền", "Ví dụ: 0912345678",
+                        InputType.TYPE_CLASS_NUMBER, "phoneNumber");
                 break;
             case "FLIGHT":
                 addReadOnlyField("Hành trình", "Lộ trình được lấy từ sản phẩm đã chọn.");
@@ -295,6 +396,11 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         input.setSingleLine(true);
         input.setHint(hint);
         input.setInputType(inputType);
+        if ("phoneNumber".equals(key) || "recipientPhone".equals(key)) {
+            input.setFilters(new android.text.InputFilter[]{
+                    new android.text.InputFilter.LengthFilter(10)
+            });
+        }
         input.setTextSize(14f);
         input.setPadding(dp(12), dp(10), dp(12), dp(10));
         input.setBackgroundResource(R.drawable.bg_search_bar);
@@ -327,6 +433,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             } else if ("MOVIE".equals(category)) {
                 descriptionView.setText(selectedItem.providerName + " • "
                         + detailString("movieTitle") + " • " + detailString("cinemaName"));
+            } else if ("TOPUP".equals(category)) {
+                descriptionView.setText("Nhà mạng: " + selectedItem.providerName
+                        + " • Nạp tiền trả trước (demo)");
             }
         }
         updateTotal();
@@ -341,9 +450,11 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             long total = selectedItem.priceVnd * quantity;
             totalView.setText(formatVnd(total));
         }
+        boolean topUpPhoneValid = !"TOPUP".equals(category)
+                || fieldValue("phoneNumber").matches("^0[0-9]{9}$");
         boolean valid = !loadingCatalog && !paying && selectedItem != null
                 && checkingAccount != null && currentAmount() > 0L
-                && currentAmount() < 10000000L;
+                && currentAmount() < 10000000L && topUpPhoneValid;
         payButton.setEnabled(valid);
     }
 
@@ -464,18 +575,34 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
         int quantity = currentQuantity();
         long amount = selectedItem.priceVnd * quantity;
-        String summary = "Dịch vụ: " + selectedItem.title
-                + "\nNhà cung cấp: " + selectedItem.providerName
-                + "\nSố lượng: " + quantity
-                + "\nĐơn giá: " + formatVnd(selectedItem.priceVnd)
-                + "\nTổng thanh toán: " + formatVnd(amount)
-                + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                + "\n\nGiao dịch mô phỏng. Không kết nối nhà cung cấp thật.";
+        String summary;
+        String dialogTitle;
+        String actionLabel;
+        if ("TOPUP".equals(category)) {
+            summary = "Nhà mạng: " + selectedItem.providerName
+                    + "\nSố điện thoại: " + orderDetails.get("phoneNumber")
+                    + "\nMệnh giá: " + formatVnd(selectedItem.priceVnd)
+                    + "\nTổng thanh toán: " + formatVnd(amount)
+                    + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\n\nNạp tiền mô phỏng. Không kết nối nhà mạng thật.";
+            dialogTitle = "Xác nhận nạp tiền điện thoại";
+            actionLabel = "Nạp tiền";
+        } else {
+            summary = "Dịch vụ: " + selectedItem.title
+                    + "\nNhà cung cấp: " + selectedItem.providerName
+                    + "\nSố lượng: " + quantity
+                    + "\nĐơn giá: " + formatVnd(selectedItem.priceVnd)
+                    + "\nTổng thanh toán: " + formatVnd(amount)
+                    + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\n\nGiao dịch mô phỏng. Không kết nối nhà cung cấp thật.";
+            dialogTitle = "Xác nhận thanh toán tiện ích";
+            actionLabel = "Thanh toán";
+        }
         new AlertDialog.Builder(this)
-                .setTitle("Xác nhận thanh toán tiện ích")
+                .setTitle(dialogTitle)
                 .setMessage(summary)
                 .setNegativeButton("Kiểm tra lại", null)
-                .setPositiveButton("Thanh toán", (dialog, which) -> pay(orderDetails, quantity))
+                .setPositiveButton(actionLabel, (dialog, which) -> pay(orderDetails, quantity))
                 .show();
     }
 
@@ -483,7 +610,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (paying || checkingAccount == null || selectedItem == null) return;
         paying = true;
         updatePaymentState();
-        setStatus("Đang ghi nhận đơn hàng, trừ số dư và lưu lịch sử...");
+        setStatus("TOPUP".equals(category)
+                ? "Đang nạp tiền điện thoại demo..."
+                : "Đang ghi nhận đơn hàng, trừ số dư và lưu lịch sử...");
         repository.purchase(uid, checkingAccount.getAccountId(), selectedItem,
                 quantity, details, new UtilityCheckoutRepository.PaymentCallback() {
                     @Override
