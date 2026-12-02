@@ -529,7 +529,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         addButton.setOnClickListener(v -> {
             boolean added = ShopCartStore.add(this, uid, item.id);
             Toast.makeText(this, added ? "Đã thêm vào giỏ hàng." :
-                    "Giỏ hàng tối đa 4 mặt hàng khác nhau, mỗi mặt hàng tối đa 5 sản phẩm.",
+                    "Giỏ hàng tối đa 3 mặt hàng khác nhau, mỗi mặt hàng tối đa 5 sản phẩm.",
                     Toast.LENGTH_SHORT).show();
             updatePaymentState();
         });
