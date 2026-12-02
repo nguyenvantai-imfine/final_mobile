@@ -144,6 +144,14 @@ public class UtilityCheckoutRepository {
             callback.onError("Số lượng không hợp lệ cho tiện ích này.");
             return;
         }
+        if ("TOPUP".equals(item.category)) {
+            Object rawPhone = details.get("phoneNumber");
+            String phoneNumber = rawPhone instanceof String ? ((String) rawPhone).trim() : "";
+            if (!phoneNumber.matches("^0[0-9]{9}$")) {
+                callback.onError("Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.");
+                return;
+            }
+        }
 
         final long amount;
         try {
@@ -196,7 +204,7 @@ public class UtilityCheckoutRepository {
                     || !"CHECKING".equals(account.getString("type"))
                     || !"ACTIVE".equals(account.getString("status"))
                     || !Boolean.TRUE.equals(account.getBoolean("isDemo"))) {
-                throw new IllegalStateException("Chỉ tài khoản Checking demo ACTIVE của bạn mới được thanh toán.");
+                throw new IllegalStateException("Chỉ tài khoản Checking ACTIVE của bạn mới được thanh toán.");
             }
 
             long balanceBefore = readWholeVnd(account.get("balance"), "Số dư tài khoản");
