@@ -164,12 +164,20 @@ async function main() {
   const cinemaRows = [
     ["MOVIE_CGV_VINCOM_PLANET", "MOVIE_CGV", "CGV Vincom Đồng Khởi",
       "Hành Tinh Xanh", 115000],
+    ["MOVIE_CGV_VINCOM_JOURNEY", "MOVIE_CGV", "CGV Vincom Đồng Khởi",
+      "Chuyến Tàu Kỳ Bí", 125000],
+    ["MOVIE_CGV_LANDMARK_PLANET", "MOVIE_CGV", "CGV Landmark 81",
+      "Hành Tinh Xanh", 115000],
     ["MOVIE_CGV_LANDMARK_JOURNEY", "MOVIE_CGV", "CGV Landmark 81",
       "Chuyến Tàu Kỳ Bí", 125000],
     ["MOVIE_GALAXY_NGUYENDU_PLANET", "MOVIE_GALAXY", "Galaxy Nguyễn Du",
       "Hành Tinh Xanh", 105000],
+    ["MOVIE_GALAXY_NGUYENDU_JOURNEY", "MOVIE_GALAXY", "Galaxy Nguyễn Du",
+      "Chuyến Tàu Kỳ Bí", 115000],
+    ["MOVIE_GALAXY_TANBINH_PLANET", "MOVIE_GALAXY", "Galaxy Tân Bình",
+      "Hành Tinh Xanh", 105000],
     ["MOVIE_GALAXY_TANBINH_JOURNEY", "MOVIE_GALAXY", "Galaxy Tân Bình",
-      "Chuyến Tàu Kỳ Bí", 110000]
+      "Chuyến Tàu Kỳ Bí", 115000]
   ];
 
   cinemaRows.forEach((row, index) => {
@@ -220,11 +228,11 @@ async function main() {
 
   console.log("\nBOOKING CATALOG RESULT");
   console.log("Hotels / room types: 4");
-  console.log("Cinema / movie combinations: 4");
+  console.log("Cinema / movie combinations: 8");
   console.log("Created: " + created);
   console.log("Already valid: " + existing);
   console.log("Planned only: " + planned);
-  console.log("Expected total: " + items.length + " catalog documents");
+  console.log("Expected total: " + items.length + " catalog documents (4 room types + 8 movie showings)");
   console.log("Collections read: service_catalog, utility_catalog");
   console.log("No account, transaction, order or existing catalog documents were modified.");
   if (!APPLY) {
