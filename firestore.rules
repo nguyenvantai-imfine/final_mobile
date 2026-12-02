@@ -380,6 +380,7 @@ service cloud.firestore {
         && tx.completedAt == request.time;
     }
 
+    // TOPUP must carry the completed in-app demo OTP flag; other utility categories do not.
     function validDemoUtilityAccountUpdate(accountId, txId) {
       let txPath = cashTransactionPath(txId);
       let tx = getAfter(txPath).data;
@@ -404,7 +405,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == false
+        && tx.otpVerified == (tx.type == 'TOPUP')
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
@@ -479,7 +480,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 100
         && data.status == 'SUCCESS'
-        && data.otpVerified == false
+        && data.otpVerified == (data.type == 'TOPUP')
         && data.faceVerified == false
         && faceVerificationMatchesThreshold(data.amount, false)
         && data.channel == 'TDT_DEMO'
