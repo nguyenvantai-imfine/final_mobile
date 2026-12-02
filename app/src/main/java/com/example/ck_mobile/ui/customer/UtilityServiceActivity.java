@@ -318,8 +318,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
             String groupName = catalogDetailString(item, groupKey);
             if (groupName.isEmpty()) continue;
-            if (isHotel && catalogDetailString(item, "roomType").isEmpty()) continue;
-            if (!isHotel && !hasListDetail(item, "showtimes")) continue;
+            if (isHotel && (catalogDetailString(item, "roomType").isEmpty()
+                    || !(item.details.get("maxGuests") instanceof Number))) continue;
+            if (!isHotel && (!hasListDetail(item, "showtimes")
+                    || !hasListDetail(item, "availableSeats"))) continue;
             boolean exists = false;
             for (TopUpProviderOption option : topUpProviders) {
                 if (option.code.equalsIgnoreCase(groupName)) {
@@ -378,7 +380,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
             if (!groupName.equalsIgnoreCase(catalogDetailString(item, key))) continue;
             if (isHotel) {
-                if (!catalogDetailString(item, "roomType").isEmpty()) options.add(item);
+                if (!catalogDetailString(item, "roomType").isEmpty()
+                        && item.details.get("maxGuests") instanceof Number) options.add(item);
             } else if (hasListDetail(item, "showtimes")
                     && hasListDetail(item, "availableSeats")) {
                 options.add(item);
@@ -734,28 +737,28 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         String actionLabel;
         if ("HOTEL".equals(category)) {
             summary = "Khách sạn: " + orderDetails.get("hotelName")
-                    + "\\nLoại phòng: " + orderDetails.get("roomType")
-                    + "\\nĐịa điểm: " + orderDetails.get("city")
-                    + "\\nNhận phòng: " + orderDetails.get("checkInDate")
-                    + "\\nTrả phòng: " + orderDetails.get("checkOutDate")
-                    + "\\nSố đêm: " + orderDetails.get("nightCount")
-                    + "\\nSố khách: " + orderDetails.get("guestCount")
-                    + "\\nGiá mỗi đêm: " + formatVnd(selectedItem.priceVnd)
-                    + "\\nTổng thanh toán: " + formatVnd(amount)
-                    + "\\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                    + "\\n\\nĐặt phòng mô phỏng trong TDT Bank; chưa gửi đặt chỗ đến khách sạn thật.";
+                    + "\nLoại phòng: " + orderDetails.get("roomType")
+                    + "\nĐịa điểm: " + orderDetails.get("city")
+                    + "\nNhận phòng: " + orderDetails.get("checkInDate")
+                    + "\nTrả phòng: " + orderDetails.get("checkOutDate")
+                    + "\nSố đêm: " + orderDetails.get("nightCount")
+                    + "\nSố khách: " + orderDetails.get("guestCount")
+                    + "\nGiá mỗi đêm: " + formatVnd(selectedItem.priceVnd)
+                    + "\nTổng thanh toán: " + formatVnd(amount)
+                    + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\n\nĐặt phòng mô phỏng trong TDT Bank; chưa gửi đặt chỗ đến khách sạn thật.";
             dialogTitle = "Xác nhận đặt phòng khách sạn";
             actionLabel = "Đặt phòng";
         } else if ("MOVIE".equals(category)) {
             summary = "Rạp: " + orderDetails.get("cinemaName")
-                    + "\\nPhim: " + orderDetails.get("movieTitle")
-                    + "\\nNgày chiếu: " + orderDetails.get("showDate")
-                    + "\\nSuất chiếu: " + orderDetails.get("showTime")
-                    + "\\nGhế: " + android.text.TextUtils.join(", ", (List<String>) orderDetails.get("seats"))
-                    + "\\nGiá mỗi ghế: " + formatVnd(selectedItem.priceVnd)
-                    + "\\nTổng thanh toán: " + formatVnd(amount)
-                    + "\\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                    + "\\n\\nĐặt vé mô phỏng trong TDT Bank; chưa đặt chỗ với rạp chiếu thật.";
+                    + "\nPhim: " + orderDetails.get("movieTitle")
+                    + "\nNgày chiếu: " + orderDetails.get("showDate")
+                    + "\nSuất chiếu: " + orderDetails.get("showTime")
+                    + "\nGhế: " + android.text.TextUtils.join(", ", (List<String>) orderDetails.get("seats"))
+                    + "\nGiá mỗi ghế: " + formatVnd(selectedItem.priceVnd)
+                    + "\nTổng thanh toán: " + formatVnd(amount)
+                    + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\n\nĐặt vé mô phỏng trong TDT Bank; chưa đặt chỗ với rạp chiếu thật.";
             dialogTitle = "Xác nhận đặt vé xem phim";
             actionLabel = "Đặt vé";
         } else if ("TOPUP".equals(category)) {
@@ -979,10 +982,12 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
         List<String> availableSeats = stringListDetail("availableSeats");
         List<String> blockedSeats = stringListDetail("blockedSeats");
+        List<String> seatLayout = stringListDetail("seatLayout");
+        if (seatLayout.isEmpty()) seatLayout.addAll(availableSeats);
         movieSeatGrid.setColumnCount(5);
-        for (int index = 0; index < availableSeats.size(); index++) {
-            String seat = availableSeats.get(index);
-            boolean blocked = blockedSeats.contains(seat);
+        for (int index = 0; index < seatLayout.size(); index++) {
+            String seat = seatLayout.get(index);
+            boolean blocked = blockedSeats.contains(seat) || !availableSeats.contains(seat);
             Button seatButton = new Button(this);
             seatButton.setText(seat);
             seatButton.setTextSize(10f);
@@ -999,7 +1004,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     selectedSeats.remove(seat);
                     seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F3F4F6")));
                     seatButton.setTextColor(Color.parseColor("#344054"));
-                } else if (selectedSeats.size() < 6) {
+                } else if (selectedSeats.size() < 6 && availableSeats.contains(seat)) {
                     selectedSeats.add(seat);
                     selectedSeats.sort(String::compareTo);
                     seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#D82D8B")));
