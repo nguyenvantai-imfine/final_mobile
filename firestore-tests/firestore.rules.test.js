@@ -1349,6 +1349,11 @@ describe("T39 utility service purchases", () => {
       { details: { ...item.details, showTime: "23:50" } }
     ).commit());
 
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-movie-duplicate-seat-tx", "t39-movie-duplicate-seat-order",
+      { details: { ...item.details, seats: ["A2", "A2"] } }
+    ).commit());
+
     const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
     assert.equal(account.get("balance"), 1000000);
     assert.equal(account.get("availableBalance"), 900000);
