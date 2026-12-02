@@ -231,7 +231,17 @@ beforeEach(async () => {
         category: "FLIGHT", serviceId: "FLIGHT_VNA", providerCode: "VNA",
         providerName: "Vietnam Airlines", title: "TP. Hồ Chí Minh → Hà Nội",
         description: "Vé máy bay demo", priceVnd: 250000,
-        displayOrder: 1, details: { originCity: "TP. Hồ Chí Minh", destinationCity: "Hà Nội" },
+        displayOrder: 1, details: {
+          scheduleVersion: 1, flightCode: "VN210",
+          originCity: "TP. Hồ Chí Minh", destinationCity: "Hà Nội",
+          availableDates: ["2027-01-15"],
+          departureTimes: ["06:30"],
+          arrivalByDeparture: { "06:30": "08:40" },
+          fareClasses: ["ECONOMY", "BUSINESS"],
+          farePrices: { ECONOMY: 250000, BUSINESS: 500000 },
+          seatLayout: ["A1", "A2", "A3"],
+          availableSeats: ["A1", "A2", "A3"], blockedSeats: []
+        },
         active: true, isDemo: true
       }],
       ["utility_catalog/HOTEL_TDT_TEST", {
@@ -260,7 +270,14 @@ beforeEach(async () => {
         category: "SHOP", serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
         providerName: "TDT Mart", title: "Nồi cơm điện",
         description: "Sản phẩm gia dụng demo", priceVnd: 100000,
-        displayOrder: 1, details: { productName: "Nồi cơm điện" },
+        displayOrder: 1, details: { productName: "Nồi cơm điện", sku: "SHOP_MART_TEST" },
+        active: true, isDemo: true
+      }],
+      ["utility_catalog/SHOP_TECH_TEST", {
+        category: "SHOP", serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
+        providerName: "TDT Mart", title: "Tai nghe không dây",
+        description: "Phụ kiện công nghệ demo", priceVnd: 200000,
+        displayOrder: 2, details: { productName: "Tai nghe không dây", sku: "SHOP_TECH_TEST" },
         active: true, isDemo: true
       }],
       ["utility_catalog/GIFT_VOUCHER_TEST", {
@@ -1183,7 +1200,9 @@ describe("T39 utility service purchases", () => {
       providerName: "Vietnam Airlines", unitPrice: 250000, quantity: 2,
       details: {
         originCity: "TP. Hồ Chí Minh", destinationCity: "Hà Nội",
-        travelDate: "2027-01-15", passengerCount: 2
+        travelDate: "2027-01-15", passengerCount: 2,
+        flightCode: "VN210", departureTime: "06:30", arrivalTime: "08:40",
+        fareClass: "ECONOMY", farePriceVnd: 250000, seats: ["A1", "A2"]
       }
     },
     {
@@ -1209,8 +1228,15 @@ describe("T39 utility service purchases", () => {
     {
       category: "SHOP", serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
       itemId: "SHOP_MART_TEST", title: "Nồi cơm điện",
-      providerName: "TDT Mart", unitPrice: 100000, quantity: 2,
-      details: { productName: "Nồi cơm điện", deliveryAddress: "25 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh", quantity: 2 }
+      providerName: "TDT Mart", unitPrice: 100000, quantity: 1,
+      details: {
+        deliveryAddress: "25 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
+        cartItems: [{
+          itemId: "SHOP_MART_TEST", title: "Nồi cơm điện",
+          serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
+          providerName: "TDT Mart", quantity: 2, unitPrice: 100000, lineTotal: 200000
+        }]
+      }
     },
     {
       category: "GIFT", serviceId: "GIFT_DEMO", providerCode: "TDT_GIFT",
@@ -1234,14 +1260,16 @@ describe("T39 utility service purchases", () => {
 
   function utilityPurchaseBatch(db, item, txId, orderId, override = {}) {
     const batch = writeBatch(db);
-    const amount = item.unitPrice * item.quantity;
+    const details = override.details ?? item.details;
+    const amount = item.category === "SHOP"
+      ? details.cartItems.reduce((sum, line) => sum + line.lineTotal, 0)
+      : item.unitPrice * item.quantity;
     const balanceBefore = override.balanceBefore ?? 1000000;
     const availableBefore = override.availableBefore ?? 900000;
     const balanceAfter = balanceBefore - amount;
     const availableAfter = availableBefore - amount;
     const unitPrice = override.unitPrice ?? item.unitPrice;
     const total = override.total ?? amount;
-    const details = override.details ?? item.details;
 
     batch.update(doc(db, "accounts/alice-checking"), {
       balance: balanceAfter,
@@ -1287,7 +1315,7 @@ describe("T39 utility service purchases", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán " + item.title,
       status: "SUCCESS",
-      otpVerified: override.otpVerified ?? ["TOPUP", "HOTEL", "MOVIE"].includes(item.category),
+      otpVerified: override.otpVerified ?? ["TOPUP", "FLIGHT", "HOTEL", "MOVIE", "SHOP"].includes(item.category),
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
@@ -1308,7 +1336,9 @@ describe("T39 utility service purchases", () => {
       const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
       const order = await assertSucceeds(getDoc(doc(db, "orders/" + orderId)));
       const ledger = await assertSucceeds(getDoc(doc(db, "transactions/" + txId)));
-      const amount = item.unitPrice * item.quantity;
+      const amount = item.category === "SHOP"
+        ? item.details.cartItems.reduce((sum, line) => sum + line.lineTotal, 0)
+        : item.unitPrice * item.quantity;
       assert.equal(account.get("balance"), 1000000 - amount);
       assert.equal(account.get("availableBalance"), 900000 - amount);
       assert.equal(order.get("status"), "PAID");
@@ -1319,9 +1349,9 @@ describe("T39 utility service purchases", () => {
     });
   }
 
-  it("T39 denies TOPUP, HOTEL and MOVIE purchases when OTP is missing", async () => {
+  it("T39 denies TOPUP, FLIGHT, HOTEL, MOVIE and SHOP purchases when OTP is missing", async () => {
     const db = customerDb("alice");
-    for (const category of ["TOPUP", "HOTEL", "MOVIE"]) {
+    for (const category of ["TOPUP", "FLIGHT", "HOTEL", "MOVIE", "SHOP"]) {
       const item = catalogCases.find(candidate => candidate.category === category);
       await assertFails(utilityPurchaseBatch(
         db, item, "t39-" + category.toLowerCase() + "-no-otp-tx",
@@ -1390,6 +1420,53 @@ describe("T39 utility service purchases", () => {
         originCity: "Hà Nội",
         destinationCity: "TP. Hồ Chí Minh"
       } }
+    ).commit());
+  });
+
+  it("T39 accepts a multi-item SHOP cart with one OTP-gated debit", async () => {
+    const db = customerDb("alice");
+    const base = catalogCases.find(candidate => candidate.category === "SHOP");
+    const item = {
+      ...base,
+      quantity: 2,
+      details: {
+        deliveryAddress: "25 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
+        cartItems: [
+          base.details.cartItems[0],
+          {
+            itemId: "SHOP_TECH_TEST", title: "Tai nghe không dây",
+            serviceId: "SHOP_DEMO", providerCode: "TDT_MART",
+            providerName: "TDT Mart", quantity: 1, unitPrice: 200000, lineTotal: 200000
+          }
+        ]
+      }
+    };
+    const txId = "t39-shop-cart-multi-tx";
+    const orderId = "t39-shop-cart-multi-order";
+    await assertSucceeds(utilityPurchaseBatch(db, item, txId, orderId).commit());
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    const order = await assertSucceeds(getDoc(doc(db, "orders/" + orderId)));
+    const ledger = await assertSucceeds(getDoc(doc(db, "transactions/" + txId)));
+    assert.equal(account.get("balance"), 600000);
+    assert.equal(account.get("availableBalance"), 500000);
+    assert.equal(order.get("quantity"), 2);
+    assert.equal(order.get("total"), 400000);
+    assert.equal(order.get("details.cartItems").length, 2);
+    assert.equal(ledger.get("amount"), 400000);
+    assert.equal(ledger.get("otpVerified"), true);
+  });
+
+  it("T39 denies SHOP carts with duplicate products or tampered line totals", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases.find(candidate => candidate.category === "SHOP");
+    const line = item.details.cartItems[0];
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-shop-duplicate-line-tx", "t39-shop-duplicate-line-order",
+      { details: { ...item.details, cartItems: [line, line] } }
+    ).commit());
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-shop-price-line-tx", "t39-shop-price-line-order",
+      { details: { ...item.details, cartItems: [{ ...line, lineTotal: 1 }] } }
     ).commit());
   });
 
