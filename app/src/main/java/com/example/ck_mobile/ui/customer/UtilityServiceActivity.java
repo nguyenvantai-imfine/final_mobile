@@ -1,11 +1,15 @@
 package com.example.ck_mobile.ui.customer;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.View;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -52,6 +56,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private Spinner productSpinner;
     private Spinner providerSpinner;
     private Spinner quantitySpinner;
+    private Spinner showtimeSpinner;
+    private GridLayout movieSeatGrid;
     private TextView providerLabelView;
     private TextView productLabelView;
     private LinearLayout fieldsContainer;
@@ -66,6 +72,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private final Map<String, EditText> fields = new HashMap<>();
     private final List<UtilityCheckoutRepository.UtilityItem> visibleCatalogItems = new ArrayList<>();
     private final List<TopUpProviderOption> topUpProviders = new ArrayList<>();
+    private final List<String> selectedSeats = new ArrayList<>();
+    private String selectedShowtime;
     private boolean loadingCatalog = true;
     private boolean paying;
 
@@ -171,6 +179,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 catalogItems.addAll(items);
                 if ("TOPUP".equals(category)) {
                     configureTopUpCatalog();
+                } else if ("HOTEL".equals(category) || "MOVIE".equals(category)) {
+                    configureBookingCatalog();
                 } else {
                     bindProductOptions(catalogItems);
                 }
@@ -183,19 +193,19 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             @Override
             public void onError(String message) {
                 loadingCatalog = false;
-                if ("TOPUP".equals(category)) {
+                if ("TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category)) {
                     topUpProviders.clear();
                     selectedItem = null;
                     bindProductOptions(new ArrayList<>());
-                    descriptionView.setText("Chưa có danh mục nhà mạng hoặc mệnh giá nạp. Vui lòng kiểm tra dữ liệu utility_catalog.");
-                    setStatus("Không tải được danh mục nạp tiền: " + message);
+                    descriptionView.setText("Danh mục dịch vụ chưa sẵn sàng. Vui lòng kiểm tra utility_catalog trên Firestore.");
+                    setStatus("Không tải được danh mục: " + message);
                 } else {
                     setStatus(message);
                 }
                 updatePaymentState();
                 Toast.makeText(UtilityServiceActivity.this,
-                        "TOPUP".equals(category)
-                                ? "Danh mục nạp tiền chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
+                        ("TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category))
+                                ? "Danh mục dịch vụ chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
                                 : message,
                         Toast.LENGTH_LONG).show();
             }
@@ -204,13 +214,27 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
     private void configureCategoryPresentation() {
         boolean isTopUp = "TOPUP".equals(category);
-        providerLabelView.setVisibility(isTopUp ? View.VISIBLE : View.GONE);
-        providerSpinner.setVisibility(isTopUp ? View.VISIBLE : View.GONE);
-        productLabelView.setText(isTopUp ? "Mệnh giá nạp" : "Chọn dịch vụ / sản phẩm");
+        boolean isHotel = "HOTEL".equals(category);
+        boolean isMovie = "MOVIE".equals(category);
+        boolean hasProviderSelector = isTopUp || isHotel || isMovie;
+        providerLabelView.setVisibility(hasProviderSelector ? View.VISIBLE : View.GONE);
+        providerSpinner.setVisibility(hasProviderSelector ? View.VISIBLE : View.GONE);
+
         if (isTopUp) {
             providerLabelView.setText("Nhà mạng");
+            productLabelView.setText("Mệnh giá nạp");
             descriptionView.setText("Chọn nhà mạng, mệnh giá và nhập số điện thoại nhận tiền.");
             payButton.setText("Nạp tiền");
+        } else if (isHotel) {
+            providerLabelView.setText("Khách sạn");
+            productLabelView.setText("Loại phòng");
+            descriptionView.setText("Chọn khách sạn, loại phòng, ngày lưu trú và số khách.");
+            payButton.setText("Đặt phòng");
+        } else if (isMovie) {
+            providerLabelView.setText("Rạp chiếu");
+            productLabelView.setText("Chọn phim");
+            descriptionView.setText("Chọn rạp, phim, ngày chiếu, suất chiếu và ghế ngồi.");
+            payButton.setText("Đặt vé");
         }
     }
 
@@ -286,6 +310,94 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         bindProductOptions(providerItems);
     }
 
+    private void configureBookingCatalog() {
+        topUpProviders.clear();
+        boolean isHotel = "HOTEL".equals(category);
+        String groupKey = isHotel ? "hotelName" : "cinemaName";
+        String locationKey = "city";
+        for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+            String groupName = catalogDetailString(item, groupKey);
+            if (groupName.isEmpty()) continue;
+            if (isHotel && catalogDetailString(item, "roomType").isEmpty()) continue;
+            if (!isHotel && !hasListDetail(item, "showtimes")) continue;
+            boolean exists = false;
+            for (TopUpProviderOption option : topUpProviders) {
+                if (option.code.equalsIgnoreCase(groupName)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                String label = groupName;
+                if (isHotel) {
+                    String city = catalogDetailString(item, locationKey);
+                    if (!city.isEmpty()) label += " • " + city;
+                }
+                topUpProviders.add(new TopUpProviderOption(groupName, label));
+            }
+        }
+
+        ArrayAdapter<TopUpProviderOption> adapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, topUpProviders);
+        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        providerSpinner.setAdapter(adapter);
+        providerSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                if (position >= 0 && position < topUpProviders.size()) {
+                    bindBookingProducts(topUpProviders.get(position).code);
+                } else {
+                    bindProductOptions(new ArrayList<>());
+                }
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedItem = null;
+                bindProductOptions(new ArrayList<>());
+            }
+        });
+
+        if (topUpProviders.isEmpty()) {
+            selectedItem = null;
+            bindProductOptions(new ArrayList<>());
+            setStatus(isHotel
+                    ? "Firestore chưa có khách sạn và loại phòng hợp lệ."
+                    : "Firestore chưa có rạp và lịch chiếu hợp lệ.");
+        } else {
+            providerSpinner.setSelection(0);
+            bindBookingProducts(topUpProviders.get(0).code);
+        }
+    }
+
+    private void bindBookingProducts(String groupName) {
+        List<UtilityCheckoutRepository.UtilityItem> options = new ArrayList<>();
+        boolean isHotel = "HOTEL".equals(category);
+        String key = isHotel ? "hotelName" : "cinemaName";
+        for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+            if (!groupName.equalsIgnoreCase(catalogDetailString(item, key))) continue;
+            if (isHotel) {
+                if (!catalogDetailString(item, "roomType").isEmpty()) options.add(item);
+            } else if (hasListDetail(item, "showtimes")
+                    && hasListDetail(item, "availableSeats")) {
+                options.add(item);
+            }
+        }
+        bindProductOptions(options);
+    }
+
+    private String catalogDetailString(UtilityCheckoutRepository.UtilityItem item, String key) {
+        if (item == null || item.details == null) return "";
+        Object value = item.details.get(key);
+        return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    private boolean hasListDetail(UtilityCheckoutRepository.UtilityItem item, String key) {
+        return item != null && item.details != null && item.details.get(key) instanceof List
+                && !((List<?>) item.details.get(key)).isEmpty();
+    }
+
     private void bindProductOptions(List<UtilityCheckoutRepository.UtilityItem> options) {
         visibleCatalogItems.clear();
         if (options != null) visibleCatalogItems.addAll(options);
@@ -321,7 +433,6 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
     private void setupQuantityOptions() {
         int maximum = "FLIGHT".equals(category) ? 4
-                : "MOVIE".equals(category) ? 6
                 : "HOTEL".equals(category) ? 7
                 : "SHOP".equals(category) ? 3 : 1;
         List<String> labels = new ArrayList<>();
@@ -336,9 +447,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         quantitySpinner.setAdapter(adapter);
-        quantitySpinner.setVisibility(maximum == 1 ? View.GONE : View.VISIBLE);
+        boolean showQuantity = maximum > 1 && !"MOVIE".equals(category);
+        quantitySpinner.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
         TextView quantityLabel = findViewById(R.id.tv_utility_quantity_label);
-        if (quantityLabel != null) quantityLabel.setVisibility(maximum == 1 ? View.GONE : View.VISIBLE);
+        if (quantityLabel != null) quantityLabel.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
         quantitySpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view,
                                                  int position, long id) {
@@ -372,8 +484,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             case "MOVIE":
                 addField("Ngày xem", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
                         | InputType.TYPE_DATETIME_VARIATION_DATE, "showDate");
-                addField("Suất chiếu", "HH:mm (ví dụ 19:30)", InputType.TYPE_CLASS_DATETIME
-                        | InputType.TYPE_DATETIME_VARIATION_TIME, "showTime");
+                addMovieShowtimeAndSeatControls();
                 break;
             case "SHOP":
                 addField("Địa chỉ giao hàng", "Số nhà, đường, phường/xã, tỉnh/thành phố",
@@ -445,6 +556,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (selectedItem == null) {
             descriptionView.setText("Không có sản phẩm khả dụng.");
             unitPriceView.setText("—");
+            selectedSeats.clear();
+            selectedShowtime = null;
         } else {
             descriptionView.setText(selectedItem.providerName + " • " + selectedItem.description);
             unitPriceView.setText(formatVnd(selectedItem.priceVnd));
@@ -453,11 +566,13 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 String to = detailString("destinationCity");
                 descriptionView.setText(selectedItem.providerName + " • " + from + " → " + to);
             } else if ("HOTEL".equals(category)) {
-                descriptionView.setText(selectedItem.providerName + " • "
-                        + detailString("hotelName") + " • " + detailString("city"));
+                descriptionView.setText(detailString("hotelName") + " • "
+                        + detailString("roomType") + " • " + detailString("city")
+                        + " • Giá mỗi đêm");
             } else if ("MOVIE".equals(category)) {
-                descriptionView.setText(selectedItem.providerName + " • "
-                        + detailString("movieTitle") + " • " + detailString("cinemaName"));
+                descriptionView.setText(detailString("cinemaName") + " • "
+                        + detailString("movieTitle") + " • Suất chiếu và ghế chọn bên dưới");
+                bindMovieShowtimesAndSeats();
             } else if ("TOPUP".equals(category)) {
                 descriptionView.setText("Nhà mạng: " + selectedItem.providerName
                         + " • Nạp tiền trả trước");
@@ -468,7 +583,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     }
 
     private void updateTotal() {
-        if (selectedItem == null) {
+        if (selectedItem == null || ("MOVIE".equals(category) && selectedSeats.isEmpty())) {
             totalView.setText("—");
         } else {
             int quantity = currentQuantity();
@@ -477,14 +592,20 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         }
         boolean topUpPhoneValid = !"TOPUP".equals(category)
                 || fieldValue("phoneNumber").matches("^0[0-9]{9}$");
+        boolean hotelDetailsValid = !"HOTEL".equals(category) || isHotelFormReady();
+        boolean movieDetailsValid = !"MOVIE".equals(category)
+                || (selectedSeats.size() >= 1 && selectedSeats.size() <= 6
+                && selectedShowtime != null && isFutureDateField("showDate"));
         boolean valid = !loadingCatalog && !paying && selectedItem != null
                 && checkingAccount != null && currentAmount() > 0L
-                && currentAmount() < 10000000L && topUpPhoneValid;
+                && currentAmount() < 10000000L && topUpPhoneValid
+                && hotelDetailsValid && movieDetailsValid;
         payButton.setEnabled(valid);
     }
 
     private int currentQuantity() {
         if ("TOPUP".equals(category)) return 1;
+        if ("MOVIE".equals(category)) return selectedSeats.size();
         if (quantitySpinner == null || quantitySpinner.getSelectedItemPosition() < 0) return 1;
         return quantitySpinner.getSelectedItemPosition() + 1;
     }
@@ -519,9 +640,13 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 if (nights < 1 || nights > 7 || nights != quantity) {
                     throw new IllegalArgumentException("Số đêm phải từ 1 đến 7 và khớp số đêm đã chọn.");
                 }
-                int guests = parseBoundedInt(fieldValue("guestCount"), 1, 6, "Số khách");
+                int maxGuests = selectedItem.details.get("maxGuests") instanceof Number
+                        ? ((Number) selectedItem.details.get("maxGuests")).intValue() : 6;
+                int guests = parseBoundedInt(fieldValue("guestCount"), 1,
+                        Math.min(6, maxGuests), "Số khách");
                 details.put("hotelName", detailString("hotelName"));
                 details.put("city", detailString("city"));
+                details.put("roomType", detailString("roomType"));
                 details.put("checkInDate", checkIn);
                 details.put("checkOutDate", checkOut);
                 details.put("nightCount", (int) nights);
@@ -530,18 +655,18 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             }
             case "MOVIE": {
                 String date = fieldValue("showDate");
-                String time = fieldValue("showTime");
                 requireFutureDate(date, "Ngày xem");
-                if (!time.matches("^([01][0-9]|2[0-3]):[0-5][0-9]$")) {
-                    throw new IllegalArgumentException("Suất chiếu phải có dạng HH:mm, ví dụ 19:30.");
+                if (selectedShowtime == null || selectedShowtime.trim().isEmpty()) {
+                    throw new IllegalArgumentException("Vui lòng chọn suất chiếu.");
                 }
-                List<String> seats = new ArrayList<>();
-                for (int i = 1; i <= quantity; i++) seats.add("A" + (i + 1));
+                if (selectedSeats.isEmpty() || selectedSeats.size() > 6) {
+                    throw new IllegalArgumentException("Vui lòng chọn từ 1 đến 6 ghế.");
+                }
                 details.put("movieTitle", detailString("movieTitle"));
                 details.put("cinemaName", detailString("cinemaName"));
                 details.put("showDate", date);
-                details.put("showTime", time);
-                details.put("seats", seats);
+                details.put("showTime", selectedShowtime);
+                details.put("seats", new ArrayList<>(selectedSeats));
                 break;
             }
             case "SHOP": {
@@ -607,7 +732,33 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         String summary;
         String dialogTitle;
         String actionLabel;
-        if ("TOPUP".equals(category)) {
+        if ("HOTEL".equals(category)) {
+            summary = "Khách sạn: " + orderDetails.get("hotelName")
+                    + "\\nLoại phòng: " + orderDetails.get("roomType")
+                    + "\\nĐịa điểm: " + orderDetails.get("city")
+                    + "\\nNhận phòng: " + orderDetails.get("checkInDate")
+                    + "\\nTrả phòng: " + orderDetails.get("checkOutDate")
+                    + "\\nSố đêm: " + orderDetails.get("nightCount")
+                    + "\\nSố khách: " + orderDetails.get("guestCount")
+                    + "\\nGiá mỗi đêm: " + formatVnd(selectedItem.priceVnd)
+                    + "\\nTổng thanh toán: " + formatVnd(amount)
+                    + "\\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\\n\\nĐặt phòng mô phỏng trong TDT Bank; chưa gửi đặt chỗ đến khách sạn thật.";
+            dialogTitle = "Xác nhận đặt phòng khách sạn";
+            actionLabel = "Đặt phòng";
+        } else if ("MOVIE".equals(category)) {
+            summary = "Rạp: " + orderDetails.get("cinemaName")
+                    + "\\nPhim: " + orderDetails.get("movieTitle")
+                    + "\\nNgày chiếu: " + orderDetails.get("showDate")
+                    + "\\nSuất chiếu: " + orderDetails.get("showTime")
+                    + "\\nGhế: " + android.text.TextUtils.join(", ", (List<String>) orderDetails.get("seats"))
+                    + "\\nGiá mỗi ghế: " + formatVnd(selectedItem.priceVnd)
+                    + "\\nTổng thanh toán: " + formatVnd(amount)
+                    + "\\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
+                    + "\\n\\nĐặt vé mô phỏng trong TDT Bank; chưa đặt chỗ với rạp chiếu thật.";
+            dialogTitle = "Xác nhận đặt vé xem phim";
+            actionLabel = "Đặt vé";
+        } else if ("TOPUP".equals(category)) {
             summary = "Nhà mạng: " + selectedItem.providerName
                     + "\nSố điện thoại: " + orderDetails.get("phoneNumber")
                     + "\nMệnh giá: " + formatVnd(selectedItem.priceVnd)
@@ -633,7 +784,11 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 .setNegativeButton("Kiểm tra lại", null)
                 .setPositiveButton(actionLabel, (dialog, which) -> {
                     if ("TOPUP".equals(category)) launchTopUpOtp(orderDetails);
-                    else pay(orderDetails, quantity);
+                    else if ("HOTEL".equals(category) || "MOVIE".equals(category)) {
+                        launchBookingOtp(orderDetails);
+                    } else {
+                        pay(orderDetails, quantity);
+                    }
                 })
                 .show();
     }
@@ -655,6 +810,19 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_ITEM_ID, selectedItem.id);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_PROVIDER_NAME, selectedItem.providerName);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_TOPUP_PHONE_NUMBER, phoneNumber);
+        startActivity(intent);
+    }
+
+    private void launchBookingOtp(Map<String, Object> details) {
+        if (checkingAccount == null || selectedItem == null || details == null) return;
+        Intent intent = new Intent(this, CashTransactionOtpActivity.class);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_ID, checkingAccount.getAccountId());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_ACCOUNT_NUMBER, checkingAccount.getAccountNumber());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_TYPE, category);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, currentAmount());
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_UTILITY_ITEM_ID, selectedItem.id);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_UTILITY_PROVIDER_NAME, selectedItem.providerName);
+        intent.putExtra(CashTransactionOtpActivity.EXTRA_UTILITY_DETAILS, new HashMap<>(details));
         startActivity(intent);
     }
 
@@ -703,6 +871,11 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
     private void updatePaymentState() {
         updateTotal();
+        if ("MOVIE".equals(category) && statusView != null && selectedItem != null) {
+            setStatus(selectedSeats.isEmpty()
+                    ? "Chọn ít nhất một ghế để tính tổng tiền."
+                    : "Đã chọn " + selectedSeats.size() + " ghế: " + android.text.TextUtils.join(", ", selectedSeats));
+        }
     }
 
     private long currentAmount() {
@@ -718,6 +891,173 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (selectedItem == null) return "";
         Object value = selectedItem.details.get(key);
         return value instanceof String ? ((String) value).trim() : "";
+    }
+
+    private void addMovieShowtimeAndSeatControls() {
+        TextView showtimeLabel = new TextView(this);
+        showtimeLabel.setText("Suất chiếu");
+        showtimeLabel.setTextSize(13f);
+        showtimeLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        showtimeLabel.setTextColor(getColor(R.color.tdt_text_primary));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = dp(10);
+        fieldsContainer.addView(showtimeLabel, labelParams);
+
+        showtimeSpinner = new Spinner(this);
+        showtimeSpinner.setBackgroundResource(R.drawable.bg_search_bar);
+        showtimeSpinner.setPadding(dp(8), 0, dp(8), 0);
+        fieldsContainer.addView(showtimeSpinner, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        showtimeSpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                       int position, long id) {
+                Object value = parent.getItemAtPosition(position);
+                selectedShowtime = value == null ? null : value.toString();
+                updatePaymentState();
+            }
+
+            @Override
+            public void onNothingSelected(android.widget.AdapterView<?> parent) {
+                selectedShowtime = null;
+                updatePaymentState();
+            }
+        });
+
+        TextView seatLabel = new TextView(this);
+        seatLabel.setText("Chọn ghế (tối đa 6)");
+        seatLabel.setTextSize(13f);
+        seatLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        seatLabel.setTextColor(getColor(R.color.tdt_text_primary));
+        LinearLayout.LayoutParams seatLabelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        seatLabelParams.topMargin = dp(12);
+        fieldsContainer.addView(seatLabel, seatLabelParams);
+
+        TextView screenLabel = new TextView(this);
+        screenLabel.setText("MÀN HÌNH");
+        screenLabel.setGravity(android.view.Gravity.CENTER);
+        screenLabel.setTextSize(11f);
+        screenLabel.setTypeface(null, android.graphics.Typeface.BOLD);
+        screenLabel.setTextColor(getColor(R.color.tdt_text_secondary));
+        fieldsContainer.addView(screenLabel, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34)));
+
+        movieSeatGrid = new GridLayout(this);
+        movieSeatGrid.setColumnCount(5);
+        movieSeatGrid.setUseDefaultMargins(false);
+        fieldsContainer.addView(movieSeatGrid, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView seatHelp = new TextView(this);
+        seatHelp.setText("Màu hồng: ghế đã chọn • Màu xám: ghế không khả dụng");
+        seatHelp.setTextSize(11f);
+        seatHelp.setTextColor(getColor(R.color.tdt_text_secondary));
+        seatHelp.setPadding(0, dp(6), 0, dp(4));
+        fieldsContainer.addView(seatHelp);
+        bindMovieShowtimesAndSeats();
+    }
+
+    private void bindMovieShowtimesAndSeats() {
+        selectedSeats.clear();
+        selectedShowtime = null;
+        if (showtimeSpinner == null || movieSeatGrid == null) {
+            updatePaymentState();
+            return;
+        }
+        movieSeatGrid.removeAllViews();
+        List<String> showtimes = stringListDetail("showtimes");
+        ArrayAdapter<String> timeAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_item, showtimes);
+        timeAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        showtimeSpinner.setAdapter(timeAdapter);
+        if (!showtimes.isEmpty()) {
+            showtimeSpinner.setSelection(0);
+            selectedShowtime = showtimes.get(0);
+        }
+
+        List<String> availableSeats = stringListDetail("availableSeats");
+        List<String> blockedSeats = stringListDetail("blockedSeats");
+        movieSeatGrid.setColumnCount(5);
+        for (int index = 0; index < availableSeats.size(); index++) {
+            String seat = availableSeats.get(index);
+            boolean blocked = blockedSeats.contains(seat);
+            Button seatButton = new Button(this);
+            seatButton.setText(seat);
+            seatButton.setTextSize(10f);
+            seatButton.setAllCaps(false);
+            seatButton.setMinWidth(0);
+            seatButton.setMinimumWidth(0);
+            seatButton.setPadding(0, 0, 0, 0);
+            seatButton.setEnabled(!blocked);
+            seatButton.setBackgroundTintList(ColorStateList.valueOf(
+                    blocked ? Color.parseColor("#E5E7EB") : Color.parseColor("#F3F4F6")));
+            seatButton.setTextColor(blocked ? Color.parseColor("#9CA3AF") : Color.parseColor("#344054"));
+            seatButton.setOnClickListener(v -> {
+                if (selectedSeats.contains(seat)) {
+                    selectedSeats.remove(seat);
+                    seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F3F4F6")));
+                    seatButton.setTextColor(Color.parseColor("#344054"));
+                } else if (selectedSeats.size() < 6) {
+                    selectedSeats.add(seat);
+                    selectedSeats.sort(String::compareTo);
+                    seatButton.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#D82D8B")));
+                    seatButton.setTextColor(Color.WHITE);
+                } else {
+                    Toast.makeText(this, "Bạn chỉ có thể chọn tối đa 6 ghế.", Toast.LENGTH_SHORT).show();
+                }
+                updatePaymentState();
+            });
+
+            int row = index / 5;
+            int column = index % 5;
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                    GridLayout.spec(row), GridLayout.spec(column, 1f));
+            params.width = 0;
+            params.height = dp(44);
+            params.setMargins(dp(3), dp(3), dp(3), dp(3));
+            movieSeatGrid.addView(seatButton, params);
+        }
+        updatePaymentState();
+    }
+
+    private List<String> stringListDetail(String key) {
+        List<String> values = new ArrayList<>();
+        if (selectedItem == null || selectedItem.details == null) return values;
+        Object raw = selectedItem.details.get(key);
+        if (raw instanceof List) {
+            for (Object value : (List<?>) raw) {
+                if (value instanceof String) values.add((String) value);
+            }
+        }
+        return values;
+    }
+
+    private boolean isHotelFormReady() {
+        if (selectedItem == null) return false;
+        try {
+            String checkIn = fieldValue("checkInDate");
+            String checkOut = fieldValue("checkOutDate");
+            requireFutureDate(checkIn, "Ngày nhận phòng");
+            requireIsoDate(checkOut, "Ngày trả phòng");
+            long nights = daysBetween(checkIn, checkOut);
+            int maxGuests = selectedItem.details.get("maxGuests") instanceof Number
+                    ? ((Number) selectedItem.details.get("maxGuests")).intValue() : 6;
+            int guests = parseBoundedInt(fieldValue("guestCount"), 1, Math.min(6, maxGuests), "Số khách");
+            return nights >= 1 && nights <= 7 && nights == currentQuantity() && guests > 0;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
+    }
+
+    private boolean isFutureDateField(String key) {
+        try {
+            requireFutureDate(fieldValue(key), "Ngày xem");
+            return true;
+        } catch (IllegalArgumentException error) {
+            return false;
+        }
     }
 
     private void requireIsoDate(String value, String label) {
