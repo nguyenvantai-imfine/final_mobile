@@ -1365,6 +1365,35 @@ describe("T39 utility service purchases", () => {
     assert.equal(account.get("availableBalance"), 900000);
   });
 
+  it("T39 denies flight selections outside the seeded schedule, fare or available seats", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases.find(candidate => candidate.category === "FLIGHT");
+
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-flight-date-tx", "t39-flight-date-order",
+      { details: { ...item.details, travelDate: "2027-01-16" } }
+    ).commit());
+
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-flight-time-tx", "t39-flight-time-order",
+      { details: { ...item.details, departureTime: "23:50" } }
+    ).commit());
+
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-flight-fare-tx", "t39-flight-fare-order",
+      { details: { ...item.details, fareClass: "BUSINESS", farePriceVnd: 250000 } }
+    ).commit());
+
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-flight-seat-tx", "t39-flight-seat-order",
+      { details: { ...item.details, seats: ["A1", "Z99"] } }
+    ).commit());
+
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    assert.equal(account.get("balance"), 1000000);
+    assert.equal(account.get("availableBalance"), 900000);
+  });
+
   it("T39 denies movie bookings with an unavailable seat or unlisted showtime", async () => {
     const db = customerDb("alice");
     const item = catalogCases.find(candidate => candidate.category === "MOVIE");
