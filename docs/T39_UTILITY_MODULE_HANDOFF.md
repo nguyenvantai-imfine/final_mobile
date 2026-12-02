@@ -142,3 +142,69 @@ The test source now includes HOTEL/MOVIE success fixtures and negative cases for
 - Selected dates continue to be stored as `yyyy-MM-dd`, preserving the existing order/Firestore field contract.
 - Source commit: `f347d030f00f262c5b6e19e5078c33617f84c680`.
 - Validation so far: targeted source assertions confirmed the picker wiring, tomorrow minimum, checkout-after-check-in constraint, and ISO date persistence. Android Gradle build and on-device calendar interaction have not yet been run; do not mark those checks passed.
+
+
+---
+
+## T40 flight booking, shopping cart and unified OTP gate — 2026-12-03
+
+### Flight booking
+
+- Added an airline selector using providerCode/providerName and a flight selector using the schedule catalogue.
+- The flight form includes departure date (native Android calendar), departure time, fare class and seat selection. It shows the route/flight code and fare price for the selected class.
+- The calendar uses the catalogue's available date range and disables today/past dates. The form checks the selected date against the schedule, checks the departure/arrival-time pair, fare class/price and available unique seats.
+- Sample flight schedule seed is firebase-seed/seed-flight-catalog.js, dry-run by default. It plans four schedule documents across Vietnam Airlines and VietJet Air; apply only after reviewing the dry-run and confirming matching FLIGHT_VNA/FLIGHT_VJ service documents.
+
+Commands from repository root:
+
+    cd firebase-seed
+    npm run flight-catalog:dry
+    # Only after reviewing all PLAN/EXISTS rows:
+    npm run flight-catalog:apply
+
+The catalogue uses fictional coursework flight schedule data. It is not a live airline schedule, ticket inventory or airline booking API.
+
+### Shopping and cart
+
+- SHOP screen hides the provider/product spinner form and displays active SHOP catalogue products as cards with title, provider/description, price and an Add to cart action.
+- Cart is stored locally per signed-in customer UID in SharedPreferences. It supports add/increment, decrement and remove; delivery address is collected at checkout.
+- The cart currently allows up to 3 distinct products, each with quantity 1–5. The distinct-item cap keeps Firestore Rules document-access checks within transaction limits.
+- After OTP success, UtilityCheckoutRepository.purchaseShopCartAfterOtp re-reads each catalogue item/provider and the customer's demo Checking account in a Firestore transaction, then writes one paid SHOP order, one SHOP ledger transaction and one account debit atomically. The local cart is cleared only after transaction success.
+- Cart contents are local until checkout; the completed order and ledger are persisted in Firestore. If the product catalogue cannot load, the local cart is retained and checkout remains disabled.
+
+### OTP and Firestore Rules
+
+- Unified OTP requirement now covers all utility catalogue categories: TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE. The pre-existing BILL payment flow also continues through the shared OTP activity.
+- The common OTP screen routes FLIGHT/HOTEL/MOVIE/GIFT/INSURANCE through catalogue revalidation and purchaseAfterOtp; SHOP revalidates all cart lines and calls the atomic cart checkout.
+- Firestore Rules require otpVerified == true for the seven utility catalogue categories and validate flight date/time/fare/seats plus every SHOP cart line, catalogue price, quantity, uniqueness and total.
+- Rules test source now includes flight schedule tampering tests, a multi-item SHOP cart success case, invalid/duplicate cart lines and missing-OTP denials across all seven utility categories.
+
+### Validation status / owner execution
+
+**Source status:** flight selectors, shop catalogue/cart, cart checkout, shared OTP routing and Firestore Rules/test source are committed on feature/tv1-phase-1.
+
+**Not yet verified:** no successful flight catalogue dry-run/apply output, Firestore Emulator test output, Android Gradle build/unit test output or device acceptance has been reported for this extension. Firestore Rules must not be deployed until the Emulator suite passes and the Project Owner explicitly approves.
+
+Run from the repository root:
+
+    cd firebase-seed
+    npm run flight-catalog:dry
+    # inspect the output before apply
+    npm run flight-catalog:apply
+    cd ../firestore-tests
+    npm install
+    npm run test:utilities
+    cd ..
+    ./gradlew --stop
+    ./gradlew --no-configuration-cache :app:assembleDebug
+    ./gradlew :app:testDebugUnitTest
+
+Only deploy Rules after the focused Emulator suite passes and the Owner approves.
+
+### Limitations
+
+- The six-digit OTP remains locally generated and locally checked by the Android app; it is not SMS-delivered or verified by a trusted server. A modified client can bypass it, so it is coursework/demo-only, not production 2FA.
+- Flight schedules, airline names and prices are sample data; no real carrier ticket issuance or payment settlement occurs.
+- Shop catalogue and payment are simulated. No real merchant order API is called.
+- Flight seats and SHOP stock are validated against catalogue data at checkout, but there is no distributed seat/stock hold or reservation lock. Simultaneous customers may select the same seat or last item before either checkout completes.
+- Shopping cart lines are locally persisted until successful checkout; the cart itself is not a cross-device Firestore cart.
