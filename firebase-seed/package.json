@@ -18,7 +18,9 @@
     "topup-catalog:dry": "node seed-topup-catalog.js",
     "topup-catalog:apply": "node seed-topup-catalog.js --apply",
     "booking-catalog:dry": "node seed-booking-catalog.js",
-    "booking-catalog:apply": "node seed-booking-catalog.js --apply"
+    "booking-catalog:apply": "node seed-booking-catalog.js --apply",
+    "flight-catalog:dry": "node seed-flight-catalog.js",
+    "flight-catalog:apply": "node seed-flight-catalog.js --apply"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0"
