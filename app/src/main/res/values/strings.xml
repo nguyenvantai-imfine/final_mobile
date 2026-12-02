@@ -1124,7 +1124,7 @@
     <string name="profile_disclaimer">Dữ liệu cá nhân minh họa cho giao diện prototype UI.</string>
 
     <!-- AI Chatbot Screen -->
-    <string name="ai_chatbot_title">43 Ai Chatbot</string>
+    <string name="ai_chatbot_title">Trợ lý AI Chatbot</string>
     <string name="action_back">Quay lại</string>
     <string name="tdt_sovereign_bot">TDT Sovereign Bot</string>
     <string name="pro_badge">PRO</string>
