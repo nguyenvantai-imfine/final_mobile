@@ -61,7 +61,9 @@ public class UtilityCheckoutRepository {
 
         @Override
         public String toString() {
-            return title + " • " + formatVnd(priceVnd);
+            return "TOPUP".equalsIgnoreCase(category)
+                    ? formatVnd(priceVnd)
+                    : title + " • " + formatVnd(priceVnd);
         }
     }
 
@@ -213,7 +215,15 @@ public class UtilityCheckoutRepository {
             if (isBlank(accountNumber)) accountNumber = accountId;
 
             String txId = transactionRef.getId();
-            String description = "Thanh toán " + item.title + " • " + item.providerName;
+            String description;
+            if ("TOPUP".equals(item.category)) {
+                Object rawPhone = details.get("phoneNumber");
+                String phoneNumber = rawPhone instanceof String ? ((String) rawPhone).trim() : "";
+                description = "Nạp điện thoại " + phoneNumber + " • "
+                        + item.providerName + " • " + formatVnd(amount);
+            } else {
+                description = "Thanh toán " + item.title + " • " + item.providerName;
+            }
             if (description.length() > 100) description = description.substring(0, 100);
 
             Map<String, Object> order = new HashMap<>();

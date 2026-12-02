@@ -76,6 +76,27 @@
                     android:padding="16dp">
 
                     <TextView
+                        android:id="@+id/tv_utility_provider_label"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Nhà mạng"
+                        android:textColor="@color/tdt_text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <Spinner
+                        android:id="@+id/sp_utility_provider"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_search_bar"
+                        android:paddingHorizontal="8dp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tv_utility_product_label"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="Chọn dịch vụ / sản phẩm"
