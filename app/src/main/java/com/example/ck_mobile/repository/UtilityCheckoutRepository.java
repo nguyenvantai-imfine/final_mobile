@@ -217,6 +217,9 @@ public class UtilityCheckoutRepository {
             return;
         }
 
+        // Keep the computed amount immutable when it is captured by the transaction lambda.
+        final long expectedTotal = total;
+
         DocumentReference accountRef = db.collection("accounts").document(accountId);
         DocumentReference orderRef = db.collection("orders").document();
         DocumentReference transactionRef = db.collection("transactions").document();
@@ -268,7 +271,7 @@ public class UtilityCheckoutRepository {
                 row.put("lineTotal", lineTotal);
                 orderLines.add(row);
             }
-            if (verifiedTotal != total) {
+            if (verifiedTotal != expectedTotal) {
                 throw new IllegalStateException("Giá trị giỏ hàng đã thay đổi. Vui lòng tải lại giỏ hàng.");
             }
 
@@ -284,18 +287,18 @@ public class UtilityCheckoutRepository {
             long availableBefore = account.get("availableBalance") instanceof Number
                     ? readWholeVnd(account.get("availableBalance"), "Số dư khả dụng")
                     : Math.max(0L, balanceBefore - holdAmount);
-            if (total > balanceBefore || total > availableBefore) {
+            if (expectedTotal > balanceBefore || expectedTotal > availableBefore) {
                 throw new IllegalStateException("Số dư khả dụng không đủ để thanh toán giỏ hàng.");
             }
 
-            long balanceAfter = Math.subtractExact(balanceBefore, total);
-            long availableAfter = Math.subtractExact(availableBefore, total);
+            long balanceAfter = Math.subtractExact(balanceBefore, expectedTotal);
+            long availableAfter = Math.subtractExact(availableBefore, expectedTotal);
             String accountNumber = account.getString("number");
             if (isBlank(accountNumber)) accountNumber = accountId;
             UtilityItem first = cart.get(0).item;
             String txId = transactionRef.getId();
             String description = "Thanh toán giỏ hàng " + cart.size()
-                    + " sản phẩm • " + formatVnd(total);
+                    + " sản phẩm • " + formatVnd(expectedTotal);
             if (description.length() > 100) description = description.substring(0, 100);
 
             Map<String, Object> details = new HashMap<>();
@@ -312,7 +315,7 @@ public class UtilityCheckoutRepository {
             order.put("providerName", first.providerName);
             order.put("quantity", cart.size());
             order.put("unitPrice", first.priceVnd);
-            order.put("total", total);
+            order.put("expectedTotal", expectedTotal);
             order.put("status", "PAID");
             order.put("transactionId", txId);
             order.put("details", details);
@@ -338,7 +341,7 @@ public class UtilityCheckoutRepository {
             ledger.put("type", "SHOP");
             ledger.put("utilityCategory", "SHOP");
             ledger.put("credit", false);
-            ledger.put("amount", total);
+            ledger.put("amount", expectedTotal);
             ledger.put("fee", 0L);
             ledger.put("balanceBefore", balanceBefore);
             ledger.put("balanceAfter", balanceAfter);
@@ -358,7 +361,7 @@ public class UtilityCheckoutRepository {
             transaction.set(orderRef, order);
             transaction.set(transactionRef, ledger);
             return new PaymentResult(txId, orderRef.getId(), accountNumber,
-                    total, balanceAfter, availableAfter, description);
+                    expectedTotal, balanceAfter, availableAfter, description);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
