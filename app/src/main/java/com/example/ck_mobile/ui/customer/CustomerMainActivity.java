@@ -347,6 +347,26 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 .show();
     }
 
+    private void openUtilitiesHub() {
+        startActivity(new Intent(this, CustomerUtilitiesActivity.class));
+    }
+
+    private void openBillUtility(String serviceId) {
+        Intent intent = new Intent(this, UtilityBillPaymentActivity.class);
+        intent.putExtra(UtilityBillPaymentActivity.EXTRA_SERVICE_ID, serviceId);
+        startActivity(intent);
+    }
+
+    private void openServiceUtility(String category) {
+        Intent intent = new Intent(this, UtilityServiceActivity.class);
+        intent.putExtra(UtilityServiceActivity.EXTRA_CATEGORY, category);
+        startActivity(intent);
+    }
+
+    private void openBranches() {
+        startActivity(new Intent(this, CustomerBranchMapActivity.class));
+    }
+
     private void bindCustomerActions() {
         CustomerNavigation.bind(this);
 
@@ -379,13 +399,38 @@ public class CustomerMainActivity extends BaseSecureActivity {
         View transferAction = findViewById(R.id.btn_quick_transfer);
         if (transferAction != null) transferAction.setOnClickListener(v -> showTransferPicker());
 
+        // Home quick actions: open the existing demo utility flows instead of
+        // showing the generic "under development" toast.
+        View payBill = findViewById(R.id.btn_quick_pay_bill);
+        if (payBill != null) payBill.setOnClickListener(v -> openUtilitiesHub());
+
+        View electricity = findViewById(R.id.util_electricity);
+        if (electricity != null) electricity.setOnClickListener(v -> openBillUtility("ELEC_EVNHCMC"));
+
+        View water = findViewById(R.id.util_water);
+        if (water != null) water.setOnClickListener(v -> openBillUtility("WATER_SAWACO"));
+
+        View phoneTopUp = findViewById(R.id.util_topup_phone);
+        if (phoneTopUp != null) phoneTopUp.setOnClickListener(v -> openServiceUtility("TOPUP"));
+
+        View movie = findViewById(R.id.util_movie_ticket);
+        if (movie != null) movie.setOnClickListener(v -> openServiceUtility("MOVIE"));
+
+        View flight = findViewById(R.id.util_flight);
+        if (flight != null) flight.setOnClickListener(v -> openServiceUtility("FLIGHT"));
+
+        View hotel = findViewById(R.id.util_hotel);
+        if (hotel != null) hotel.setOnClickListener(v -> openServiceUtility("HOTEL"));
+
+        View shopping = findViewById(R.id.util_shopping);
+        if (shopping != null) shopping.setOnClickListener(v -> openServiceUtility("SHOP"));
+
+        View branches = findViewById(R.id.util_branches);
+        if (branches != null) branches.setOnClickListener(v -> openBranches());
+
         int[] developingIds = {
                 R.id.btn_top_notifications, R.id.btn_hero_search,
-                R.id.btn_quick_pay_bill, R.id.btn_quick_scan_qr,
-                R.id.util_electricity, R.id.util_water,
-                R.id.util_topup_phone, R.id.util_movie_ticket, R.id.util_flight,
-                R.id.util_hotel, R.id.util_shopping, R.id.util_branches,
-                R.id.btn_chatbot_fab
+                R.id.btn_quick_scan_qr, R.id.btn_chatbot_fab
         };
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         for (int id : developingIds) {
