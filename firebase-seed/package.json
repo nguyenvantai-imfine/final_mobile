@@ -14,7 +14,9 @@
     "utility-bills:dry": "node seed-utility-bills.js",
     "utility-bills:apply": "node seed-utility-bills.js --apply",
     "utility-services:dry": "node seed-utility-services.js",
-    "utility-services:apply": "node seed-utility-services.js --apply"
+    "utility-services:apply": "node seed-utility-services.js --apply",
+    "topup-catalog:dry": "node seed-topup-catalog.js",
+    "topup-catalog:apply": "node seed-topup-catalog.js --apply"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0"
