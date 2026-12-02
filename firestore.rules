@@ -203,7 +203,7 @@ service cloud.firestore {
       let itemPath = utilityCatalogPath(data.itemId);
       let servicePath = serviceCatalogPath(data.serviceId);
       let item = get(itemPath).data;
-      let service = get(servicePath).data;
+      let serviceData = get(servicePath).data;
       return exists(itemPath)
         && exists(servicePath)
         && item.active == true
@@ -215,11 +215,11 @@ service cloud.firestore {
         && item.providerName == data.providerName
         && item.priceVnd is int
         && item.priceVnd > 0
-        && service.active == true
-        && service.isDemo == true
-        && service.category == data.type
-        && service.providerCode == data.providerCode
-        && service.providerName == data.providerName
+        && serviceData.active == true
+        && serviceData.isDemo == true
+        && serviceData.category == data.type
+        && serviceData.providerCode == data.providerCode
+        && serviceData.providerName == data.providerName
         && data.unitPrice == item.priceVnd
         && data.total == item.priceVnd * data.quantity
         && data.total < 10000000
