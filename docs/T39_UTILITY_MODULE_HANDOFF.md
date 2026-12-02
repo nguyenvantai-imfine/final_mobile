@@ -82,3 +82,51 @@ The last owner-provided full Rules run had 43 passing / 2 failing tests before t
 6. Test each active tile on Android. Confirm a successful payment reduces Checking balance, marks the order paid, creates one transaction-history row and prevents a second bill payment.
 
 **Status:** implementation committed; emulator execution, Android build and device acceptance remain pending. Firestore Rules have not been deployed to the live Firebase project.
+
+
+## T39 booking extension — Hotel reservations and movie tickets (2026-12-03)
+
+### Implemented source scope
+
+The existing `UtilityServiceActivity` now supports HOTEL and MOVIE booking forms using the shared utility catalogue and checkout path:
+
+- **Hotel:** select hotel/provider and room type; display price per night; enter check-in and check-out dates, guest count and number of nights; validate future/check-out dates, 1–7 nights, guest capacity and the selected catalogue room; calculate total as catalogue price × nights.
+- **Movie:** select cinema and movie; choose future show date and a catalogue-provided showtime; select available seats from the catalogue seat layout; enforce 1–6 seats and calculate total as price per seat × selected seat count. Unavailable/blocked seats are disabled and selection is cleared when the movie changes.
+- Both booking types use the shared `CashTransactionOtpActivity` demo OTP flow and `UtilityCheckoutRepository.purchaseAfterOtp(...)`; receipt/result descriptions include the booking details.
+- The result screen explicitly states that the app records a demo TDT Bank transaction only. It does not confirm a real hotel reservation or cinema booking.
+
+### Firestore validation and seed data
+
+- `firestore.rules` requires `otpVerified == true` for TOPUP, HOTEL and MOVIE transaction/order paths.
+- HOTEL Rules match the selected room type to the catalogue and enforce guest capacity (maximum six).
+- MOVIE Rules match cinema/movie/showtime, require selected seats to be available, require quantity to equal seat count (1–6), and reject duplicate seat IDs.
+- New `firebase-seed/seed-booking-catalog.js` is dry-run by default. It expects the existing HOTEL/CGV/GALAXY service documents to match; it does not create or overwrite service documents. It plans 4 hotel room catalogue records and 8 cinema/movie catalogue records (two movies at each of four cinema locations), and only creates missing catalogue documents when explicitly run with `--apply`.
+- Commands from repository root:
+
+```bash
+cd firebase-seed
+npm run booking-catalog:dry
+# Review all PLAN/EXISTS rows and confirm the expected 12 records before applying:
+npm run booking-catalog:apply
+```
+
+### Focused Rules tests and validation boundary
+
+Run the focused utility suite from the **firestore-tests** directory (not firebase-seed):
+
+```bash
+cd ../firestore-tests
+npm install
+npm run test:utilities
+```
+
+The test source now includes HOTEL/MOVIE success fixtures and negative cases for missing OTP, invalid movie seat, invalid showtime and duplicate seat IDs. The test command is declared in `firestore-tests/package.json`; running it from `firebase-seed` produces npm's “Missing script: test:utilities” because npm reads only the current directory's package.json.
+
+**Validation status at this handoff:** source-level inspection and repository changes are committed. The Owner has not yet supplied a successful run of the booking catalogue dry-run/apply, Firestore Rules Emulator suite, Gradle build or Android device acceptance for this extension. Do not describe these as passed. Firestore Rules have not been confirmed deployed for this extension.
+
+### Demo limitations / remaining work
+
+- OTP is generated and checked locally in the Android app; it is not SMS-delivered or verified by a trusted backend and is not production-grade 2FA.
+- Hotel/cinema providers are fictional/demo catalogue entries; no external provider API or real payment is connected.
+- Seat availability is validated against the catalogue at checkout, but there is no transactional shared seat-lock/hold mechanism. Concurrent customers may attempt to select the same seat before either order commits.
+- Next owner steps: run booking catalogue dry-run and review; apply only after confirming the plan; run `npm run test:utilities` inside `firestore-tests`; only after Rules tests pass and Owner review, deploy Rules; then run Android build/unit tests and device acceptance for hotel and movie flows.
