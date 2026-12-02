@@ -211,6 +211,9 @@ service cloud.firestore {
         ])
         && line.itemId is string
         && line.serviceId is string
+        && line.providerCode is string
+        && line.providerName is string
+        && line.title is string
         && exists(itemPath)
         && exists(servicePath)
         && item.active == true
@@ -221,6 +224,7 @@ service cloud.firestore {
         && item.providerName == line.providerName
         && item.title == line.title
         && item.priceVnd is int
+        && item.priceVnd > 0
         && line.unitPrice == item.priceVnd
         && line.quantity is int
         && line.quantity >= 1
@@ -267,6 +271,7 @@ service cloud.firestore {
         && data.providerName == first.providerName
         && data.unitPrice == first.unitPrice
         && data.total == total
+        && data.total > 0
         && data.total < 10000000;
     }
 
@@ -328,6 +333,7 @@ service cloud.firestore {
                 'flightCode', 'departureTime', 'arrivalTime', 'fareClass',
                 'farePriceVnd', 'seats'
               ])
+              && itemDetails.scheduleVersion == 1
               && details.originCity is string
               && details.destinationCity is string
               && details.originCity.size() >= 2
@@ -383,6 +389,7 @@ service cloud.firestore {
                   && details.cinemaName == itemDetails.cinemaName
                 : data.type == 'SHOP'
                   ? validShopCartCatalog(data)
+
                   : data.type == 'GIFT'
                     ? details.keys().hasOnly([
                         'recipientName', 'recipientPhone', 'voucherName', 'voucherValue'
@@ -1353,6 +1360,7 @@ service cloud.firestore {
               && details.departureTime in itemDetails.arrivalByDeparture.keys()
               && details.arrivalTime == itemDetails.arrivalByDeparture[details.departureTime]
               && details.fareClass in itemDetails.fareClasses
+              && details.farePriceVnd is int
               && details.farePriceVnd == itemDetails.farePrices[details.fareClass]
               && details.seats is list
               && details.seats.size() == data.quantity
@@ -1490,7 +1498,7 @@ service cloud.firestore {
         && tx.completedAt == request.time;
     }
 
-    // TOPUP, HOTEL and MOVIE must carry the completed in-app demo OTP flag; other utilities do not.
+    // TOPUP, FLIGHT, HOTEL, MOVIE and SHOP must carry the completed in-app demo OTP flag.
     function validDemoUtilityAccountUpdate(accountId, txId) {
       let txPath = cashTransactionPath(txId);
       let tx = getAfter(txPath).data;
@@ -1515,7 +1523,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == (tx.type in ['TOPUP', 'HOTEL', 'MOVIE'])
+        && tx.otpVerified == (tx.type in ['TOPUP', 'FLIGHT', 'HOTEL', 'MOVIE', 'SHOP'])
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
@@ -1590,7 +1598,7 @@ service cloud.firestore {
         && data.description is string
         && data.description.size() <= 100
         && data.status == 'SUCCESS'
-        && data.otpVerified == (data.type in ['TOPUP', 'HOTEL', 'MOVIE'])
+        && data.otpVerified == (data.type in ['TOPUP', 'FLIGHT', 'HOTEL', 'MOVIE', 'SHOP'])
         && data.faceVerified == false
         && faceVerificationMatchesThreshold(data.amount, false)
         && data.channel == 'TDT_DEMO'
