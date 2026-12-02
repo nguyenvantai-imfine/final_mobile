@@ -183,18 +183,20 @@ The catalogue uses fictional coursework flight schedule data. It is not a live a
 
 **Source status:** flight selectors, shop catalogue/cart, cart checkout, shared OTP routing and Firestore Rules/test source are committed on feature/tv1-phase-1.
 
-**Not yet verified:** no successful flight catalogue dry-run/apply output, Firestore Emulator test output, Android Gradle build/unit test output or device acceptance has been reported for this extension. Firestore Rules must not be deployed until the Emulator suite passes and the Project Owner explicitly approves.
+**Owner-reported validation (2026-12-03):**
+- Flight catalogue seed dry-run and apply both completed; 4 sample flight schedule documents were created.
+- Firestore Emulator started with the project Rules. T38 passed 9/9 tests.
+- T39 passed 14/17 tests. Three successful-write cases (FLIGHT purchase, SHOP purchase and multi-item SHOP cart) hit the Firestore Rules 1,000-expression evaluation ceiling. The other 14 tests passed.
+- A Rules optimization was committed to perform deep catalogue/type-specific validation only in the paired order-create rule; transaction-create and account-update rules now check transaction/order linkage and balance invariants rather than repeating the full catalogue and cart validation.
+- The optimized rules have not yet been rerun in the Owner's Emulator. Android Gradle build, unit tests and device acceptance are also still pending.
 
-Run from the repository root:
+Run the focused Emulator suite from the repository root:
 
-    cd firebase-seed
-    npm run flight-catalog:dry
-    # inspect the output before apply
-    npm run flight-catalog:apply
-    cd ../firestore-tests
-    npm install
+    cd firestore-tests
     npm run test:utilities
-    cd ..
+
+Then run Android validation from the repository root:
+
     ./gradlew --stop
     ./gradlew --no-configuration-cache :app:assembleDebug
     ./gradlew :app:testDebugUnitTest
@@ -214,6 +216,16 @@ Only deploy Rules after the focused Emulator suite passes and the Owner approves
 
 - Owner's first Emulator run showed L206:11 mismatched input 'service' expecting IDENTIFIER; service is reserved in the Rules grammar. Renamed the local variable in validShopCartLine to serviceData and updated its field references.
 - The reported Unexpected 'match' at the later /users/{uid} block occurred in the same Rules compile response. The block is correctly nested under the top-level database match in the current file; rerun the compiler to confirm the parser cascade is resolved.
-- Added the root Rules path to firestore-tests/firebase.json as firestore.rules: ../firestore.rules, so the Emulator starts with the actual project Rules instead of its default allow-all configuration.
+- Placed a synchronized copy at firestore-tests/firestore.rules and configured firestore-tests/firebase.json with firestore.rules, so the Rules file stays inside the Emulator project directory. Added prepare:rules to copy the canonical root Rules file into that location before every npm test:utilities run.
 - Fix commits: 46958c9416496fff0df729913e63480bbc9e7165 (reserved identifier) and 2c5029c303bb6edd06df76247f77615582d7a9a6 (Emulator config).
 - The Owner must sync the branch and rerun npm run test:utilities. No Emulator test result after this fix is available yet.
+
+
+## Firestore Rules expression-budget optimization — 2026-12-03
+
+- T38 passed 9/9 in the Owner's Emulator run after the Rules path and reserved-word fixes.
+- The first T39 run passed 14/17; FLIGHT, SHOP and multi-item SHOP successful commits exceeded the 1,000-expression evaluation budget.
+- Avoided running validUtilityOrderCatalog/validUtilityOrderDetails redundantly on the paired transaction-create and account-update rules. The full catalogue, price, flight-detail and SHOP-cart checks remain on the order-create rule; its success is required as part of the same atomic batch. The transaction and account rules continue to validate ownership, OTP flag, order/transaction linkage and exact balance changes.
+- SHOP skips the second validShopCartCatalog invocation inside validUtilityOrderDetails because validUtilityOrderCatalog already validates every cart line.
+- Commit: 4efddb4b60f91db39936548147b34255d98ed389 (root Rules) and 8e4f759c7f00247e03ea2296739b21dcdf317d90 (Emulator Rules copy).
+- Rerun npm run test:utilities to verify the reduced Rules expression count before deploying.
