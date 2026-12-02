@@ -64,6 +64,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private TextView titleView;
     private TextView descriptionView;
     private TextView unitPriceView;
+    private TextView unitPriceLabelView;
     private TextView totalView;
     private TextView accountView;
     private TextView balanceView;
@@ -102,6 +103,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         quantitySpinner = findViewById(R.id.sp_utility_quantity);
         fieldsContainer = findViewById(R.id.layout_utility_form_fields);
         unitPriceView = findViewById(R.id.tv_utility_unit_price);
+        unitPriceLabelView = findViewById(R.id.tv_utility_unit_price_label);
         totalView = findViewById(R.id.tv_utility_total);
         accountView = findViewById(R.id.tv_utility_source_account);
         balanceView = findViewById(R.id.tv_utility_available_balance);
@@ -229,11 +231,13 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             providerLabelView.setText("Khách sạn");
             productLabelView.setText("Loại phòng");
             descriptionView.setText("Chọn khách sạn, loại phòng, ngày lưu trú và số khách.");
+            if (unitPriceLabelView != null) unitPriceLabelView.setText("Giá mỗi đêm");
             payButton.setText("Đặt phòng");
         } else if (isMovie) {
             providerLabelView.setText("Rạp chiếu");
             productLabelView.setText("Chọn phim");
             descriptionView.setText("Chọn rạp, phim, ngày chiếu, suất chiếu và ghế ngồi.");
+            if (unitPriceLabelView != null) unitPriceLabelView.setText("Giá mỗi ghế");
             payButton.setText("Đặt vé");
         }
     }
@@ -453,7 +457,13 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         boolean showQuantity = maximum > 1 && !"MOVIE".equals(category);
         quantitySpinner.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
         TextView quantityLabel = findViewById(R.id.tv_utility_quantity_label);
-        if (quantityLabel != null) quantityLabel.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
+        if (quantityLabel != null) {
+            quantityLabel.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
+            if ("HOTEL".equals(category)) quantityLabel.setText("Số đêm");
+            else if ("FLIGHT".equals(category)) quantityLabel.setText("Số hành khách");
+            else if ("SHOP".equals(category)) quantityLabel.setText("Số sản phẩm");
+            else quantityLabel.setText("Số lượng");
+        }
         quantitySpinner.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view,
                                                  int position, long id) {
@@ -561,6 +571,14 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             unitPriceView.setText("—");
             selectedSeats.clear();
             selectedShowtime = null;
+            if ("MOVIE".equals(category)) {
+                if (movieSeatGrid != null) movieSeatGrid.removeAllViews();
+                if (showtimeSpinner != null) {
+                    ArrayAdapter<String> emptyTimes = new ArrayAdapter<>(
+                            this, android.R.layout.simple_spinner_item, new ArrayList<>());
+                    showtimeSpinner.setAdapter(emptyTimes);
+                }
+            }
         } else {
             descriptionView.setText(selectedItem.providerName + " • " + selectedItem.description);
             unitPriceView.setText(formatVnd(selectedItem.priceVnd));
