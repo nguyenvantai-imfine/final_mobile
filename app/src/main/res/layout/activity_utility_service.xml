@@ -49,17 +49,6 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                android:id="@+id/tv_utility_demo_notice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_pill"
-                android:padding="12dp"
-                android:text="DỊCH VỤ DEMO • DỮ LIỆU VÀ GIÁ ĐỌC TỪ FIRESTORE • KHÔNG KẾT NỐI NHÀ CUNG CẤP THẬT"
-                android:textColor="@color/tdt_brand_primary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -123,6 +112,14 @@
                         android:text="Đang tải danh mục..."
                         android:textColor="@color/tdt_text_secondary"
                         android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/layout_shop_products"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone" />
 
                     <TextView
                         android:layout_width="match_parent"
