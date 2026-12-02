@@ -130,14 +130,42 @@ public class UtilityCheckoutRepository {
     }
 
     /**
-     * Atomic demo purchase. The Rules independently validate the catalog,
-     * ownership, amount, order/ledger pairing and exact Checking balance delta.
+     * Non-TOPUP demo purchases do not use the TOPUP OTP authorization path.
      */
     public void purchase(String uid, String accountId, UtilityItem item, int quantity,
                          Map<String, Object> details, PaymentCallback callback) {
         if (callback == null) return;
+        if (item != null && "TOPUP".equals(item.category)) {
+            callback.onError("Nạp tiền điện thoại bắt buộc phải xác thực OTP trước.");
+            return;
+        }
+        purchaseInternal(uid, accountId, item, quantity, details, false, callback);
+    }
+
+    /**
+     * TOPUP-only entry point called after the in-app OTP challenge succeeds.
+     * This remains a demo flow; production OTP proof must be verified server-side.
+     */
+    public void purchaseTopUpAfterOtp(String uid, String accountId, UtilityItem item,
+                                      Map<String, Object> details, PaymentCallback callback) {
+        if (callback == null) return;
+        if (item == null || !"TOPUP".equals(item.category)) {
+            callback.onError("Sản phẩm không phải dịch vụ nạp tiền điện thoại.");
+            return;
+        }
+        purchaseInternal(uid, accountId, item, 1, details, true, callback);
+    }
+
+    private void purchaseInternal(String uid, String accountId, UtilityItem item, int quantity,
+                                  Map<String, Object> details, boolean otpVerified,
+                                  PaymentCallback callback) {
+        if (callback == null) return;
         if (isBlank(uid) || isBlank(accountId) || item == null || details == null) {
             callback.onError("Thiếu thông tin đơn hàng hoặc tài khoản thanh toán.");
+            return;
+        }
+        if ("TOPUP".equals(item.category) != otpVerified) {
+            callback.onError("Trạng thái xác thực OTP không hợp lệ cho giao dịch này.");
             return;
         }
         if (!validQuantity(item.category, quantity)) {
@@ -278,7 +306,7 @@ public class UtilityCheckoutRepository {
             ledger.put("availableBalanceAfter", availableAfter);
             ledger.put("description", description);
             ledger.put("status", "SUCCESS");
-            ledger.put("otpVerified", false);
+            ledger.put("otpVerified", otpVerified);
             ledger.put("faceVerified", false);
             ledger.put("channel", "TDT_DEMO");
             ledger.put("orderId", orderRef.getId());
