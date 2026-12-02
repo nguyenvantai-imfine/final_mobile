@@ -120,6 +120,7 @@ function buildItem(spec) {
       originCity: spec.originCity,
       destinationCity: spec.destinationCity,
       availableDates: dates,
+      departureTimes: ["06:30", "09:15", "13:20", "18:45"],
       arrivalByDeparture: {
         "06:30": "08:40",
         "09:15": "11:25",
