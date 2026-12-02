@@ -365,15 +365,24 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private void configureBookingCatalog() {
         topUpProviders.clear();
         boolean isHotel = "HOTEL".equals(category);
-        String groupKey = isHotel ? "hotelName" : "cinemaName";
-        String locationKey = "city";
+        boolean isMovie = "MOVIE".equals(category);
+        boolean isFlight = "FLIGHT".equals(category);
+        String groupKey = isHotel ? "hotelName" : isMovie ? "cinemaName" : "providerCode";
         for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
-            String groupName = catalogDetailString(item, groupKey);
+            String groupName = isFlight ? item.providerCode : catalogDetailString(item, groupKey);
             if (groupName.isEmpty()) continue;
+
             if (isHotel && (catalogDetailString(item, "roomType").isEmpty()
                     || !(item.details.get("maxGuests") instanceof Number))) continue;
-            if (!isHotel && (!hasListDetail(item, "showtimes")
+            if (isMovie && (!hasListDetail(item, "showtimes")
                     || !hasListDetail(item, "availableSeats"))) continue;
+            if (isFlight && (!(item.details.get("scheduleVersion") instanceof Number)
+                    || ((Number) item.details.get("scheduleVersion")).intValue() != 1
+                    || !hasListDetail(item, "availableDates")
+                    || !hasListDetail(item, "departureTimes")
+                    || !hasListDetail(item, "fareClasses")
+                    || !hasListDetail(item, "availableSeats"))) continue;
+
             boolean exists = false;
             for (TopUpProviderOption option : topUpProviders) {
                 if (option.code.equalsIgnoreCase(groupName)) {
@@ -382,9 +391,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 }
             }
             if (!exists) {
-                String label = groupName;
+                String label = isFlight ? item.providerName : groupName;
                 if (isHotel) {
-                    String city = catalogDetailString(item, locationKey);
+                    String city = catalogDetailString(item, "city");
                     if (!city.isEmpty()) label += " • " + city;
                 }
                 topUpProviders.add(new TopUpProviderOption(groupName, label));
@@ -416,9 +425,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (topUpProviders.isEmpty()) {
             selectedItem = null;
             bindProductOptions(new ArrayList<>());
-            setStatus(isHotel
-                    ? "Firestore chưa có khách sạn và loại phòng hợp lệ."
-                    : "Firestore chưa có rạp và lịch chiếu hợp lệ.");
+            if (isFlight) setStatus("Chưa có lịch bay. Hãy chạy flight-catalog:dry rồi flight-catalog:apply.");
+            else if (isHotel) setStatus("Firestore chưa có khách sạn và loại phòng hợp lệ.");
+            else setStatus("Firestore chưa có rạp và lịch chiếu hợp lệ.");
         } else {
             providerSpinner.setSelection(0);
             bindBookingProducts(topUpProviders.get(0).code);
@@ -428,18 +437,107 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private void bindBookingProducts(String groupName) {
         List<UtilityCheckoutRepository.UtilityItem> options = new ArrayList<>();
         boolean isHotel = "HOTEL".equals(category);
-        String key = isHotel ? "hotelName" : "cinemaName";
+        boolean isMovie = "MOVIE".equals(category);
+        boolean isFlight = "FLIGHT".equals(category);
+        String key = isHotel ? "hotelName" : isMovie ? "cinemaName" : "providerCode";
         for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
-            if (!groupName.equalsIgnoreCase(catalogDetailString(item, key))) continue;
+            String value = isFlight ? item.providerCode : catalogDetailString(item, key);
+            if (!groupName.equalsIgnoreCase(value)) continue;
             if (isHotel) {
                 if (!catalogDetailString(item, "roomType").isEmpty()
                         && item.details.get("maxGuests") instanceof Number) options.add(item);
-            } else if (hasListDetail(item, "showtimes")
-                    && hasListDetail(item, "availableSeats")) {
-                options.add(item);
+            } else if (isMovie) {
+                if (hasListDetail(item, "showtimes")
+                        && hasListDetail(item, "availableSeats")) options.add(item);
+            } else if (isFlight) {
+                if (item.details.get("scheduleVersion") instanceof Number
+                        && ((Number) item.details.get("scheduleVersion")).intValue() == 1
+                        && hasListDetail(item, "availableDates")
+                        && hasListDetail(item, "departureTimes")
+                        && hasListDetail(item, "fareClasses")
+                        && hasListDetail(item, "availableSeats")) options.add(item);
             }
         }
         bindProductOptions(options);
+    }
+
+    private void configureShopCatalog() {
+        if (shopProductsContainer != null) {
+            shopProductsContainer.setVisibility(View.VISIBLE);
+            shopProductsContainer.removeAllViews();
+            for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+                shopProductsContainer.addView(createShopProductCard(item));
+            }
+        }
+        updatePaymentState();
+    }
+
+    private View createShopProductCard(UtilityCheckoutRepository.UtilityItem item) {
+        MaterialCardView card = new MaterialCardView(this);
+        LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        cardParams.bottomMargin = dp(10);
+        card.setLayoutParams(cardParams);
+        card.setRadius(dp(14));
+        card.setCardElevation(dp(1));
+        card.setStrokeWidth(dp(1));
+        card.setStrokeColor(getColor(R.color.tdt_neutral_border));
+        card.setCardBackgroundColor(getColor(R.color.tdt_neutral_surface));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(14), dp(12), dp(14), dp(12));
+        card.addView(content);
+
+        TextView title = new TextView(this);
+        title.setText(item.title);
+        title.setTextSize(15f);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setTextColor(getColor(R.color.tdt_text_primary));
+        content.addView(title);
+
+        TextView provider = new TextView(this);
+        provider.setText(item.providerName + (item.description.isEmpty() ? "" : " • " + item.description));
+        provider.setTextSize(12f);
+        provider.setTextColor(getColor(R.color.tdt_text_secondary));
+        LinearLayout.LayoutParams providerParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        providerParams.topMargin = dp(4);
+        content.addView(provider, providerParams);
+
+        LinearLayout actionRow = new LinearLayout(this);
+        actionRow.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        actionRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowParams.topMargin = dp(10);
+        content.addView(actionRow, rowParams);
+
+        TextView price = new TextView(this);
+        price.setText(formatVnd(item.priceVnd));
+        price.setTextSize(15f);
+        price.setTypeface(null, android.graphics.Typeface.BOLD);
+        price.setTextColor(getColor(R.color.tdt_brand_primary));
+        actionRow.addView(price, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+
+        MaterialButton addButton = new MaterialButton(this);
+        addButton.setText("Thêm vào giỏ");
+        addButton.setTextAllCaps(false);
+        addButton.setCornerRadius(dp(10));
+        actionRow.addView(addButton);
+        addButton.setOnClickListener(v -> {
+            boolean added = ShopCartStore.add(this, uid, item.id);
+            Toast.makeText(this, added ? "Đã thêm vào giỏ hàng." :
+                    "Giỏ hàng tối đa 4 mặt hàng khác nhau, mỗi mặt hàng tối đa 5 sản phẩm.",
+                    Toast.LENGTH_SHORT).show();
+            updatePaymentState();
+        });
+        return card;
+    }
+
+    private void openShoppingCart() {
+        startActivity(new Intent(this, ShoppingCartActivity.class));
     }
 
     private String catalogDetailString(UtilityCheckoutRepository.UtilityItem item, String key) {
