@@ -1,0 +1,96 @@
+--------- beginning of main
+11-30 12:53:19.179  9418  9418 I libprocessgroup: Created cgroup /sys/fs/cgroup/apps/uid_10237/pid_9418
+11-30 12:53:19.184  9418  9418 I Zygote  : Process 9418 created for com.example.ck_mobile
+11-30 12:53:19.184  9418  9418 I ample.ck_mobile: Late-enabling -Xcheck:jni
+11-30 12:53:19.207  9418  9418 I ample.ck_mobile: Using generational CollectorTypeCMC GC.
+11-30 12:53:19.208  9418  9418 W ample.ck_mobile: Unexpected CPU variant for x86: x86_64.
+11-30 12:53:19.208  9418  9418 W ample.ck_mobile: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, goldmont-without-sha-xsaves, tremont, kabylake, alderlake, pantherlake, default
+11-30 12:53:19.222  9418  9418 D nativeloader: Load libframework-connectivity-tiramisu-jni.so using APEX ns com_android_tethering for caller /apex/com.android.tethering/javalib/framework-connectivity-t.jar: ok
+11-30 12:53:19.267  9418  9418 D nativeloader: Load /data/user/0/com.example.ck_mobile/code_cache/startup_agents/d77b4fbe-agent.so using system ns (caller=<unknown>): ok
+11-30 12:53:19.267  9418  9418 V studio.deploy: Startup agent attached to VM
+11-30 12:53:19.267  9418  9418 V studio.deploy: No existing instrumentation found. Loading instrumentation from instruments-c3716e42.jar
+11-30 12:53:19.248  9418  9418 W re-initialized>: type=1400 audit(0.0:50): avc:  granted  { execute } for  path="/data/data/com.example.ck_mobile/code_cache/startup_agents/d77b4fbe-agent.so" dev="dm-6" ino=573927 scontext=u:r:untrusted_app:s0:c237,c256,c512,c768 tcontext=u:object_r:app_data_file:s0:c237,c256,c512,c768 tclass=file app=com.example.ck_mobile
+11-30 12:53:19.285  9418  9418 W ample.ck_mobile: hiddenapi: DexFile /data/data/com.example.ck_mobile/code_cache/.studio/instruments-c3716e42.jar is in boot class path but is not in a known location
+11-30 12:53:19.286  9418  9418 V studio.deploy: Applying transforms with cached classes
+11-30 12:53:19.468  9418  9418 W ample.ck_mobile: Redefining intrinsic method java.lang.Thread java.lang.Thread.currentThread(). This may cause the unexpected use of the original definition of java.lang.Thread java.lang.Thread.currentThread()in methods that have already been compiled.
+11-30 12:53:19.468  9418  9418 W ample.ck_mobile: Redefining intrinsic method boolean java.lang.Thread.interrupted(). This may cause the unexpected use of the original definition of boolean java.lang.Thread.interrupted()in methods that have already been compiled.
+11-30 12:53:19.472  9418  9418 I studio.deploy: Registering DispatchJNI
+11-30 12:53:19.472  9418  9418 I studio.deploy: Found com/android/tools/deploy/interpreter/JNI
+11-30 12:53:19.539  9418  9418 D CompatChangeReporter: Compat change id reported: 333566037; UID 10237; state: ENABLED
+11-30 12:53:19.837  9418  9418 D nativeloader: Configuring clns-9 for other apk /data/app/~~268y3gUGxw0AMnL7JHLtvw==/com.example.ck_mobile-dd3wiUhNj6271ewUH9ya6g==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~268y3gUGxw0AMnL7JHLtvw==/com.example.ck_mobile-dd3wiUhNj6271ewUH9ya6g==/lib/x86_64:/data/app/~~268y3gUGxw0AMnL7JHLtvw==/com.example.ck_mobile-dd3wiUhNj6271ewUH9ya6g==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.example.ck_mobile
+--------- beginning of system
+11-30 12:53:19.845  9418  9418 D ActivityThread: Set OS env TMPDIR to /data/user/0/com.example.ck_mobile/cache
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment: Currently set values for:
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment: com.example.ck_mobile is not listed in per-application setting
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment: No special selections for ANGLE, returning default driver choice
+11-30 12:53:19.848  9418  9418 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+11-30 12:53:19.850  9418  9418 D CompatChangeReporter: Compat change id reported: 407952621; UID 10237; state: ENABLED
+11-30 12:53:19.850  9418  9418 D CompatChangeReporter: Compat change id reported: 419020719; UID 10237; state: ENABLED
+11-30 12:53:19.863  9418  9418 I FirebaseApp: Device unlocked: initializing all Firebase APIs for app [DEFAULT]
+11-30 12:53:19.865  9418  9418 D CompatChangeReporter: Compat change id reported: 418924588; UID 10237; state: ENABLED
+11-30 12:53:19.865  9418  9418 I FirebaseInitProvider: FirebaseApp initialization successful
+11-30 12:53:19.889  9418  9451 I DisplayManager: Choreographer implicitly registered for the refresh rate.
+11-30 12:53:19.887  9418  9418 D ample.ck_mobile: Initializing ProtoLog
+11-30 12:53:19.887  9418  9418 D ProtoLog: Initializing ProtoLog DataSource
+11-30 12:53:19.912  9418  9418 D AppCompatDelegate: Checking for metadata for AppLocalesMetadataHolderService : Service not found
+11-30 12:53:19.932  9418  9451 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv1_CM_emulation.so
+11-30 12:53:19.933  9418  9451 I GFXSTREAM: [eglDisplay.cpp(297)] Opening libGLESv2_emulation.so
+11-30 12:53:19.936  9418  9451 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 12:53:19.943  9418  9451 W HWUI    : Failed to initialize 101010-2 format, error = EGL_SUCCESS
+11-30 12:53:19.957  9418  9418 I ample.ck_mobile: hiddenapi: Accessing hidden method Landroid/view/ViewGroup;->makeOptionalFitsSystemWindows()V (runtime_flags=0, domain=platform, api=unsupported) from Landroidx/appcompat/widget/ViewUtils; (domain=app, TargetSdkVersion=37) using reflection: allowed
+11-30 12:53:20.283  9418  9461 D CompatChangeReporter: Compat change id reported: 458413887; UID 10237; state: ENABLED
+11-30 12:53:20.297  9418  9418 W HWUI    : Unknown dataspace 0
+11-30 12:53:20.304  9418  9418 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@42b0be2
+11-30 12:53:20.310  9418  9465 W libc    : Access denied finding property "vendor.mesa.virtgpu.kumquat"
+11-30 12:53:20.310  9418  9466 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.app.Activity$$ExternalSyntheticLambda0@42b0be2
+11-30 12:53:20.310  9418  9418 D VRI[MainActivity]: WindowInsets changed: 1344x2992 statusBars:[0,159,0,0] navigationBars:[0,0,0,72] mandatorySystemGestures:[0,195,0,96] 
+11-30 12:53:20.312  9418  9418 I HWUI    : Using FreeType backend (prop=Auto)
+11-30 12:53:20.320  9418  9418 I Surface : Creating surface for consumer unnamed-9418-0 with slotExpansion=1 for 64 slots
+11-30 12:53:20.321  9418  9418 I Surface : Creating surface for consumer VRI[MainActivity]#0(BLAST Consumer)0 with slotExpansion=1 for 64 slots
+11-30 12:53:20.564  9418  9423 I ample.ck_mobile: Compiler allocated 4522KB to compile void android.view.ViewRootImpl.performTraversals(long)
+11-30 12:53:20.873  9418  9418 I Choreographer: Skipped 33 frames!  The application may be doing too much work on its main thread.
+11-30 12:53:20.886  9418  9429 I HWUI    : Davey! duration=842ms; Flags=1, FrameTimelineVsyncId=101708, IntendedVsync=3452730858584, Vsync=3452997525240, InputEventId=0, HandleInputStart=3453004931577, AnimationStart=3453004932265, PerformTraversalsStart=3453005029741, DrawStart=3453029528602, FrameDeadline=3452747525250, FrameStartTime=3453004787399, FrameInterval=16666666, WorkloadTarget=16666666, AnimationTime=3452997525240, AnimationCounter=-1, SyncQueued=3453033528602, SyncStart=3453036478563, IssueDrawCommandsStart=3453036610093, SwapBuffers=3453489389917, FrameCompleted=3453576765423, DequeueBufferDuration=3290, QueueBufferDuration=13638811, GpuCompleted=3453576718709, SwapBuffersCompleted=3453576765423, DisplayPresentTime=0, CommandSubmissionCompleted=3453489389917, 
+11-30 12:53:22.308  9418  9418 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): androidx.navigationevent.OnBackInvokedInput$createOnBackAnimationCallback$1@7d1e0f2
+11-30 12:53:22.312  9418  9466 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: androidx.navigationevent.OnBackInvokedInput$createOnBackAnimationCallback$1@7d1e0f2
+11-30 12:53:22.316  9418  9418 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@42b0be2
+11-30 12:53:22.316  9418  9466 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.app.Activity$$ExternalSyntheticLambda0@42b0be2
+11-30 12:53:22.322  9418  9489 W DynamiteModule: Local module descriptor class for com.google.android.gms.providerinstaller.dynamite not found.
+11-30 12:53:22.324  9418  9489 I DynamiteModule: Considering local module com.google.android.gms.providerinstaller.dynamite:0 and remote module com.google.android.gms.providerinstaller.dynamite:0
+11-30 12:53:22.325  9418  9489 W ProviderInstaller: Failed to load providerinstaller module: No acceptable module com.google.android.gms.providerinstaller.dynamite found. Local version is 0 and remote version is 0.
+11-30 12:53:22.327  9418  9489 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/org.apache.http.legacy.jar
+11-30 12:53:22.327  9418  9489 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/com.android.location.provider.jar
+11-30 12:53:22.327  9418  9489 D ApplicationLoaders: Returning zygote-cached class loader: /system/framework/com.android.media.remotedisplay.jar
+11-30 12:53:22.327  9418  9489 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.extensions.jar
+11-30 12:53:22.327  9418  9489 D ApplicationLoaders: Returning zygote-cached class loader: /system_ext/framework/androidx.window.sidecar.jar
+11-30 12:53:22.330  9418  9489 D nativeloader: Configuring clns-10 for other apk /data/app/~~Y2sI1lAZSSLN59IilP9YYQ==/com.google.android.gms-4MDj4R7Hozf4Py4PwAcd7A==/base.apk. target_sdk_version=37, uses_libraries=, library_path=/data/app/~~Y2sI1lAZSSLN59IilP9YYQ==/com.google.android.gms-4MDj4R7Hozf4Py4PwAcd7A==/lib/x86_64:/data/app/~~Y2sI1lAZSSLN59IilP9YYQ==/com.google.android.gms-4MDj4R7Hozf4Py4PwAcd7A==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.google.android.gms
+11-30 12:53:22.344  9418  9493 I ample.ck_mobile: hiddenapi: Accessing hidden method Ldalvik/system/VMStack;->getStackClass2()Ljava/lang/Class; (runtime_flags=0, domain=core-platform, api=unsupported) from Liiza; (domain=app, TargetSdkVersion=37) using reflection: allowed
+11-30 12:53:22.347  9418  9489 I ProviderInstaller: Installed default security provider AndroidOpenSSL (via CompatProvider)
+11-30 12:53:22.348  9418  9493 I hmsg    : Unable to retrieve flag snapshot for com.google.android.gms.providerinstaller#com.example.ck_mobile, using defaults.
+11-30 12:53:22.359  9418  9493 W hmsg    : Failed to update snapshot for com.google.android.gms.providerinstaller#com.example.ck_mobile flags may be stale.
+11-30 12:53:22.359  9418  9493 W hmsg    : java.io.IOException: Unable to create parent directories of /data/user/0/com.google.android.gms/files/phenotype/shared/com.google.android.gms.providerinstaller#com.example.ck_mobile.pb
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at ijne.c(:com.google.android.gms@264564038@26.45.64 (260800-1025148790):36)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at hmzw.call(:com.google.android.gms@264564038@26.45.64 (260800-1025148790):19)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at iope.a(:com.google.android.gms@264564038@26.45.64 (260800-1025148790):3)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at iooe.run(:com.google.android.gms@264564038@26.45.64 (260800-1025148790):18)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at iopf.run(:com.google.android.gms@264564038@26.45.64 (260800-1025148790):5)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:323)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+11-30 12:53:22.359  9418  9493 W hmsg    : 	at java.lang.Thread.run(Thread.java:1571)
+11-30 12:53:22.867  9418  9418 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): android.app.Activity$$ExternalSyntheticLambda0@c53332c
+11-30 12:53:22.868  9418  9418 D VRI[CustomerMainActivity]: WindowInsets changed: 1344x2992 statusBars:[0,159,0,0] navigationBars:[0,0,0,72] mandatorySystemGestures:[0,195,0,96] 
+11-30 12:53:22.871  9418  9466 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: android.app.Activity$$ExternalSyntheticLambda0@c53332c
+11-30 12:53:22.887  9418  9418 I Surface : Creating surface for consumer unnamed-9418-1 with slotExpansion=1 for 64 slots
+11-30 12:53:22.888  9418  9418 I Surface : Creating surface for consumer VRI[CustomerMainActivity]#1(BLAST Consumer)1 with slotExpansion=1 for 64 slots
+11-30 12:53:23.523  9418  9418 I Choreographer: Skipped 38 frames!  The application may be doing too much work on its main thread.
+11-30 12:53:23.548  9418  9418 D VRI[MainActivity]: visibilityChanged oldVisibility=true newVisibility=false
+11-30 12:53:23.630  9418  9418 D WindowOnBackDispatcher: setTopOnBackInvokedCallback (unwrapped): null
+11-30 12:53:23.638  9418  9466 D WindowOnBackDispatcher: setOnBackInvokedCallbackInfo: null
+11-30 12:53:23.643  9418  9418 D ViewRootImpl: Skipping stats log for color mode
+11-30 12:53:25.000  9418  9539 D ProfileInstaller: Installing profile for com.example.ck_mobile
+11-30 12:53:46.000  9418  9424 W ample.ck_mobile: Cleared Reference was only reachable from finalizer (only reported once)
+11-30 12:53:46.007  9418  9424 I ample.ck_mobile: Background concurrent mark compact GC freed 7979KB AllocSpace bytes, 16(736KB) LOS objects, 49% free, 7020KB/13MB, paused 34us,5.346ms total 12.551ms

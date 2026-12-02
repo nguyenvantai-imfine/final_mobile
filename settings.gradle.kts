@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CK_MOBILE"
+rootProject.name = "ck_mobile"
 include(":app")
