@@ -47,6 +47,7 @@ public class ShoppingCartActivity extends BaseSecureActivity {
     private TextView statusView;
     private Button checkoutButton;
     private boolean loadingCatalog = true;
+    private boolean catalogLoadedSuccessfully;
     private boolean loadingAccount = true;
 
     @Override
@@ -130,14 +131,16 @@ public class ShoppingCartActivity extends BaseSecureActivity {
                 for (UtilityCheckoutRepository.UtilityItem item : items) {
                     catalogById.put(item.id, item);
                 }
+                catalogLoadedSuccessfully = true;
                 loadingCatalog = false;
                 renderCart();
             }
 
             @Override
             public void onError(String message) {
+                catalogLoadedSuccessfully = false;
                 loadingCatalog = false;
-                setStatus("Không tải được danh mục sản phẩm: " + message);
+                setStatus("Không tải được danh mục sản phẩm. Giỏ hàng chưa bị xóa: " + message);
                 renderCart();
             }
         });
@@ -159,7 +162,9 @@ public class ShoppingCartActivity extends BaseSecureActivity {
         for (Map.Entry<String, Integer> entry : cart.entrySet()) {
             UtilityCheckoutRepository.UtilityItem item = catalogById.get(entry.getKey());
             if (item == null) {
-                ShopCartStore.remove(this, uid, entry.getKey());
+                if (catalogLoadedSuccessfully) {
+                    ShopCartStore.remove(this, uid, entry.getKey());
+                }
                 continue;
             }
             int quantity = entry.getValue();
@@ -168,10 +173,17 @@ public class ShoppingCartActivity extends BaseSecureActivity {
             cartItemsContainer.addView(createCartRow(item, quantity));
         }
 
-        emptyView.setVisibility(visibleLines == 0 ? View.VISIBLE : View.GONE);
+        emptyView.setVisibility(cart.isEmpty() ? View.VISIBLE : View.GONE);
+        if (!catalogLoadedSuccessfully && !cart.isEmpty()) {
+            emptyView.setText("Không thể tải danh mục sản phẩm. Giỏ hàng của bạn vẫn được giữ lại.");
+        } else {
+            emptyView.setText("Giỏ hàng đang trống");
+        }
         totalView.setText(formatVnd(total));
         updateCheckoutState(total, visibleLines);
-        if (!loadingCatalog && visibleLines == 0) {
+        if (!loadingCatalog && !catalogLoadedSuccessfully) {
+            setStatus("Danh mục chưa tải được. Hãy kiểm tra kết nối rồi thử lại.");
+        } else if (!loadingCatalog && cart.isEmpty()) {
             setStatus("Giỏ hàng đang trống. Hãy quay lại cửa hàng để thêm sản phẩm.");
         } else if (!loadingCatalog && !loadingAccount) {
             setStatus("Có " + visibleLines + " mặt hàng khác nhau trong giỏ hàng.");
@@ -321,7 +333,7 @@ public class ShoppingCartActivity extends BaseSecureActivity {
     }
 
     private void updateCheckoutState(long total, int lines) {
-        boolean enabled = !loadingCatalog && !loadingAccount
+        boolean enabled = !loadingCatalog && catalogLoadedSuccessfully && !loadingAccount
                 && checkingAccount != null && lines > 0
                 && total > 0L && total < 10000000L;
         checkoutButton.setEnabled(enabled);
