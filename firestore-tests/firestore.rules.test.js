@@ -238,14 +238,22 @@ beforeEach(async () => {
         category: "HOTEL", serviceId: "HOTEL_DEMO", providerCode: "TDT_STAY",
         providerName: "TDT Stay", title: "TDT Central Hotel",
         description: "Phòng Deluxe", priceVnd: 150000,
-        displayOrder: 1, details: { hotelName: "TDT Central Hotel", city: "TP. Hồ Chí Minh" },
+        displayOrder: 1, details: {
+          hotelName: "TDT Central Hotel", city: "TP. Hồ Chí Minh",
+          roomType: "DELUXE", maxGuests: 3
+        },
         active: true, isDemo: true
       }],
       ["utility_catalog/MOVIE_CGV_TEST", {
         category: "MOVIE", serviceId: "MOVIE_CGV", providerCode: "CGV",
         providerName: "CGV Cinemas", title: "Hành Tinh Xanh",
         description: "Vé 2D", priceVnd: 100000,
-        displayOrder: 1, details: { movieTitle: "Hành Tinh Xanh", cinemaName: "CGV Vincom" },
+        displayOrder: 1, details: {
+          movieTitle: "Hành Tinh Xanh", cinemaName: "CGV Vincom",
+          showtimes: ["10:00", "19:30"],
+          seatLayout: ["A2", "A3", "A4"],
+          availableSeats: ["A2", "A3"], blockedSeats: ["A4"]
+        },
         active: true, isDemo: true
       }],
       ["utility_catalog/SHOP_MART_TEST", {
@@ -1184,6 +1192,7 @@ describe("T39 utility service purchases", () => {
       providerName: "TDT Stay", unitPrice: 150000, quantity: 2,
       details: {
         hotelName: "TDT Central Hotel", city: "TP. Hồ Chí Minh",
+        roomType: "DELUXE",
         checkInDate: "2027-01-15", checkOutDate: "2027-01-17",
         nightCount: 2, guestCount: 2
       }
@@ -1278,7 +1287,7 @@ describe("T39 utility service purchases", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán " + item.title,
       status: "SUCCESS",
-      otpVerified: override.otpVerified ?? (item.category === "TOPUP"),
+      otpVerified: override.otpVerified ?? ["TOPUP", "HOTEL", "MOVIE"].includes(item.category),
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
@@ -1310,12 +1319,34 @@ describe("T39 utility service purchases", () => {
     });
   }
 
-  it("T39 denies TOPUP when the OTP step has not been completed", async () => {
+  it("T39 denies TOPUP, HOTEL and MOVIE purchases when OTP is missing", async () => {
     const db = customerDb("alice");
-    const item = catalogCases[0];
+    for (const category of ["TOPUP", "HOTEL", "MOVIE"]) {
+      const item = catalogCases.find(candidate => candidate.category === category);
+      await assertFails(utilityPurchaseBatch(
+        db, item, "t39-" + category.toLowerCase() + "-no-otp-tx",
+        "t39-" + category.toLowerCase() + "-no-otp-order",
+        { otpVerified: false }
+      ).commit());
+    }
+
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
+    assert.equal(account.get("balance"), 1000000);
+    assert.equal(account.get("availableBalance"), 900000);
+  });
+
+  it("T39 denies movie bookings with an unavailable seat or unlisted showtime", async () => {
+    const db = customerDb("alice");
+    const item = catalogCases.find(candidate => candidate.category === "MOVIE");
+
     await assertFails(utilityPurchaseBatch(
-      db, item, "t39-topup-no-otp-tx", "t39-topup-no-otp-order",
-      { otpVerified: false }
+      db, item, "t39-movie-seat-tx", "t39-movie-seat-order",
+      { details: { ...item.details, seats: ["A2", "Z99"] } }
+    ).commit());
+
+    await assertFails(utilityPurchaseBatch(
+      db, item, "t39-movie-time-tx", "t39-movie-time-order",
+      { details: { ...item.details, showTime: "23:50" } }
     ).commit());
 
     const account = await assertSucceeds(getDoc(doc(db, "accounts/alice-checking")));
