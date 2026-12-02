@@ -102,7 +102,10 @@ public class UtilityBillPaymentActivity extends BaseSecureActivity {
     protected void onResume() {
         super.onResume();
         // Refresh after returning from OTP/result so a paid bill disappears from the list.
-        if (hasLoadedBills && !loadingBills) loadBills();
+        if (hasLoadedBills && !loadingBills) {
+            loadCheckingAccount();
+            loadBills();
+        }
     }
 
     private void loadCheckingAccount() {
