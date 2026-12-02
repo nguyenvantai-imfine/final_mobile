@@ -1,5 +1,6 @@
 package com.example.ck_mobile.ui.customer;
 
+import android.app.DatePickerDialog;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
@@ -493,16 +494,15 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         | InputType.TYPE_DATETIME_VARIATION_DATE, "travelDate");
                 break;
             case "HOTEL":
-                addField("Ngày nhận phòng", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
-                        | InputType.TYPE_DATETIME_VARIATION_DATE, "checkInDate");
-                addField("Ngày trả phòng", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
-                        | InputType.TYPE_DATETIME_VARIATION_DATE, "checkOutDate");
+                addDatePickerField("Ngày nhận phòng", "checkInDate");
+                addDatePickerField("Ngày trả phòng", "checkOutDate");
+                EditText checkOutInput = fields.get("checkOutDate");
+                if (checkOutInput != null) checkOutInput.setEnabled(false);
                 addField("Số khách", "Từ 1 đến 6", InputType.TYPE_CLASS_NUMBER, "guestCount");
                 quantitySpinner.setVisibility(View.VISIBLE);
                 break;
             case "MOVIE":
-                addField("Ngày xem", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
-                        | InputType.TYPE_DATETIME_VARIATION_DATE, "showDate");
+                addDatePickerField("Ngày xem", "showDate");
                 addMovieShowtimeAndSeatControls();
                 break;
             case "SHOP":
@@ -569,6 +569,130 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             }
             @Override public void afterTextChanged(android.text.Editable s) {}
         });
+    }
+
+    /**
+     * Adds a read-only date field that opens Android's native calendar picker.
+     * Booking dates are stored in ISO yyyy-MM-dd format for existing validation
+     * and Firestore order details.
+     */
+    private void addDatePickerField(String label, String key) {
+        TextView labelView = new TextView(this);
+        labelView.setText(label);
+        labelView.setTextSize(13f);
+        labelView.setTypeface(null, android.graphics.Typeface.BOLD);
+        labelView.setTextColor(getColor(R.color.tdt_text_primary));
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        labelParams.topMargin = dp(10);
+        fieldsContainer.addView(labelView, labelParams);
+
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setHint("Chạm để chọn ngày");
+        input.setInputType(InputType.TYPE_NULL);
+        input.setFocusable(false);
+        input.setFocusableInTouchMode(false);
+        input.setCursorVisible(false);
+        input.setTextSize(14f);
+        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        input.setBackgroundResource(R.drawable.bg_search_bar);
+        fieldsContainer.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+        fields.put(key, input);
+
+        input.setOnClickListener(v -> showDatePicker(key));
+    }
+
+    private void showDatePicker(String key) {
+        if ("checkOutDate".equals(key) && fieldValue("checkInDate").isEmpty()) {
+            Toast.makeText(this, "Vui lòng chọn ngày nhận phòng trước.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        Calendar minimum = firstAllowedDate(key);
+        Calendar initial = (Calendar) minimum.clone();
+        Calendar existing = parseIsoCalendar(fieldValue(key));
+        if (existing != null && !existing.before(minimum)) {
+            initial = existing;
+        }
+
+        DatePickerDialog dialog = new DatePickerDialog(
+                this,
+                (picker, year, month, dayOfMonth) -> {
+                    Calendar chosen = Calendar.getInstance();
+                    chosen.clear();
+                    chosen.set(year, month, dayOfMonth);
+                    String selectedDate = formatIsoDate(chosen.getTime());
+                    EditText target = fields.get(key);
+                    if (target != null) target.setText(selectedDate);
+
+                    if ("checkInDate".equals(key)) {
+                        EditText checkOut = fields.get("checkOutDate");
+                        if (checkOut != null) {
+                            checkOut.setEnabled(true);
+                            String currentCheckout = fieldValue("checkOutDate");
+                            if (!currentCheckout.isEmpty()
+                                    && currentCheckout.compareTo(selectedDate) <= 0) {
+                                checkOut.setText("");
+                                Toast.makeText(this,
+                                        "Ngày trả phòng đã được xóa vì phải sau ngày nhận phòng.",
+                                        Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    }
+                    updatePaymentState();
+                },
+                initial.get(Calendar.YEAR),
+                initial.get(Calendar.MONTH),
+                initial.get(Calendar.DAY_OF_MONTH));
+        dialog.getDatePicker().setMinDate(minimum.getTimeInMillis());
+        dialog.show();
+    }
+
+    private Calendar firstAllowedDate(String key) {
+        Calendar minimum = Calendar.getInstance();
+        setCalendarToStartOfDay(minimum);
+        minimum.add(Calendar.DAY_OF_MONTH, 1);
+
+        if ("checkOutDate".equals(key)) {
+            Calendar checkIn = parseIsoCalendar(fieldValue("checkInDate"));
+            if (checkIn != null) {
+                checkIn.add(Calendar.DAY_OF_MONTH, 1);
+                if (checkIn.after(minimum)) minimum = checkIn;
+            }
+        }
+        setCalendarToStartOfDay(minimum);
+        return minimum;
+    }
+
+    private void setCalendarToStartOfDay(Calendar calendar) {
+        calendar.set(Calendar.HOUR_OF_DAY, 0);
+        calendar.set(Calendar.MINUTE, 0);
+        calendar.set(Calendar.SECOND, 0);
+        calendar.set(Calendar.MILLISECOND, 0);
+    }
+
+    @Nullable
+    private Calendar parseIsoCalendar(String value) {
+        if (value == null || value.trim().isEmpty()) return null;
+        try {
+            SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            format.setLenient(false);
+            Date date = format.parse(value.trim());
+            if (date == null || !format.format(date).equals(value.trim())) return null;
+            Calendar calendar = Calendar.getInstance();
+            calendar.setTime(date);
+            setCalendarToStartOfDay(calendar);
+            return calendar;
+        } catch (java.text.ParseException error) {
+            return null;
+        }
+    }
+
+    private String formatIsoDate(Date date) {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(date);
     }
 
     private void bindSelectedItem() {
@@ -662,7 +786,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 String checkIn = fieldValue("checkInDate");
                 String checkOut = fieldValue("checkOutDate");
                 requireFutureDate(checkIn, "Ngày nhận phòng");
-                requireIsoDate(checkOut, "Ngày trả phòng");
+                requireFutureDate(checkOut, "Ngày trả phòng");
+                if (checkOut.compareTo(checkIn) <= 0) {
+                    throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng.");
+                }
                 long nights = daysBetween(checkIn, checkOut);
                 if (nights < 1 || nights > 7 || nights != quantity) {
                     throw new IllegalArgumentException("Số đêm phải từ 1 đến 7 và khớp số đêm đã chọn.");
@@ -1069,7 +1196,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             String checkIn = fieldValue("checkInDate");
             String checkOut = fieldValue("checkOutDate");
             requireFutureDate(checkIn, "Ngày nhận phòng");
-            requireIsoDate(checkOut, "Ngày trả phòng");
+            requireFutureDate(checkOut, "Ngày trả phòng");
+            if (checkOut.compareTo(checkIn) <= 0) return false;
             long nights = daysBetween(checkIn, checkOut);
             int maxGuests = selectedItem.details.get("maxGuests") instanceof Number
                     ? ((Number) selectedItem.details.get("maxGuests")).intValue() : 6;
