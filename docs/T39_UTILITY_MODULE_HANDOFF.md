@@ -208,3 +208,12 @@ Only deploy Rules after the focused Emulator suite passes and the Owner approves
 - Shop catalogue and payment are simulated. No real merchant order API is called.
 - Flight seats and SHOP stock are validated against catalogue data at checkout, but there is no distributed seat/stock hold or reservation lock. Simultaneous customers may select the same seat or last item before either checkout completes.
 - Shopping cart lines are locally persisted until successful checkout; the cart itself is not a cross-device Firestore cart.
+
+
+## Firestore Rules compile-error follow-up — 2026-12-03
+
+- Owner's first Emulator run showed L206:11 mismatched input 'service' expecting IDENTIFIER; service is reserved in the Rules grammar. Renamed the local variable in validShopCartLine to serviceData and updated its field references.
+- The reported Unexpected 'match' at the later /users/{uid} block occurred in the same Rules compile response. The block is correctly nested under the top-level database match in the current file; rerun the compiler to confirm the parser cascade is resolved.
+- Added the root Rules path to firestore-tests/firebase.json as firestore.rules: ../firestore.rules, so the Emulator starts with the actual project Rules instead of its default allow-all configuration.
+- Fix commits: 46958c9416496fff0df729913e63480bbc9e7165 (reserved identifier) and 2c5029c303bb6edd06df76247f77615582d7a9a6 (Emulator config).
+- The Owner must sync the branch and rerun npm run test:utilities. No Emulator test result after this fix is available yet.
