@@ -693,7 +693,24 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                                 String recipient = "MOVIE".equals(type)
                                         ? stringUtilityDetail("cinemaName")
                                         : stringUtilityDetail("hotelName");
-                                String description = result.description
+                                String bookingSummary;
+                                if ("MOVIE".equals(type)) {
+                                    Object rawSeats = utilityDetails.get("seats");
+                                    String seats = rawSeats instanceof List
+                                            ? android.text.TextUtils.join(", ", (List<?>) rawSeats) : "";
+                                    bookingSummary = stringUtilityDetail("movieTitle")
+                                            + " • " + recipient
+                                            + " • " + stringUtilityDetail("showDate")
+                                            + " " + stringUtilityDetail("showTime")
+                                            + " • Ghế " + seats;
+                                } else {
+                                    bookingSummary = recipient + " • " + stringUtilityDetail("roomType")
+                                            + " • " + stringUtilityDetail("checkInDate")
+                                            + " đến " + stringUtilityDetail("checkOutDate")
+                                            + " • " + utilityDetails.get("nightCount") + " đêm";
+                                }
+                                String description = bookingSummary
+                                        + " • " + result.description
                                         + " • Mã đơn: " + result.orderId;
                                 openTransactionResult("SUCCESS", null, result.transactionId,
                                         type, result.amount, 0L, result.accountNumber,
