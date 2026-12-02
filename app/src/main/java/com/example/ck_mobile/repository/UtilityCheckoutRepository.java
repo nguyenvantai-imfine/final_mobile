@@ -135,25 +135,41 @@ public class UtilityCheckoutRepository {
     public void purchase(String uid, String accountId, UtilityItem item, int quantity,
                          Map<String, Object> details, PaymentCallback callback) {
         if (callback == null) return;
-        if (item != null && "TOPUP".equals(item.category)) {
-            callback.onError("Nạp tiền điện thoại bắt buộc phải xác thực OTP trước.");
+        if (item != null && requiresOtp(item.category)) {
+            callback.onError("Dịch vụ này bắt buộc phải xác thực OTP trước khi thanh toán.");
             return;
         }
         purchaseInternal(uid, accountId, item, quantity, details, false, callback);
     }
 
     /**
-     * TOPUP-only entry point called after the in-app OTP challenge succeeds.
-     * This remains a demo flow; production OTP proof must be verified server-side.
+     * TOPUP compatibility wrapper. All OTP-gated catalog services use purchaseAfterOtp.
      */
     public void purchaseTopUpAfterOtp(String uid, String accountId, UtilityItem item,
                                       Map<String, Object> details, PaymentCallback callback) {
-        if (callback == null) return;
         if (item == null || !"TOPUP".equals(item.category)) {
-            callback.onError("Sản phẩm không phải dịch vụ nạp tiền điện thoại.");
+            if (callback != null) callback.onError("Sản phẩm không phải dịch vụ nạp tiền điện thoại.");
             return;
         }
-        purchaseInternal(uid, accountId, item, 1, details, true, callback);
+        purchaseAfterOtp(uid, accountId, item, 1, details, callback);
+    }
+
+    /**
+     * Called only after the app's in-app demo OTP challenge succeeds.
+     * This is not production OTP proof; a live bank must verify OTP server-side.
+     */
+    public void purchaseAfterOtp(String uid, String accountId, UtilityItem item, int quantity,
+                                 Map<String, Object> details, PaymentCallback callback) {
+        if (callback == null) return;
+        if (item == null || !requiresOtp(item.category)) {
+            callback.onError("Dịch vụ này không thuộc nhóm xác thực OTP.");
+            return;
+        }
+        purchaseInternal(uid, accountId, item, quantity, details, true, callback);
+    }
+
+    private boolean requiresOtp(String category) {
+        return "TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category);
     }
 
     private void purchaseInternal(String uid, String accountId, UtilityItem item, int quantity,
@@ -164,7 +180,7 @@ public class UtilityCheckoutRepository {
             callback.onError("Thiếu thông tin đơn hàng hoặc tài khoản thanh toán.");
             return;
         }
-        if ("TOPUP".equals(item.category) != otpVerified) {
+        if (requiresOtp(item.category) != otpVerified) {
             callback.onError("Trạng thái xác thực OTP không hợp lệ cho giao dịch này.");
             return;
         }
