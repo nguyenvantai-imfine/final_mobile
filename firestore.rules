@@ -240,8 +240,7 @@ service cloud.firestore {
       let first = lines[0];
       let total = first.lineTotal
         + (lines.size() > 1 ? lines[1].lineTotal : 0)
-        + (lines.size() > 2 ? lines[2].lineTotal : 0)
-        + (lines.size() > 3 ? lines[3].lineTotal : 0);
+        + (lines.size() > 2 ? lines[2].lineTotal : 0);
       return details is map
         && details.keys().hasOnly(['deliveryAddress', 'cartItems'])
         && details.deliveryAddress is string
@@ -249,17 +248,13 @@ service cloud.firestore {
         && details.deliveryAddress.trim().size() <= 200
         && lines is list
         && lines.size() >= 1
-        && lines.size() <= 4
+        && lines.size() <= 3
         && validShopCartLine(first)
         && (lines.size() < 2 || validShopCartLine(lines[1]))
         && (lines.size() < 3 || validShopCartLine(lines[2]))
-        && (lines.size() < 4 || validShopCartLine(lines[3]))
         && (lines.size() < 2 || lines[0].itemId != lines[1].itemId)
         && (lines.size() < 3 || (lines[0].itemId != lines[2].itemId
           && lines[1].itemId != lines[2].itemId))
-        && (lines.size() < 4 || (lines[0].itemId != lines[3].itemId
-          && lines[1].itemId != lines[3].itemId
-          && lines[2].itemId != lines[3].itemId))
         && data.quantity == lines.size()
         && data.itemId == first.itemId
         && data.serviceId == first.serviceId
