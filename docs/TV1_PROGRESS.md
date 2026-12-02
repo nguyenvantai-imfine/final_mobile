@@ -3935,3 +3935,15 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
 3. Run `cd ../firestore-tests && npm install && npm run test:utilities`.
 4. Deploy Firestore Rules only after the Emulator suite passes and the Owner explicitly approves.
 5. Run `./gradlew --stop && ./gradlew --no-configuration-cache :app:assembleDebug && ./gradlew :app:testDebugUnitTest`, then test hotel and movie scenarios on device.
+
+
+---
+
+## Booking date picker UX refinement — 2026-12-03
+
+- Updated `UtilityServiceActivity.java`: HOTEL check-in/check-out and MOVIE show date now use native Android `DatePickerDialog` calendar selectors instead of editable date text fields.
+- All pickers set their minimum selectable date to tomorrow, preventing today and past dates.
+- Hotel checkout is disabled until check-in is selected; the checkout picker then enforces a minimum of check-in + 1 day. Changing check-in clears a checkout date that is no longer later.
+- Validation at both form-readiness and order-build stages requires check-in, checkout and movie show date to be future dates; checkout must be strictly later than check-in. Stored date strings remain `yyyy-MM-dd`.
+- Source-level assertions passed for picker wiring, min-date configuration, checkout constraints and ISO persistence. No Gradle build or device test has yet been reported for this refinement.
+- Commit: `f347d030f00f262c5b6e19e5078c33617f84c680`.
