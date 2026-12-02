@@ -457,8 +457,10 @@ service cloud.firestore {
         && data.createdAt == request.time
         && data.paidAt == request.time
         && data.isDemo == true
+        // Catalogue, pricing and type-specific details are validated once on the
+        // order document. Other writes in this atomic batch validate only its linkage.
         && validUtilityOrderCatalog(data)
-        && validUtilityOrderDetails(data)
+        && (data.type == 'SHOP' || validUtilityOrderDetails(data))
         && faceVerificationMatchesThreshold(data.total, false)
         && tx.txId == data.transactionId
         && tx.type == data.type
@@ -524,9 +526,7 @@ service cloud.firestore {
         && order.transactionId == txId
         && order.total == amount
         && order.createdAt == request.time
-        && order.paidAt == request.time
-        && validUtilityOrderCatalog(order)
-        && validUtilityOrderDetails(order);
+        && order.paidAt == request.time;
     }
 
     function validDemoUtilityTransactionCreate(txId) {
@@ -586,8 +586,9 @@ service cloud.firestore {
         && order.isDemo == true
         && order.transactionId == txId
         && order.total == data.amount
-        && validUtilityOrderCatalog(order)
-        && validUtilityOrderDetails(order)
+        && order.createdAt == request.time
+        && order.paidAt == request.time
+        // Deep catalogue and detail validation is performed by the paired order create rule.
         && exists(accountPath)
         && accountBefore.ownerUid == request.auth.uid
         && accountBefore.type == 'CHECKING'
