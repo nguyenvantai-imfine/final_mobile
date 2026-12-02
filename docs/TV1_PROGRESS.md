@@ -3947,3 +3947,38 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
 - Validation at both form-readiness and order-build stages requires check-in, checkout and movie show date to be future dates; checkout must be strictly later than check-in. Stored date strings remain `yyyy-MM-dd`.
 - Source-level assertions passed for picker wiring, min-date configuration, checkout constraints and ISO persistence. No Gradle build or device test has yet been reported for this refinement.
 - Commit: `f347d030f00f262c5b6e19e5078c33617f84c680`.
+
+
+---
+
+## T40 flight booking, SHOP cart and complete utility OTP gate — implementation handoff (2026-12-03)
+
+- Removed the utility-screen demo banner from activity_utility_service.xml and removed the extra “Đây là dịch vụ mô phỏng” catalogue status suffix. The transaction result still carries truthful service/demo limitations.
+- Added FLIGHT airline grouping, schedule selection, tomorrow+ calendar picker bounded by catalogue dates, departure-time selector, fare-class selector with dynamic fare pricing, seat grid (1–4) and flight summary/receipt.
+- Added dry-run-by-default firebase-seed/seed-flight-catalog.js and flight-catalog:dry / flight-catalog:apply npm scripts. The sample plan contains four fictional schedules across Vietnam Airlines and VietJet Air, using 45 date values from tomorrow and sample time/fare/seat metadata. The seed validates pre-existing matching service docs and creates only missing schedule catalogue docs.
+- Added SHOP product cards to UtilityServiceActivity, with an Add to cart action. New ShopCartStore saves cart IDs/quantities locally per UID. ShoppingCartActivity supports +/− quantity, remove, delivery address, total and checkout.
+- Cart limit: up to three distinct catalogue items, each quantity 1–5. The limit matches Firestore Rules document-access constraints. Checkout revalidates catalogue entries and performs one Firestore transaction for a single Checking debit, one paid order containing every line and one immutable SHOP ledger row. The local cart clears only after success.
+- Expanded UtilityCheckoutRepository.requiresOtp() and purchaseAfterOtp() eligibility to every utility catalogue category: TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE. UI checkout routes all of them through the shared OTP Activity; BILL keeps its existing OTP flow.
+- CashTransactionOtpActivity now validates and executes FLIGHT/GIFT/INSURANCE bookings using catalogue data, and SHOP cart checkout after OTP. Flight price is revalidated against the selected fare class. Shop checkout recalculates cart total and clears local cart only on success.
+- Firestore Rules were rebuilt from the clean T39 baseline, then extended to validate flight date/time/fare/seats and all SHOP cart lines. OTP flags are now mandatory for all seven utility catalogue categories. Current structural checks: one Rules version, one catalogue helper, one detail helper, one cart helper and one order-create helper; 1,364 lines; no stray closing parenthesis line.
+- Test source adds enriched FLIGHT fixture, flight schedule/fare/seat tampering denials, multi-item SHOP atomic checkout, duplicate/tampered cart line denials and missing-OTP checks for TOPUP/FLIGHT/HOTEL/MOVIE/SHOP/GIFT/INSURANCE.
+- **Not run/verified:** flight seed dry-run/apply, Firestore Emulator tests, Gradle assemble/unit tests, real device acceptance and live Rules deployment. No claim of build/test pass. Do not deploy Rules before the Emulator suite passes and Owner approval.
+- Demo limitations: local-only OTP, fictional sample flights/providers, no live airline/merchant API, no distributed seat/stock locking, and cart persisted locally until checkout.
+
+### Owner verification commands
+
+    cd firebase-seed
+    npm run flight-catalog:dry
+    # Review the plan; only then:
+    npm run flight-catalog:apply
+
+    cd ../firestore-tests
+    npm install
+    npm run test:utilities
+
+    cd ..
+    ./gradlew --stop
+    ./gradlew --no-configuration-cache :app:assembleDebug
+    ./gradlew :app:testDebugUnitTest
+
+Deploy firestore.rules only after the Emulator suite passes and the Project Owner explicitly approves.
