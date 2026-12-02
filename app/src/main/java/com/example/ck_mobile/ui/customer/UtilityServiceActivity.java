@@ -25,7 +25,9 @@ import com.example.ck_mobile.repository.AccountRepository;
 import com.example.ck_mobile.repository.UtilityCheckoutRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.example.ck_mobile.utils.ShopCartStore;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 
 import java.text.NumberFormat;
@@ -58,7 +60,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private Spinner providerSpinner;
     private Spinner quantitySpinner;
     private Spinner showtimeSpinner;
+    private Spinner flightTimeSpinner;
+    private Spinner flightFareSpinner;
     private GridLayout movieSeatGrid;
+    private LinearLayout shopProductsContainer;
     private TextView providerLabelView;
     private TextView productLabelView;
     private LinearLayout fieldsContainer;
@@ -76,6 +81,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
     private final List<TopUpProviderOption> topUpProviders = new ArrayList<>();
     private final List<String> selectedSeats = new ArrayList<>();
     private String selectedShowtime;
+    private String selectedFlightDeparture;
+    private String selectedFlightArrival;
+    private String selectedFareClass;
+    private long selectedFarePriceVnd;
     private boolean loadingCatalog = true;
     private boolean paying;
 
@@ -113,13 +122,13 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
         titleView.setText(categoryTitle(category));
         findViewById(R.id.btn_back).setOnClickListener(v -> finish());
+        shopProductsContainer = findViewById(R.id.layout_shop_products);
         payButton.setEnabled(false);
-        payButton.setOnClickListener(v -> confirmPurchase());
+        payButton.setOnClickListener(v -> {
+            if ("SHOP".equals(category)) openShoppingCart();
+            else confirmPurchase();
+        });
         configureCategoryPresentation();
-        View serviceNotice = findViewById(R.id.tv_utility_demo_notice);
-        if ("TOPUP".equals(category) && serviceNotice != null) {
-            serviceNotice.setVisibility(View.GONE);
-        }
 
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
@@ -182,16 +191,21 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 catalogItems.addAll(items);
                 if ("TOPUP".equals(category)) {
                     configureTopUpCatalog();
-                } else if ("HOTEL".equals(category) || "MOVIE".equals(category)) {
+                } else if ("FLIGHT".equals(category) || "HOTEL".equals(category)
+                        || "MOVIE".equals(category)) {
                     configureBookingCatalog();
+                } else if ("SHOP".equals(category)) {
+                    configureShopCatalog();
                 } else {
                     bindProductOptions(catalogItems);
                 }
                 if ("TOPUP".equals(category)) {
                     setStatus("Đã tải " + catalogItems.size() + " mệnh giá từ Firestore.");
-                } else if (("HOTEL".equals(category) || "MOVIE".equals(category))
-                        && topUpProviders.isEmpty()) {
-                    setStatus("Chưa có danh mục đặt chỗ mới. Hãy chạy booking-catalog:apply trong firebase-seed.");
+                } else if (("FLIGHT".equals(category) || "HOTEL".equals(category)
+                        || "MOVIE".equals(category)) && topUpProviders.isEmpty()) {
+                    setStatus("Chưa có danh mục đặt chỗ phù hợp. Kiểm tra catalogue và seed dữ liệu.");
+                } else if ("SHOP".equals(category) && catalogItems.isEmpty()) {
+                    setStatus("Chưa có sản phẩm đang kinh doanh.");
                 } else {
                     setStatus("Đã tải " + catalogItems.size()
                             + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
@@ -202,7 +216,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
             @Override
             public void onError(String message) {
                 loadingCatalog = false;
-                if ("TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category)) {
+                if ("TOPUP".equals(category) || "FLIGHT".equals(category)
+                        || "HOTEL".equals(category) || "MOVIE".equals(category) || "SHOP".equals(category)) {
                     topUpProviders.clear();
                     selectedItem = null;
                     bindProductOptions(new ArrayList<>());
@@ -213,8 +228,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 }
                 updatePaymentState();
                 Toast.makeText(UtilityServiceActivity.this,
-                        ("TOPUP".equals(category) || "HOTEL".equals(category) || "MOVIE".equals(category))
-                                ? "Danh mục dịch vụ chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
+                        ("TOPUP".equals(category) || "FLIGHT".equals(category)
+                                || "HOTEL".equals(category) || "MOVIE".equals(category) || "SHOP".equals(category))
+                                ? "Danh mục tiện ích chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
                                 : message,
                         Toast.LENGTH_LONG).show();
             }
@@ -223,13 +239,38 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
     private void configureCategoryPresentation() {
         boolean isTopUp = "TOPUP".equals(category);
+        boolean isFlight = "FLIGHT".equals(category);
         boolean isHotel = "HOTEL".equals(category);
         boolean isMovie = "MOVIE".equals(category);
-        boolean hasProviderSelector = isTopUp || isHotel || isMovie;
+        boolean isShop = "SHOP".equals(category);
+        boolean hasProviderSelector = isTopUp || isFlight || isHotel || isMovie;
         providerLabelView.setVisibility(hasProviderSelector ? View.VISIBLE : View.GONE);
         providerSpinner.setVisibility(hasProviderSelector ? View.VISIBLE : View.GONE);
 
-        if (isTopUp) {
+        if (isShop) {
+            providerLabelView.setVisibility(View.GONE);
+            providerSpinner.setVisibility(View.GONE);
+            productLabelView.setVisibility(View.GONE);
+            productSpinner.setVisibility(View.GONE);
+            fieldsContainer.setVisibility(View.GONE);
+            quantitySpinner.setVisibility(View.GONE);
+            findViewById(R.id.tv_utility_quantity_label).setVisibility(View.GONE);
+            if (unitPriceLabelView != null) unitPriceLabelView.setVisibility(View.GONE);
+            unitPriceView.setVisibility(View.GONE);
+            View orderSection = findViewById(R.id.tv_utility_order_section);
+            if (orderSection != null) orderSection.setVisibility(View.GONE);
+            if (shopProductsContainer != null) shopProductsContainer.setVisibility(View.VISIBLE);
+            descriptionView.setText("Chọn sản phẩm cần mua và thêm vào giỏ hàng.");
+            payButton.setText("Xem giỏ hàng");
+        } else if (isFlight) {
+            providerLabelView.setText("Hãng bay");
+            productLabelView.setText("Chọn chuyến bay");
+            descriptionView.setText("Chọn hãng bay, hành trình, ngày giờ, hạng vé và ghế.");
+            if (unitPriceLabelView != null) unitPriceLabelView.setText("Giá theo hạng vé");
+            payButton.setText("Tiếp tục đặt vé");
+            quantitySpinner.setVisibility(View.GONE);
+            findViewById(R.id.tv_utility_quantity_label).setVisibility(View.GONE);
+        } else if (isTopUp) {
             providerLabelView.setText("Nhà mạng");
             productLabelView.setText("Mệnh giá nạp");
             descriptionView.setText("Chọn nhà mạng, mệnh giá và nhập số điện thoại nhận tiền.");
@@ -461,7 +502,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 android.R.layout.simple_spinner_item, labels);
         adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         quantitySpinner.setAdapter(adapter);
-        boolean showQuantity = maximum > 1 && !"MOVIE".equals(category);
+        boolean showQuantity = maximum > 1 && !"MOVIE".equals(category)
+                && !"FLIGHT".equals(category) && !"SHOP".equals(category);
         quantitySpinner.setVisibility(showQuantity ? View.VISIBLE : View.GONE);
         TextView quantityLabel = findViewById(R.id.tv_utility_quantity_label);
         if (quantityLabel != null) {
@@ -489,9 +531,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         InputType.TYPE_CLASS_NUMBER, "phoneNumber");
                 break;
             case "FLIGHT":
-                addReadOnlyField("Hành trình", "Lộ trình được lấy từ sản phẩm đã chọn.");
-                addField("Ngày khởi hành", "YYYY-MM-DD", InputType.TYPE_CLASS_DATETIME
-                        | InputType.TYPE_DATETIME_VARIATION_DATE, "travelDate");
+                addDatePickerField("Ngày khởi hành", "travelDate");
+                addFlightSelectionControls();
                 break;
             case "HOTEL":
                 addDatePickerField("Ngày nhận phòng", "checkInDate");
@@ -506,9 +547,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 addMovieShowtimeAndSeatControls();
                 break;
             case "SHOP":
-                addField("Địa chỉ giao hàng", "Số nhà, đường, phường/xã, tỉnh/thành phố",
-                        InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES,
-                        "deliveryAddress");
+                // Delivery address is collected once in the shopping-cart checkout screen.
                 break;
             case "GIFT":
                 addField("Tên người nhận", "Nhập tên người nhận quà", InputType.TYPE_CLASS_TEXT
