@@ -24,6 +24,7 @@ import com.example.ck_mobile.repository.UtilityBillRepository;
 import com.example.ck_mobile.repository.UtilityCheckoutRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.example.ck_mobile.utils.ShopCartStore;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -158,12 +159,18 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         boolean topUpType = "TOPUP".equals(type)
                 && !isBlank(topUpItemId) && !isBlank(topUpProviderName)
                 && topUpPhoneNumber != null && topUpPhoneNumber.matches("^0[0-9]{9}$");
-        boolean bookingType = ("HOTEL".equals(type) || "MOVIE".equals(type))
+        boolean bookingType = ("FLIGHT".equals(type) || "HOTEL".equals(type) || "MOVIE".equals(type))
                 && !isBlank(utilityItemId) && !isBlank(utilityProviderName)
                 && utilityDetails != null && !utilityDetails.isEmpty();
+        boolean shopCartType = "SHOP".equals(type)
+                && !isBlank(utilityItemId) && !isBlank(utilityProviderName)
+                && utilityDetails != null && utilityDetails.get("cartItems") instanceof List
+                && !((List<?>) utilityDetails.get("cartItems")).isEmpty()
+                && !isBlank(utilityDetails.get("deliveryAddress") instanceof String
+                    ? (String) utilityDetails.get("deliveryAddress") : null);
         if (accountId == null || accountId.trim().isEmpty()
                 || amount <= 0 || (!cashType && !transferType && !interbankType && !billType
-                && !topUpType && !bookingType)) {
+                && !topUpType && !bookingType && !shopCartType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -345,12 +352,20 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         + " • " + maskAccount(interbankRecipientAccount));
             } else if ("TOPUP".equals(type)) {
                 transactionTargetText.setText(topUpProviderName + " • " + maskPhone(topUpPhoneNumber));
+            } else if ("FLIGHT".equals(type)) {
+                transactionTargetText.setText(stringUtilityDetail("flightCode") + " • "
+                        + stringUtilityDetail("originCity") + " → "
+                        + stringUtilityDetail("destinationCity"));
             } else if ("HOTEL".equals(type)) {
                 transactionTargetText.setText(stringUtilityDetail("hotelName") + " • "
                         + stringUtilityDetail("roomType"));
             } else if ("MOVIE".equals(type)) {
                 transactionTargetText.setText(stringUtilityDetail("cinemaName") + " • "
                         + stringUtilityDetail("movieTitle"));
+            } else if ("SHOP".equals(type)) {
+                Object rawLines = utilityDetails == null ? null : utilityDetails.get("cartItems");
+                int count = rawLines instanceof List ? ((List<?>) rawLines).size() : 0;
+                transactionTargetText.setText("Giỏ hàng • " + count + " sản phẩm");
             } else if ("BILL".equals(type)) {
                 transactionTargetText.setText(description == null ? "Hóa đơn tiện ích" : description);
             } else {
@@ -516,8 +531,13 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             return;
         }
 
-        if ("HOTEL".equals(type) || "MOVIE".equals(type)) {
+        if ("FLIGHT".equals(type) || "HOTEL".equals(type) || "MOVIE".equals(type)) {
             executeDemoCatalogUtility(user);
+            return;
+        }
+
+        if ("SHOP".equals(type)) {
+            executeDemoShopCart(user);
             return;
         }
 
@@ -667,17 +687,22 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             public void onSuccess(List<UtilityCheckoutRepository.UtilityItem> items) {
                 if (isFinishing() || isDestroyed()) return;
                 UtilityCheckoutRepository.UtilityItem selected = null;
+                long requestedUnitPrice = "FLIGHT".equals(type)
+                        && utilityDetails.get("farePriceVnd") instanceof Number
+                        ? ((Number) utilityDetails.get("farePriceVnd")).longValue() : 0L;
                 for (UtilityCheckoutRepository.UtilityItem item : items) {
+                    long unitPrice = "FLIGHT".equals(type) ? requestedUnitPrice : item.priceVnd;
                     if (utilityItemId.equals(item.id)
                             && item.providerName.equals(utilityProviderName)
-                            && item.priceVnd * numberOfSeatsOrNights() == amount) {
+                            && unitPrice > 0L
+                            && unitPrice * numberOfSeatsOrNights() == amount) {
                         selected = item;
                         break;
                     }
                 }
                 if (selected == null) {
                     openTransactionResult("FAILED",
-                            "Dữ liệu khách sạn, phim hoặc giá đã thay đổi. Vui lòng quay lại chọn lại.",
+                            "Dữ liệu chuyến bay, khách sạn, phim hoặc giá đã thay đổi. Vui lòng quay lại chọn lại.",
                             buildReference("ERR-BOOKING"), type, amount, 0L,
                             accountNumber, utilityProviderName, null,
                             "Không thể xác minh danh mục đặt chỗ.", 0L);
@@ -690,11 +715,22 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                             @Override
                             public void onSuccess(UtilityCheckoutRepository.PaymentResult result) {
                                 if (isFinishing() || isDestroyed()) return;
-                                String recipient = "MOVIE".equals(type)
-                                        ? stringUtilityDetail("cinemaName")
-                                        : stringUtilityDetail("hotelName");
+                                String recipient;
                                 String bookingSummary;
-                                if ("MOVIE".equals(type)) {
+                                if ("FLIGHT".equals(type)) {
+                                    recipient = stringUtilityDetail("flightCode") + " • "
+                                            + stringUtilityDetail("fareClass");
+                                    Object rawSeats = utilityDetails.get("seats");
+                                    String seats = rawSeats instanceof List
+                                            ? android.text.TextUtils.join(", ", (List<?>) rawSeats) : "";
+                                    bookingSummary = stringUtilityDetail("originCity") + " → "
+                                            + stringUtilityDetail("destinationCity")
+                                            + " • " + stringUtilityDetail("travelDate")
+                                            + " • " + stringUtilityDetail("departureTime")
+                                            + "–" + stringUtilityDetail("arrivalTime")
+                                            + " • Ghế " + seats;
+                                } else if ("MOVIE".equals(type)) {
+                                    recipient = stringUtilityDetail("cinemaName");
                                     Object rawSeats = utilityDetails.get("seats");
                                     String seats = rawSeats instanceof List
                                             ? android.text.TextUtils.join(", ", (List<?>) rawSeats) : "";
@@ -704,17 +740,18 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                                             + " " + stringUtilityDetail("showTime")
                                             + " • Ghế " + seats;
                                 } else {
+                                    recipient = stringUtilityDetail("hotelName");
                                     bookingSummary = recipient + " • " + stringUtilityDetail("roomType")
                                             + " • " + stringUtilityDetail("checkInDate")
                                             + " đến " + stringUtilityDetail("checkOutDate")
                                             + " • " + utilityDetails.get("nightCount") + " đêm";
                                 }
-                                String description = bookingSummary
+                                String resultDescription = bookingSummary
                                         + " • " + result.description
                                         + " • Mã đơn: " + result.orderId;
                                 openTransactionResult("SUCCESS", null, result.transactionId,
                                         type, result.amount, 0L, result.accountNumber,
-                                        recipient, null, description, result.availableBalanceAfter);
+                                        recipient, null, resultDescription, result.availableBalanceAfter);
                             }
 
                             @Override
@@ -737,8 +774,89 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         });
     }
 
+    private void executeDemoShopCart(FirebaseUser user) {
+        Object rawLines = utilityDetails == null ? null : utilityDetails.get("cartItems");
+        Object rawAddress = utilityDetails == null ? null : utilityDetails.get("deliveryAddress");
+        if (!(rawLines instanceof List) || !(rawAddress instanceof String)) {
+            failShopCart("Thông tin giỏ hàng không hợp lệ.");
+            return;
+        }
+
+        UtilityCheckoutRepository utilityRepository = new UtilityCheckoutRepository();
+        utilityRepository.loadCatalog("SHOP", new UtilityCheckoutRepository.CatalogCallback() {
+            @Override
+            public void onSuccess(List<UtilityCheckoutRepository.UtilityItem> items) {
+                if (isFinishing() || isDestroyed()) return;
+                Map<String, UtilityCheckoutRepository.UtilityItem> byId = new HashMap<>();
+                for (UtilityCheckoutRepository.UtilityItem item : items) byId.put(item.id, item);
+
+                List<UtilityCheckoutRepository.ShopCartLine> cart = new ArrayList<>();
+                java.util.Set<String> seen = new java.util.HashSet<>();
+                long calculatedTotal = 0L;
+                for (Object rawLine : (List<?>) rawLines) {
+                    if (!(rawLine instanceof Map)) {
+                        failShopCart("Dòng sản phẩm trong giỏ không hợp lệ.");
+                        return;
+                    }
+                    Map<?, ?> line = (Map<?, ?>) rawLine;
+                    Object rawId = line.get("itemId");
+                    Object rawQuantity = line.get("quantity");
+                    String itemId = rawId instanceof String ? (String) rawId : "";
+                    int quantity = rawQuantity instanceof Number
+                            ? ((Number) rawQuantity).intValue() : 0;
+                    UtilityCheckoutRepository.UtilityItem item = byId.get(itemId);
+                    if (item == null || quantity < 1 || quantity > 5 || !seen.add(itemId)) {
+                        failShopCart("Một sản phẩm không còn khả dụng hoặc số lượng không hợp lệ.");
+                        return;
+                    }
+                    cart.add(new UtilityCheckoutRepository.ShopCartLine(item, quantity));
+                    calculatedTotal += item.priceVnd * quantity;
+                }
+                if (cart.isEmpty() || cart.size() > 4 || calculatedTotal != amount
+                        || !cart.get(0).item.id.equals(utilityItemId)
+                        || !cart.get(0).item.providerName.equals(utilityProviderName)) {
+                    failShopCart("Giá trị hoặc danh mục giỏ hàng đã thay đổi. Vui lòng quay lại kiểm tra.");
+                    return;
+                }
+
+                utilityRepository.purchaseShopCartAfterOtp(user.getUid(), accountId, cart,
+                        (String) rawAddress, new UtilityCheckoutRepository.PaymentCallback() {
+                            @Override
+                            public void onSuccess(UtilityCheckoutRepository.PaymentResult result) {
+                                if (isFinishing() || isDestroyed()) return;
+                                ShopCartStore.clear(CashTransactionOtpActivity.this, user.getUid());
+                                String resultDescription = "Thanh toán giỏ hàng • "
+                                        + cart.size() + " mặt hàng khác nhau • "
+                                        + result.description + " • Mã đơn: " + result.orderId;
+                                openTransactionResult("SUCCESS", null, result.transactionId,
+                                        "SHOP", result.amount, 0L, result.accountNumber,
+                                        "TDT Shop", null, resultDescription,
+                                        result.availableBalanceAfter);
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing() || isDestroyed()) return;
+                                failShopCart(message);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                failShopCart(message);
+            }
+        });
+    }
+
+    private void failShopCart(String message) {
+        openTransactionResult("FAILED", message, buildReference("ERR-SHOP"),
+                "SHOP", amount, 0L, accountNumber, "TDT Shop", null, message, 0L);
+    }
+
     private int numberOfSeatsOrNights() {
-        if ("MOVIE".equals(type)) {
+        if ("MOVIE".equals(type) || "FLIGHT".equals(type)) {
             Object raw = utilityDetails == null ? null : utilityDetails.get("seats");
             return raw instanceof List ? ((List<?>) raw).size() : 0;
         }
