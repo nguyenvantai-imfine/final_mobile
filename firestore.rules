@@ -404,7 +404,7 @@ service cloud.firestore {
         && tx.credit == false
         && tx.status == 'SUCCESS'
         && tx.isDemo == true
-        && tx.otpVerified == true
+        && tx.otpVerified == false
         && tx.faceVerified == false
         && tx.channel == 'TDT_DEMO'
         && faceVerificationMatchesThreshold(amount, false)
