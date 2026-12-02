@@ -1087,7 +1087,7 @@ describe("T38 demo utility bill payment", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán hóa đơn điện demo",
       status: "SUCCESS",
-      otpVerified: false,
+      otpVerified: true,
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
