@@ -21,6 +21,7 @@ import com.example.ck_mobile.repository.CashTransactionRepository;
 import com.example.ck_mobile.repository.InternalTransferRepository;
 import com.example.ck_mobile.repository.InterbankTransferRepository;
 import com.example.ck_mobile.repository.UtilityBillRepository;
+import com.example.ck_mobile.repository.UtilityCheckoutRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.auth.FirebaseUser;
@@ -32,7 +33,9 @@ import java.text.SimpleDateFormat;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -52,6 +55,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_BANK_NAME = "otp_interbank_bank_name";
     public static final String EXTRA_INTERBANK_RECIPIENT_ACCOUNT = "otp_interbank_recipient_account";
     public static final String EXTRA_BILL_ORDER_ID = "otp_bill_order_id";
+    public static final String EXTRA_TOPUP_ITEM_ID = "otp_topup_item_id";
+    public static final String EXTRA_TOPUP_PROVIDER_NAME = "otp_topup_provider_name";
+    public static final String EXTRA_TOPUP_PHONE_NUMBER = "otp_topup_phone_number";
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
@@ -72,6 +78,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private String interbankBankName;
     private String interbankRecipientAccount;
     private String billOrderId;
+    private String topUpItemId;
+    private String topUpProviderName;
+    private String topUpPhoneNumber;
     private long interbankFee;
     private String generatedOtp;
     private long expiresAtMs;
@@ -120,6 +129,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         interbankBankName = getIntent().getStringExtra(EXTRA_BANK_NAME);
         interbankRecipientAccount = getIntent().getStringExtra(EXTRA_INTERBANK_RECIPIENT_ACCOUNT);
         billOrderId = getIntent().getStringExtra(EXTRA_BILL_ORDER_ID);
+        topUpItemId = getIntent().getStringExtra(EXTRA_TOPUP_ITEM_ID);
+        topUpProviderName = getIntent().getStringExtra(EXTRA_TOPUP_PROVIDER_NAME);
+        topUpPhoneNumber = getIntent().getStringExtra(EXTRA_TOPUP_PHONE_NUMBER);
         interbankFee = getIntent().getLongExtra(EXTRA_FEE, 0L);
 
         boolean cashType = "DEPOSIT".equals(type) || "WITHDRAW".equals(type);
@@ -131,8 +143,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                 && !isBlank(interbankBankCode) && !isBlank(interbankBankName)
                 && isValidInterbankAccount(interbankRecipientAccount) && interbankFee >= 0L;
         boolean billType = "BILL".equals(type) && !isBlank(billOrderId);
+        boolean topUpType = "TOPUP".equals(type)
+                && !isBlank(topUpItemId) && !isBlank(topUpProviderName)
+                && topUpPhoneNumber != null && topUpPhoneNumber.matches("^0[0-9]{9}$");
         if (accountId == null || accountId.trim().isEmpty()
-                || amount <= 0 || (!cashType && !transferType && !interbankType && !billType)) {
+                || amount <= 0 || (!cashType && !transferType && !interbankType && !billType && !topUpType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -147,9 +162,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         securityCheckComplete = false;
         setOtpKeypadEnabled(false);
 
-        // T38 always requires the shared demo OTP screen before the bill can be paid.
-        // This locally generated OTP is a UI simulation, not production authentication.
-        if ("BILL".equals(type)) {
+        // T38 bills and TOPUP always require the shared in-app demo OTP.
+        // The locally generated code is a UI simulation, not production authentication.
+        if ("BILL".equals(type) || "TOPUP".equals(type)) {
             securityCheckComplete = true;
             setOtpKeypadEnabled(true);
             generateDemoOtp();
@@ -311,6 +326,8 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             } else if ("INTERBANK_TRANSFER".equals(type)) {
                 transactionTargetText.setText(interbankBankName + " (" + interbankBankCode + ")"
                         + " • " + maskAccount(interbankRecipientAccount));
+            } else if ("TOPUP".equals(type)) {
+                transactionTargetText.setText(topUpProviderName + " • " + maskPhone(topUpPhoneNumber));
             } else if ("BILL".equals(type)) {
                 transactionTargetText.setText(description == null ? "Hóa đơn tiện ích" : description);
             } else {
@@ -471,6 +488,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             return;
         }
 
+        if ("TOPUP".equals(type)) {
+            executeDemoTopUp(user);
+            return;
+        }
+
         if ("INTERBANK_TRANSFER".equals(type)) {
             new InterbankTransferRepository().executeDemoInterbankTransfer(
                     user.getUid(), transferId, accountId, accountNumber,
@@ -547,6 +569,73 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                                 description, 0L);
                     }
                 });
+    }
+
+    private void executeDemoTopUp(FirebaseUser user) {
+        UtilityCheckoutRepository utilityRepository = new UtilityCheckoutRepository();
+        utilityRepository.loadCatalog("TOPUP", new UtilityCheckoutRepository.CatalogCallback() {
+            @Override
+            public void onSuccess(List<UtilityCheckoutRepository.UtilityItem> items) {
+                if (isFinishing() || isDestroyed()) return;
+                UtilityCheckoutRepository.UtilityItem selected = null;
+                if (items != null) {
+                    for (UtilityCheckoutRepository.UtilityItem item : items) {
+                        if (topUpItemId.equals(item.id)
+                                && topUpProviderName.equals(item.providerName)
+                                && item.priceVnd == amount) {
+                            selected = item;
+                            break;
+                        }
+                    }
+                }
+                if (selected == null) {
+                    openTransactionResult("FAILED",
+                            "Mệnh giá hoặc nhà mạng đã thay đổi. Vui lòng quay lại và chọn lại.",
+                            buildReference("ERR-TOPUP"), "TOPUP", amount, 0L,
+                            accountNumber, topUpProviderName, topUpPhoneNumber,
+                            "Không thể xác minh danh mục nạp tiền.", 0L);
+                    return;
+                }
+
+                Map<String, Object> details = new HashMap<>();
+                details.put("phoneNumber", topUpPhoneNumber);
+                utilityRepository.purchaseTopUpAfterOtp(user.getUid(), accountId, selected,
+                        details, new UtilityCheckoutRepository.PaymentCallback() {
+                            @Override
+                            public void onSuccess(UtilityCheckoutRepository.PaymentResult result) {
+                                if (isFinishing() || isDestroyed()) return;
+                                String resultDescription = result.description
+                                        + " • Mã đơn: " + result.orderId;
+                                openTransactionResult("SUCCESS", null, result.transactionId,
+                                        "TOPUP", result.amount, 0L, result.accountNumber,
+                                        topUpProviderName, topUpPhoneNumber,
+                                        resultDescription, result.availableBalanceAfter);
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing() || isDestroyed()) return;
+                                openTransactionResult("FAILED", message, buildReference("ERR-TOPUP"),
+                                        "TOPUP", amount, 0L, accountNumber,
+                                        topUpProviderName, topUpPhoneNumber, message, 0L);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                openTransactionResult("FAILED", message, buildReference("ERR-TOPUP"),
+                        "TOPUP", amount, 0L, accountNumber,
+                        topUpProviderName, topUpPhoneNumber, message, 0L);
+            }
+        });
+    }
+
+    private String maskPhone(String raw) {
+        if (raw == null) return "••••";
+        String digits = raw.replaceAll("\\D", "");
+        return digits.length() <= 4 ? digits : "••••••" + digits.substring(digits.length() - 4);
     }
 
     private boolean isBlank(String value) {
