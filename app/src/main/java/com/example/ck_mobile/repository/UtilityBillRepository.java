@@ -26,6 +26,11 @@ public class UtilityBillRepository {
         void onError(String message);
     }
 
+    public interface BillsCallback {
+        void onSuccess(List<BillRecord> bills);
+        void onError(String message);
+    }
+
     public interface PaymentCallback {
         void onSuccess(PaymentResult result);
         void onError(String message);
@@ -117,6 +122,50 @@ public class UtilityBillRepository {
                 })
                 .addOnFailureListener(error ->
                         callback.onError(readableError(error)));
+    }
+
+    /**
+     * Lists all unpaid demo bills for the signed-in customer and selected utility.
+     * The query is owner-scoped; service/status filtering is performed locally to
+     * avoid requiring additional composite indexes.
+     */
+    public void findUnpaidBills(String uid, String serviceId, BillsCallback callback) {
+        if (callback == null) return;
+        if (isBlank(uid) || isBlank(serviceId)) {
+            callback.onError("Không xác định được tài khoản hoặc loại hóa đơn.");
+            return;
+        }
+
+        db.collection("orders")
+                .whereEqualTo("ownerUid", uid)
+                .get()
+                .addOnSuccessListener(snapshot -> {
+                    java.util.ArrayList<BillRecord> bills = new java.util.ArrayList<>();
+                    if (snapshot != null) {
+                        for (DocumentSnapshot document : snapshot.getDocuments()) {
+                            if (!"BILL".equals(document.getString("type"))
+                                    || !Boolean.TRUE.equals(document.getBoolean("isDemo"))
+                                    || !serviceId.equals(document.getString("serviceId"))) {
+                                continue;
+                            }
+
+                            String status = document.getString("status");
+                            if (!"UNPAID".equals(status) && !"PENDING".equals(status)) continue;
+
+                            BillRecord bill = mapBill(document);
+                            if (bill != null) bills.add(bill);
+                        }
+                    }
+
+                    java.util.Collections.sort(bills, (left, right) -> {
+                        if (left.dueDate == null && right.dueDate == null) return 0;
+                        if (left.dueDate == null) return 1;
+                        if (right.dueDate == null) return -1;
+                        return left.dueDate.compareTo(right.dueDate);
+                    });
+                    callback.onSuccess(bills);
+                })
+                .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
 
     /**
@@ -234,6 +283,135 @@ public class UtilityBillRepository {
                     amount, balanceAfter, availableAfter, description);
         }).addOnSuccessListener(callback::onSuccess)
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
+    }
+
+    /**
+     * Completes a demo bill payment only after the app's demo OTP screen succeeds.
+     * The expected amount is compared again inside the transaction, then the bill,
+     * Checking balance and immutable BILL ledger are updated atomically.
+     *
+     * The OTP is a local coursework simulation, not production authentication.
+     */
+    public void payDemoBillAfterOtp(String uid, String accountId, String orderId,
+                                    long expectedAmount, PaymentCallback callback) {
+        if (callback == null) return;
+        if (isBlank(uid) || isBlank(accountId) || isBlank(orderId) || expectedAmount <= 0L) {
+            callback.onError("Thiếu thông tin hóa đơn hoặc tài khoản thanh toán.");
+            return;
+        }
+
+        DocumentReference orderRef = db.collection("orders").document(orderId);
+        DocumentReference accountRef = db.collection("accounts").document(accountId);
+        DocumentReference transactionRef = db.collection("transactions").document();
+
+        db.runTransaction(transaction -> {
+            DocumentSnapshot order = transaction.get(orderRef);
+            DocumentSnapshot account = transaction.get(accountRef);
+
+            String serviceId = order.getString("serviceId");
+            String customerCode = order.getString("customerCode");
+            if (!order.exists()
+                    || !uid.equals(order.getString("ownerUid"))
+                    || !"BILL".equals(order.getString("type"))
+                    || !Boolean.TRUE.equals(order.getBoolean("isDemo"))
+                    || !isSupportedBillService(serviceId)
+                    || isBlank(customerCode)) {
+                throw new IllegalStateException("Hóa đơn không hợp lệ hoặc không thuộc tài khoản của bạn.");
+            }
+
+            String orderStatus = order.getString("status");
+            if (!"UNPAID".equals(orderStatus) && !"PENDING".equals(orderStatus)) {
+                throw new IllegalStateException("Hóa đơn đã được thanh toán hoặc không còn khả dụng.");
+            }
+
+            long amount = readWholeVnd(order.get("total"), "Tổng tiền hóa đơn");
+            if (amount <= 0L || amount != expectedAmount) {
+                throw new IllegalStateException("Số tiền hóa đơn đã thay đổi. Vui lòng tải lại danh sách.");
+            }
+
+            if (!account.exists()
+                    || !uid.equals(account.getString("ownerUid"))
+                    || !"CHECKING".equals(account.getString("type"))
+                    || !"ACTIVE".equals(account.getString("status"))
+                    || !Boolean.TRUE.equals(account.getBoolean("isDemo"))) {
+                throw new IllegalStateException("Chỉ tài khoản Checking demo ACTIVE của bạn mới được thanh toán.");
+            }
+
+            long balanceBefore = readWholeVnd(account.get("balance"), "Số dư tài khoản");
+            long holdAmount = optionalWholeVnd(account.get("holdAmount"), 0L, "Số tiền phong tỏa");
+            long availableBefore = account.get("availableBalance") instanceof Number
+                    ? readWholeVnd(account.get("availableBalance"), "Số dư khả dụng")
+                    : Math.max(0L, balanceBefore - holdAmount);
+
+            if (amount > balanceBefore || amount > availableBefore) {
+                throw new IllegalStateException("Số dư khả dụng không đủ để thanh toán hóa đơn.");
+            }
+
+            long balanceAfter = Math.subtractExact(balanceBefore, amount);
+            long availableAfter = Math.subtractExact(availableBefore, amount);
+            String accountNumber = account.getString("number");
+            if (isBlank(accountNumber)) accountNumber = accountId;
+
+            String title = safeText(order.getString("itemTitle"), "hóa đơn tiện ích");
+            String provider = safeText(order.getString("providerName"), "Demo");
+            String description = "Thanh toán " + title + " • " + provider + " • " + customerCode;
+            if (description.length() > 100) description = description.substring(0, 100);
+
+            String txId = transactionRef.getId();
+            Map<String, Object> accountChanges = new HashMap<>();
+            accountChanges.put("balance", balanceAfter);
+            accountChanges.put("availableBalance", availableAfter);
+            accountChanges.put("lastTransactionId", txId);
+            accountChanges.put("updatedAt", FieldValue.serverTimestamp());
+
+            Map<String, Object> orderChanges = new HashMap<>();
+            orderChanges.put("status", "PAID");
+            orderChanges.put("transactionId", txId);
+            orderChanges.put("paidAt", FieldValue.serverTimestamp());
+
+            Map<String, Object> ledger = new HashMap<>();
+            ledger.put("txId", txId);
+            ledger.put("ownerUid", uid);
+            ledger.put("actorUid", uid);
+            ledger.put("actorRole", "CUSTOMER");
+            ledger.put("initiatedBy", "CUSTOMER");
+            ledger.put("accountId", accountId);
+            ledger.put("accountNumber", accountNumber);
+            ledger.put("idempotencyKey", txId);
+            ledger.put("type", "BILL");
+            ledger.put("credit", false);
+            ledger.put("amount", amount);
+            ledger.put("fee", 0L);
+            ledger.put("balanceBefore", balanceBefore);
+            ledger.put("balanceAfter", balanceAfter);
+            ledger.put("availableBalanceBefore", availableBefore);
+            ledger.put("availableBalanceAfter", availableAfter);
+            ledger.put("description", description);
+            ledger.put("status", "SUCCESS");
+            ledger.put("otpVerified", true);
+            ledger.put("faceVerified", false);
+            ledger.put("channel", "TDT_DEMO");
+            ledger.put("orderId", orderId);
+            ledger.put("createdAt", FieldValue.serverTimestamp());
+            ledger.put("completedAt", FieldValue.serverTimestamp());
+            ledger.put("isDemo", true);
+
+            transaction.update(accountRef, accountChanges);
+            transaction.update(orderRef, orderChanges);
+            transaction.set(transactionRef, ledger);
+
+            return new PaymentResult(txId, orderId, accountNumber,
+                    amount, balanceAfter, availableAfter, description);
+        }).addOnSuccessListener(callback::onSuccess)
+                .addOnFailureListener(error -> callback.onError(readableError(error)));
+    }
+
+    private boolean isSupportedBillService(String serviceId) {
+        return "ELEC_EVNHCMC".equals(serviceId)
+                || "WATER_SAWACO".equals(serviceId)
+                || "BILL_INTERNET".equals(serviceId)
+                || "BILL_TUITION".equals(serviceId)
+                || "BILL_TV".equals(serviceId);
     }
 
     private BillRecord mapBill(DocumentSnapshot document) {
