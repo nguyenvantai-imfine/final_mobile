@@ -169,6 +169,7 @@
 
                     <!-- All (Active) -->
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_filter_all"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginEnd="8dp"
@@ -183,6 +184,7 @@
 
                     <!-- Transaction Office -->
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_filter_branch"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginEnd="8dp"
@@ -199,6 +201,7 @@
 
                     <!-- ATM 24/7 -->
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_filter_atm"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:layout_marginEnd="8dp"
@@ -215,6 +218,7 @@
 
                     <!-- Open Now -->
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btn_filter_open_now"
                         android:layout_width="wrap_content"
                         android:layout_height="32dp"
                         android:text="@string/filter_open_now"
@@ -233,16 +237,22 @@
 
         <!-- Map Container -->
         <FrameLayout
+            android:id="@+id/layout_map_container"
             android:layout_width="match_parent"
             android:layout_height="470dp"
             android:background="@color/tdt_map_bg">
 
-            <!-- Map Background (Placeholder for actual map) -->
-            <ImageView
+            <!-- Interactive Map Canvas Container (Draggable & Zoomable Live Map) -->
+            <FrameLayout
+                android:id="@+id/layout_map_canvas"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
-                android:src="@drawable/bg_map_placeholder" />
+                android:layout_height="match_parent">
+
+                <WebView
+                    android:id="@+id/map_web_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
 
             <!-- Map Floating Tools -->
             <LinearLayout
@@ -261,6 +271,7 @@
                     android:orientation="vertical">
 
                     <ImageButton
+                        android:id="@+id/btn_zoom_in"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackground"
@@ -275,6 +286,7 @@
                         android:background="@color/tdt_surface_container" />
 
                     <ImageButton
+                        android:id="@+id/btn_zoom_out"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
                         android:background="?attr/selectableItemBackground"
@@ -285,6 +297,7 @@
 
                 <!-- My Location Button -->
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/btn_map_my_location"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
                     android:layout_marginTop="8dp"
@@ -318,252 +331,49 @@
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- Marker: My Current Location -->
+            <!-- Marker: My Current Location (Hidden, handled by Live Map) -->
             <LinearLayout
+                android:id="@+id/map_marker_current_location"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="148dp"
-                android:layout_marginStart="54dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:id="@+id/map_marker_current_location">
-
-                <FrameLayout
-                    android:layout_width="40dp"
-                    android:layout_height="40dp">
-
-                    <!-- Pulsing halo -->
-                    <View
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="@drawable/bg_pulse_halo" />
-
-                    <!-- Inner dot -->
-                    <View
-                        android:layout_width="16dp"
-                        android:layout_height="16dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/bg_current_location_dot" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/bg_marker_label"
-                    android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
-                    android:text="@string/my_location"
-                    android:textColor="@color/tdt_location_blue"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
+                android:visibility="gone">
             </LinearLayout>
 
-            <!-- Marker: ATM 01 (Ga Biên Hòa) -->
+            <!-- Marker: ATM 01 (Hidden, handled by Live Map) -->
             <LinearLayout
+                android:id="@+id/map_marker_atm_1"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="80dp"
-                android:layout_marginStart="288dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:id="@+id/map_marker_atm_1">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    app:cardBackgroundColor="@color/tdt_atm_dark"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:text="ATM"
-                        android:textColor="@color/tdt_atm_cyan"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/bg_marker_label"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="1dp"
-                    android:text="@string/ga_bien_hoa"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="9sp" />
+                android:visibility="gone">
             </LinearLayout>
 
-            <!-- Marker: ATM 02 (Chợ Biên Hùng) -->
+            <!-- Marker: ATM 02 (Hidden, handled by Live Map) -->
             <LinearLayout
+                android:id="@+id/map_marker_atm_2"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="280dp"
-                android:layout_marginStart="50dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:id="@+id/map_marker_atm_2">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    app:cardBackgroundColor="@color/tdt_atm_dark"
-                    app:cardCornerRadius="16dp"
-                    app:cardElevation="2dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:text="ATM"
-                        android:textColor="@color/tdt_atm_cyan"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/bg_marker_label"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="1dp"
-                    android:text="@string/cho_bien_hung"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="9sp" />
+                android:visibility="gone">
             </LinearLayout>
 
-            <!-- Marker: Secondary TDT Branch (CN Tam Hiệp) -->
+            <!-- Marker: Secondary TDT Branch (Hidden, handled by Live Map) -->
             <LinearLayout
+                android:id="@+id/map_marker_secondary_branch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="260dp"
-                android:layout_marginStart="270dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:id="@+id/map_marker_secondary_branch">
-
-                <FrameLayout
-                    android:layout_width="32dp"
-                    android:layout_height="40dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_map_pin_secondary"
-                        app:tint="@color/tdt_brand_primary" />
-
-                    <ImageView
-                        android:layout_width="15dp"
-                        android:layout_height="15dp"
-                        android:layout_gravity="top|center_horizontal"
-                        android:layout_marginTop="8dp"
-                        android:src="@drawable/ic_account_balance"
-                        app:tint="@color/tdt_on_primary" />
-                </FrameLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:background="@drawable/bg_marker_label"
-                    android:paddingHorizontal="6dp"
-                    android:paddingVertical="1dp"
-                    android:text="@string/cn_tam_hiep"
-                    android:textColor="@color/tdt_brand_primary"
-                    android:textSize="9sp" />
+                android:visibility="gone">
             </LinearLayout>
 
-            <!-- Marker: Selected Branch (TDT Bank - Chi nhánh Biên Hòa) -->
+            <!-- Marker: Selected Branch (Hidden, handled by Live Map) -->
             <LinearLayout
+                android:id="@+id/map_marker_selected_branch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginTop="246dp"
-                android:layout_marginStart="182dp"
-                android:gravity="center_horizontal"
                 android:orientation="vertical"
-                android:id="@+id/map_marker_selected_branch">
-
-                <!-- Callout Tooltip -->
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:background="@drawable/bg_callout_tooltip"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp">
-
-                    <TextView
-                                android:id="@+id/tv_branch_distance_short"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/distance_650m"
-                        android:textColor="@color/tdt_on_primary"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <ImageView
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:layout_marginStart="4dp"
-                        android:src="@drawable/ic_directions_walk"
-                        app:tint="@color/tdt_on_primary" />
-                </LinearLayout>
-
-                <!-- Teardrop Pin -->
-                <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="56dp">
-
-                    <!-- Glow ring -->
-                    <View
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/bg_selected_pin_glow" />
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_map_pin_selected"
-                        app:tint="@color/tdt_brand_primary" />
-
-                    <!-- Shield emblem -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:layout_gravity="top|center_horizontal"
-                        android:layout_marginTop="10dp"
-                        app:cardBackgroundColor="@color/tdt_neutral_surface"
-                        app:cardCornerRadius="12dp"
-                        app:cardElevation="0dp">
-
-                        <ImageView
-                            android:layout_width="17dp"
-                            android:layout_height="17dp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/ic_shield"
-                            app:tint="@color/tdt_brand_primary" />
-                    </com.google.android.material.card.MaterialCardView>
-                </FrameLayout>
-
-                <!-- Pin ground shadow -->
-                <View
-                    android:layout_width="24dp"
-                    android:layout_height="6dp"
-                    android:layout_marginTop="-4dp"
-                    android:background="@drawable/bg_pin_shadow" />
+                android:visibility="gone">
             </LinearLayout>
         </FrameLayout>
 
@@ -636,6 +446,7 @@
                                     android:background="@drawable/bg_dot_outline" />
 
                                 <LinearLayout
+                                    android:id="@+id/layout_branch_open_status_container"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:background="@drawable/bg_open_status"
@@ -645,13 +456,14 @@
                                     android:paddingVertical="2dp">
 
                                     <View
+                                        android:id="@+id/dot_branch_open_status"
                                         android:layout_width="6dp"
                                         android:layout_height="6dp"
                                         android:layout_marginEnd="4dp"
                                         android:background="@drawable/bg_dot_open_pulse" />
 
                                     <TextView
-                                android:id="@+id/tv_branch_open_status"
+                                        android:id="@+id/tv_branch_open_status"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="@string/open_now"
@@ -771,6 +583,7 @@
                         android:orientation="horizontal">
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_branch_detail"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
                             android:layout_marginEnd="8dp"
@@ -785,6 +598,7 @@
                             app:iconTint="@color/tdt_brand_primary" />
 
                         <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_branch_directions"
                             android:layout_width="0dp"
                             android:layout_height="40dp"
                             android:layout_weight="1"
