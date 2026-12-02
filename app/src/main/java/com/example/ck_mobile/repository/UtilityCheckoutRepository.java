@@ -187,7 +187,7 @@ public class UtilityCheckoutRepository {
                                          PaymentCallback callback) {
         if (callback == null) return;
         if (isBlank(uid) || isBlank(accountId) || lines == null
-                || lines.isEmpty() || lines.size() > 4
+                || lines.isEmpty() || lines.size() > 3
                 || isBlank(deliveryAddress)
                 || deliveryAddress.trim().length() < 10
                 || deliveryAddress.trim().length() > 200) {
