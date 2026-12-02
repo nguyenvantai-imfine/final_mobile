@@ -58,6 +58,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     public static final String EXTRA_TOPUP_ITEM_ID = "otp_topup_item_id";
     public static final String EXTRA_TOPUP_PROVIDER_NAME = "otp_topup_provider_name";
     public static final String EXTRA_TOPUP_PHONE_NUMBER = "otp_topup_phone_number";
+    public static final String EXTRA_UTILITY_ITEM_ID = "otp_utility_item_id";
+    public static final String EXTRA_UTILITY_PROVIDER_NAME = "otp_utility_provider_name";
+    public static final String EXTRA_UTILITY_DETAILS = "otp_utility_details";
 
     private static final long OTP_VALIDITY_MS = 60_000L;
     private static final int MAX_OTP_ATTEMPTS = 3;
@@ -81,6 +84,9 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
     private String topUpItemId;
     private String topUpProviderName;
     private String topUpPhoneNumber;
+    private String utilityItemId;
+    private String utilityProviderName;
+    private HashMap<String, Object> utilityDetails;
     private long interbankFee;
     private String generatedOtp;
     private long expiresAtMs;
@@ -132,6 +138,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         topUpItemId = getIntent().getStringExtra(EXTRA_TOPUP_ITEM_ID);
         topUpProviderName = getIntent().getStringExtra(EXTRA_TOPUP_PROVIDER_NAME);
         topUpPhoneNumber = getIntent().getStringExtra(EXTRA_TOPUP_PHONE_NUMBER);
+        utilityItemId = getIntent().getStringExtra(EXTRA_UTILITY_ITEM_ID);
+        utilityProviderName = getIntent().getStringExtra(EXTRA_UTILITY_PROVIDER_NAME);
+        Object rawUtilityDetails = getIntent().getSerializableExtra(EXTRA_UTILITY_DETAILS);
+        if (rawUtilityDetails instanceof HashMap) {
+            utilityDetails = (HashMap<String, Object>) rawUtilityDetails;
+        }
         interbankFee = getIntent().getLongExtra(EXTRA_FEE, 0L);
 
         boolean cashType = "DEPOSIT".equals(type) || "WITHDRAW".equals(type);
@@ -146,8 +158,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         boolean topUpType = "TOPUP".equals(type)
                 && !isBlank(topUpItemId) && !isBlank(topUpProviderName)
                 && topUpPhoneNumber != null && topUpPhoneNumber.matches("^0[0-9]{9}$");
+        boolean bookingType = ("HOTEL".equals(type) || "MOVIE".equals(type))
+                && !isBlank(utilityItemId) && !isBlank(utilityProviderName)
+                && utilityDetails != null && !utilityDetails.isEmpty();
         if (accountId == null || accountId.trim().isEmpty()
-                || amount <= 0 || (!cashType && !transferType && !interbankType && !billType && !topUpType)) {
+                || amount <= 0 || (!cashType && !transferType && !interbankType && !billType
+                && !topUpType && !bookingType)) {
             Toast.makeText(this, "Thông tin giao dịch không hợp lệ.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -162,9 +178,10 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         securityCheckComplete = false;
         setOtpKeypadEnabled(false);
 
-        // T38 bills and TOPUP always require the shared in-app demo OTP.
+        // T38 bills, TOPUP, hotel bookings and movie tickets require the shared demo OTP.
         // The locally generated code is a UI simulation, not production authentication.
-        if ("BILL".equals(type) || "TOPUP".equals(type)) {
+        if ("BILL".equals(type) || "TOPUP".equals(type)
+                || "HOTEL".equals(type) || "MOVIE".equals(type)) {
             securityCheckComplete = true;
             setOtpKeypadEnabled(true);
             generateDemoOtp();
@@ -328,6 +345,12 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         + " • " + maskAccount(interbankRecipientAccount));
             } else if ("TOPUP".equals(type)) {
                 transactionTargetText.setText(topUpProviderName + " • " + maskPhone(topUpPhoneNumber));
+            } else if ("HOTEL".equals(type)) {
+                transactionTargetText.setText(stringUtilityDetail("hotelName") + " • "
+                        + stringUtilityDetail("roomType"));
+            } else if ("MOVIE".equals(type)) {
+                transactionTargetText.setText(stringUtilityDetail("cinemaName") + " • "
+                        + stringUtilityDetail("movieTitle"));
             } else if ("BILL".equals(type)) {
                 transactionTargetText.setText(description == null ? "Hóa đơn tiện ích" : description);
             } else {
@@ -493,6 +516,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             return;
         }
 
+        if ("HOTEL".equals(type) || "MOVIE".equals(type)) {
+            executeDemoCatalogUtility(user);
+            return;
+        }
+
         if ("INTERBANK_TRANSFER".equals(type)) {
             new InterbankTransferRepository().executeDemoInterbankTransfer(
                     user.getUid(), transferId, accountId, accountNumber,
@@ -630,6 +658,81 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                         topUpProviderName, topUpPhoneNumber, message, 0L);
             }
         });
+    }
+
+    private void executeDemoCatalogUtility(FirebaseUser user) {
+        UtilityCheckoutRepository utilityRepository = new UtilityCheckoutRepository();
+        utilityRepository.loadCatalog(type, new UtilityCheckoutRepository.CatalogCallback() {
+            @Override
+            public void onSuccess(List<UtilityCheckoutRepository.UtilityItem> items) {
+                if (isFinishing() || isDestroyed()) return;
+                UtilityCheckoutRepository.UtilityItem selected = null;
+                for (UtilityCheckoutRepository.UtilityItem item : items) {
+                    if (utilityItemId.equals(item.id)
+                            && item.providerName.equals(utilityProviderName)
+                            && item.priceVnd * numberOfSeatsOrNights() == amount) {
+                        selected = item;
+                        break;
+                    }
+                }
+                if (selected == null) {
+                    openTransactionResult("FAILED",
+                            "Dữ liệu khách sạn, phim hoặc giá đã thay đổi. Vui lòng quay lại chọn lại.",
+                            buildReference("ERR-BOOKING"), type, amount, 0L,
+                            accountNumber, utilityProviderName, null,
+                            "Không thể xác minh danh mục đặt chỗ.", 0L);
+                    return;
+                }
+
+                utilityRepository.purchaseAfterOtp(user.getUid(), accountId, selected,
+                        numberOfSeatsOrNights(), utilityDetails,
+                        new UtilityCheckoutRepository.PaymentCallback() {
+                            @Override
+                            public void onSuccess(UtilityCheckoutRepository.PaymentResult result) {
+                                if (isFinishing() || isDestroyed()) return;
+                                String recipient = "MOVIE".equals(type)
+                                        ? stringUtilityDetail("cinemaName")
+                                        : stringUtilityDetail("hotelName");
+                                String description = result.description
+                                        + " • Mã đơn: " + result.orderId;
+                                openTransactionResult("SUCCESS", null, result.transactionId,
+                                        type, result.amount, 0L, result.accountNumber,
+                                        recipient, null, description, result.availableBalanceAfter);
+                            }
+
+                            @Override
+                            public void onError(String message) {
+                                if (isFinishing() || isDestroyed()) return;
+                                openTransactionResult("FAILED", message, buildReference("ERR-BOOKING"),
+                                        type, amount, 0L, accountNumber,
+                                        utilityProviderName, null, message, 0L);
+                            }
+                        });
+            }
+
+            @Override
+            public void onError(String message) {
+                if (isFinishing() || isDestroyed()) return;
+                openTransactionResult("FAILED", message, buildReference("ERR-BOOKING"),
+                        type, amount, 0L, accountNumber,
+                        utilityProviderName, null, message, 0L);
+            }
+        });
+    }
+
+    private int numberOfSeatsOrNights() {
+        if ("MOVIE".equals(type)) {
+            Object raw = utilityDetails == null ? null : utilityDetails.get("seats");
+            return raw instanceof List ? ((List<?>) raw).size() : 0;
+        }
+        Object raw = utilityDetails == null ? null : utilityDetails.get("nightCount");
+        return raw instanceof Number ? ((Number) raw).intValue() : 0;
+    }
+
+    private String stringUtilityDetail(String key) {
+        if (utilityDetails == null) return "";
+        Object value = utilityDetails.get(key);
+        return value instanceof String ? (String) value : "";
     }
 
     private String maskPhone(String raw) {
