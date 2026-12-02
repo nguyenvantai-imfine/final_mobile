@@ -159,7 +159,8 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         boolean topUpType = "TOPUP".equals(type)
                 && !isBlank(topUpItemId) && !isBlank(topUpProviderName)
                 && topUpPhoneNumber != null && topUpPhoneNumber.matches("^0[0-9]{9}$");
-        boolean bookingType = ("FLIGHT".equals(type) || "HOTEL".equals(type) || "MOVIE".equals(type))
+        boolean bookingType = ("FLIGHT".equals(type) || "HOTEL".equals(type)
+                || "MOVIE".equals(type) || "GIFT".equals(type) || "INSURANCE".equals(type))
                 && !isBlank(utilityItemId) && !isBlank(utilityProviderName)
                 && utilityDetails != null && !utilityDetails.isEmpty();
         boolean shopCartType = "SHOP".equals(type)
@@ -189,7 +190,8 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
         // The locally generated code is a UI simulation, not production authentication.
         if ("BILL".equals(type) || "TOPUP".equals(type)
                 || "FLIGHT".equals(type) || "HOTEL".equals(type)
-                || "MOVIE".equals(type) || "SHOP".equals(type)) {
+                || "MOVIE".equals(type) || "SHOP".equals(type)
+                || "GIFT".equals(type) || "INSURANCE".equals(type)) {
             securityCheckComplete = true;
             setOtpKeypadEnabled(true);
             generateDemoOtp();
@@ -740,12 +742,22 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                                             + " • " + stringUtilityDetail("showDate")
                                             + " " + stringUtilityDetail("showTime")
                                             + " • Ghế " + seats;
-                                } else {
+                                } else if ("HOTEL".equals(type)) {
                                     recipient = stringUtilityDetail("hotelName");
                                     bookingSummary = recipient + " • " + stringUtilityDetail("roomType")
                                             + " • " + stringUtilityDetail("checkInDate")
                                             + " đến " + stringUtilityDetail("checkOutDate")
                                             + " • " + utilityDetails.get("nightCount") + " đêm";
+                                } else if ("GIFT".equals(type)) {
+                                    recipient = stringUtilityDetail("recipientName");
+                                    bookingSummary = "Voucher " + stringUtilityDetail("voucherName")
+                                            + " • Người nhận: " + recipient
+                                            + " • " + stringUtilityDetail("recipientPhone");
+                                } else {
+                                    recipient = stringUtilityDetail("insuredName");
+                                    bookingSummary = "Bảo hiểm " + stringUtilityDetail("planName")
+                                            + " • Người được bảo hiểm: " + recipient
+                                            + " • Bắt đầu: " + stringUtilityDetail("coverageStartDate");
                                 }
                                 String resultDescription = bookingSummary
                                         + " • " + result.description
@@ -861,8 +873,11 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
             Object raw = utilityDetails == null ? null : utilityDetails.get("seats");
             return raw instanceof List ? ((List<?>) raw).size() : 0;
         }
-        Object raw = utilityDetails == null ? null : utilityDetails.get("nightCount");
-        return raw instanceof Number ? ((Number) raw).intValue() : 0;
+        if ("HOTEL".equals(type)) {
+            Object raw = utilityDetails == null ? null : utilityDetails.get("nightCount");
+            return raw instanceof Number ? ((Number) raw).intValue() : 0;
+        }
+        return 1;
     }
 
     private String stringUtilityDetail(String key) {
