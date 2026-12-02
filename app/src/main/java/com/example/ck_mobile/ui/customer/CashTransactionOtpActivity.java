@@ -825,7 +825,7 @@ public class CashTransactionOtpActivity extends BaseSecureActivity {
                     cart.add(new UtilityCheckoutRepository.ShopCartLine(item, quantity));
                     calculatedTotal += item.priceVnd * quantity;
                 }
-                if (cart.isEmpty() || cart.size() > 4 || calculatedTotal != amount
+                if (cart.isEmpty() || cart.size() > 3 || calculatedTotal != amount
                         || !cart.get(0).item.id.equals(utilityItemId)
                         || !cart.get(0).item.providerName.equals(utilityProviderName)) {
                     failShopCart("Giá trị hoặc danh mục giỏ hàng đã thay đổi. Vui lòng quay lại kiểm tra.");
