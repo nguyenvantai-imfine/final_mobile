@@ -1051,7 +1051,7 @@ describe("T28 Officer saving-rate change and audit pairing", () => {
 
 
 describe("T38 demo utility bill payment", () => {
-  function billPaymentBatch(db, txId, amount = 200000, orderId = "t38-electric-alice", balanceBefore = 1000000, availableBefore = 900000) {
+  function billPaymentBatch(db, txId, amount = 200000, orderId = "t38-electric-alice", balanceBefore = 1000000, availableBefore = 900000, otpVerified = true) {
     const batch = writeBatch(db);
     const accountId = "alice-checking";
     const balanceAfter = balanceBefore - amount;
@@ -1087,7 +1087,7 @@ describe("T38 demo utility bill payment", () => {
       availableBalanceAfter: availableAfter,
       description: "Thanh toán hóa đơn điện demo",
       status: "SUCCESS",
-      otpVerified: true,
+      otpVerified,
       faceVerified: false,
       channel: "TDT_DEMO",
       orderId,
@@ -1134,6 +1134,13 @@ describe("T38 demo utility bill payment", () => {
     const db = customerDb("alice");
     await assertSucceeds(billPaymentBatch(
       db, "t38-tv-tx-001", 180000, "t38-tv-alice"
+    ).commit());
+  });
+
+  it("T38 denies bill payment when the demo OTP has not been verified", async () => {
+    const db = customerDb("alice");
+    await assertFails(billPaymentBatch(
+      db, "t38-bill-tx-no-otp", 200000, "t38-electric-alice", 1000000, 900000, false
     ).commit());
   });
 
