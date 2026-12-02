@@ -19,6 +19,7 @@
 
 - Hotel flow: choose hotel and room type, check-in/check-out, guests and nights; validate catalogue room/capacity and calculate nightly total.
 - Movie flow: choose cinema/movie, date/showtime and available seats; validate catalogue availability and calculate per-seat total.
+- Booking dates use native calendar pickers; all dates must be after today. Hotel checkout must be at least one day after check-in and cannot be selected before check-in.
 - Both flows reuse the shared local demo OTP and atomic demo utility checkout path. Result screens explicitly state that no real hotel/cinema reservation or external payment is confirmed.
 - Firestore Rules and Emulator test source include OTP enforcement, hotel room/capacity validation, movie showtime/seat availability and duplicate-seat rejection.
 - The booking catalogue seeder is dry-run by default and plans 4 hotel room records + 8 cinema/movie records. Review `npm run booking-catalog:dry` from `firebase-seed/` before any apply.
