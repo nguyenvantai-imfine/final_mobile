@@ -105,6 +105,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         payButton.setEnabled(false);
         payButton.setOnClickListener(v -> confirmPurchase());
         configureCategoryPresentation();
+        View serviceNotice = findViewById(R.id.tv_utility_demo_notice);
+        if ("TOPUP".equals(category) && serviceNotice != null) {
+            serviceNotice.setVisibility(View.GONE);
+        }
 
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
@@ -141,7 +145,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 } else {
                     accountView.setText("Checking •••• " + lastFour(checkingAccount.getAccountNumber()));
                     balanceView.setText(formatVnd((long) checkingAccount.getBalance()));
-                    setStatus("Đã tải tài khoản thanh toán demo.");
+                    setStatus("Đã tải tài khoản thanh toán.");
                 }
                 updatePaymentState();
             }
@@ -170,7 +174,9 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 } else {
                     bindProductOptions(catalogItems);
                 }
-                setStatus("Đã tải " + catalogItems.size() + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
+                setStatus("TOPUP".equals(category)
+                        ? "Đã tải " + catalogItems.size() + " mệnh giá từ Firestore."
+                        : "Đã tải " + catalogItems.size() + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
                 updatePaymentState();
             }
 
@@ -435,7 +441,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         + detailString("movieTitle") + " • " + detailString("cinemaName"));
             } else if ("TOPUP".equals(category)) {
                 descriptionView.setText("Nhà mạng: " + selectedItem.providerName
-                        + " • Nạp tiền trả trước (demo)");
+                        + " • Nạp tiền trả trước");
             }
         }
         updateTotal();
@@ -575,6 +581,10 @@ public class UtilityServiceActivity extends BaseSecureActivity {
 
         int quantity = currentQuantity();
         long amount = selectedItem.priceVnd * quantity;
+        if (amount > (long) checkingAccount.getBalance()) {
+            Toast.makeText(this, "Số dư khả dụng không đủ để thực hiện giao dịch.", Toast.LENGTH_LONG).show();
+            return;
+        }
         String summary;
         String dialogTitle;
         String actionLabel;
@@ -584,7 +594,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     + "\nMệnh giá: " + formatVnd(selectedItem.priceVnd)
                     + "\nTổng thanh toán: " + formatVnd(amount)
                     + "\nNguồn tiền: Checking •••• " + lastFour(checkingAccount.getAccountNumber())
-                    + "\n\nNạp tiền mô phỏng. Không kết nối nhà mạng thật.";
+                    + "\n\nKhoản thanh toán được ghi nhận trong TDT Bank; hiện chưa gửi yêu cầu trực tiếp đến nhà mạng.";
             dialogTitle = "Xác nhận nạp tiền điện thoại";
             actionLabel = "Nạp tiền";
         } else {
@@ -611,7 +621,7 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         paying = true;
         updatePaymentState();
         setStatus("TOPUP".equals(category)
-                ? "Đang nạp tiền điện thoại demo..."
+                ? "Đang xử lý giao dịch nạp tiền..."
                 : "Đang ghi nhận đơn hàng, trừ số dư và lưu lịch sử...");
         repository.purchase(uid, checkingAccount.getAccountId(), selectedItem,
                 quantity, details, new UtilityCheckoutRepository.PaymentCallback() {
@@ -621,7 +631,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         paying = false;
                         Intent intent = new Intent(UtilityServiceActivity.this, TransactionResultActivity.class);
                         intent.putExtra(TransactionResultActivity.EXTRA_STATUS, "SUCCESS");
-                        intent.putExtra(TransactionResultActivity.EXTRA_TYPE, "UTILITY");
+                        intent.putExtra(TransactionResultActivity.EXTRA_TYPE,
+                                "TOPUP".equals(category) ? "TOPUP" : "UTILITY");
                         intent.putExtra(TransactionResultActivity.EXTRA_AMOUNT, result.amount);
                         intent.putExtra(TransactionResultActivity.EXTRA_FEE, 0L);
                         intent.putExtra(TransactionResultActivity.EXTRA_REFERENCE, result.transactionId);
