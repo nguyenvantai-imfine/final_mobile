@@ -1158,10 +1158,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 .setNegativeButton("Kiểm tra lại", null)
                 .setPositiveButton(actionLabel, (dialog, which) -> {
                     if ("TOPUP".equals(category)) launchTopUpOtp(orderDetails);
-                    else if ("FLIGHT".equals(category) || "HOTEL".equals(category)
-                            || "MOVIE".equals(category)) launchBookingOtp(orderDetails);
                     else if ("SHOP".equals(category)) openShoppingCart();
-                    else pay(orderDetails, quantity);
+                    else launchBookingOtp(orderDetails);
                 })
                 .show();
     }
