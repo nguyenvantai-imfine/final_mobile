@@ -186,9 +186,15 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                 } else {
                     bindProductOptions(catalogItems);
                 }
-                setStatus("TOPUP".equals(category)
-                        ? "Đã tải " + catalogItems.size() + " mệnh giá từ Firestore."
-                        : "Đã tải " + catalogItems.size() + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
+                if ("TOPUP".equals(category)) {
+                    setStatus("Đã tải " + catalogItems.size() + " mệnh giá từ Firestore.");
+                } else if (("HOTEL".equals(category) || "MOVIE".equals(category))
+                        && topUpProviders.isEmpty()) {
+                    setStatus("Chưa có danh mục đặt chỗ mới. Hãy chạy booking-catalog:apply trong firebase-seed.");
+                } else {
+                    setStatus("Đã tải " + catalogItems.size()
+                            + " lựa chọn từ Firestore. Đây là dịch vụ mô phỏng.");
+                }
                 updatePaymentState();
             }
 
