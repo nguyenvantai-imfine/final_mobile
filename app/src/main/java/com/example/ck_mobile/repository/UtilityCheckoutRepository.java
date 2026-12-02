@@ -366,7 +366,8 @@ public class UtilityCheckoutRepository {
     private boolean requiresOtp(String category) {
         return "TOPUP".equals(category) || "FLIGHT".equals(category)
                 || "HOTEL".equals(category) || "MOVIE".equals(category)
-                || "SHOP".equals(category);
+                || "SHOP".equals(category) || "GIFT".equals(category)
+                || "INSURANCE".equals(category);
     }
 
     private void purchaseInternal(String uid, String accountId, UtilityItem item, int quantity,
