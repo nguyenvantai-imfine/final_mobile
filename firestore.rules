@@ -32,6 +32,7 @@ service cloud.firestore {
     function faceVerificationMatchesThreshold(amount, faceVerified) {
       let limitsPath = /databases/$(database)/documents/config/limits;
       let limits = get(limitsPath).data;
+      let biometricPath = /databases/$(database)/documents/biometric_faces/$(request.auth.uid);
       return exists(limitsPath)
         && limits.highValueThreshold is int
         && limits.highValueThreshold > 0
@@ -40,6 +41,8 @@ service cloud.firestore {
         && faceVerified is bool
         && (amount >= limits.highValueThreshold
           ? faceVerified == true
+            && exists(biometricPath)
+            && get(biometricPath).data.kycStatus == 'APPROVED'
           : faceVerified == false);
     }
 
