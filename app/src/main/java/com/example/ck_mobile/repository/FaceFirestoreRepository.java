@@ -18,37 +18,43 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Firestore repository for a user's compact face-image profile. */
+/**
+ * Stores one compact face image per customer in Cloud Firestore.
+ *
+ * The image is evidence for manual Officer review. Face detection does not
+ * identify a person and this repository deliberately does not claim liveness
+ * or face-match verification.
+ */
 public class FaceFirestoreRepository {
 
     public static final String COLLECTION = "biometric_faces";
+    public static final String STATUS_PENDING_REVIEW = "PENDING_REVIEW";
+    public static final String STATUS_APPROVED = "APPROVED";
+    public static final String STATUS_REJECTED = "REJECTED";
     public static final int MAX_BASE64_CHARS = 400 * 1024;
     private static final int MAX_JPEG_BYTES = 300 * 1024;
 
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
 
-    public void saveOwnFace(
+    public void submitForOfficerReview(
             @NonNull String uid,
             @NonNull FaceImageData face,
+            @NonNull String consentVersion,
             @NonNull OnSuccessListener<Void> onSuccess,
             @NonNull OnFailureListener onFailure
     ) {
         FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
         if (current == null || !uid.equals(current.getUid())) {
             onFailure.onFailure(new SecurityException(
-                    "Chỉ có thể lưu ảnh khuôn mặt của tài khoản đang đăng nhập."
+                    "Chỉ khách hàng đang đăng nhập mới được gửi ảnh khuôn mặt của chính mình."
             ));
             return;
         }
 
-        if (face.faceBase64 == null || face.faceBase64.isEmpty()
-                || face.faceBase64.length() > MAX_BASE64_CHARS
-                || face.width < 1 || face.width > 200
-                || face.height < 1 || face.height > 200
-                || face.jpegSizeBytes <= 0 || face.jpegSizeBytes > MAX_JPEG_BYTES
-                || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")) {
+        if (!isValidFace(face) || consentVersion.trim().isEmpty()
+                || consentVersion.length() > 80) {
             onFailure.onFailure(new IllegalArgumentException(
-                    "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn."
+                    "Dữ liệu khuôn mặt hoặc phiên bản đồng ý không hợp lệ."
             ));
             return;
         }
@@ -62,13 +68,32 @@ public class FaceFirestoreRepository {
         data.put("sha256", face.sha256);
         data.put("mimeType", "image/jpeg");
         data.put("schemaVersion", 1);
+        data.put("consentAccepted", true);
+        data.put("consentVersion", consentVersion);
+        data.put("kycStatus", STATUS_PENDING_REVIEW);
+        data.put("submittedAt", FieldValue.serverTimestamp());
         data.put("updatedAt", FieldValue.serverTimestamp());
+        data.put("reviewedBy", null);
+        data.put("reviewedAt", null);
+        data.put("reviewNote", "");
 
         firestore.collection(COLLECTION)
                 .document(uid)
                 .set(data)
                 .addOnSuccessListener(onSuccess)
                 .addOnFailureListener(onFailure);
+    }
+
+    private boolean isValidFace(@Nullable FaceImageData face) {
+        return face != null
+                && face.faceBase64 != null
+                && !face.faceBase64.isEmpty()
+                && face.faceBase64.length() <= MAX_BASE64_CHARS
+                && face.width >= 1 && face.width <= 200
+                && face.height >= 1 && face.height <= 200
+                && face.jpegSizeBytes > 0 && face.jpegSizeBytes <= MAX_JPEG_BYTES
+                && face.sha256 != null
+                && face.sha256.matches("^[a-f0-9]{64}$");
     }
 
     public void loadOwnFace(
