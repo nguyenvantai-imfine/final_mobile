@@ -3,7 +3,8 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineSecret } from "firebase-functions/params";
-import { Blob } from "node:buffer";
+import { Blob, Buffer } from "node:buffer";
+import { createHash } from "node:crypto";
 import {
   RegisterCustomerKycInput,
   SubmitCustomerFaceKycInput,
@@ -16,6 +17,8 @@ import {
 const REGION = "asia-southeast1";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+const MAX_FACE_BASE64_CHARS = 400 * 1024;
+const MAX_FACE_JPEG_BYTES = 300 * 1024;
 const FPT_AI_API_KEY = defineSecret("FPT_AI_API_KEY");
 const FACE_KYC_CONSENT_VERSION = "FACE_ONLY_V1_2026-12";
 
@@ -245,12 +248,75 @@ function mapFaceKycPayloadError(error: unknown): HttpsError {
   const messages: Record<string, string> = {
     INVALID_ARGUMENT: "Dữ liệu gửi hồ sơ xác thực khuôn mặt không hợp lệ.",
     INVALID_CUSTOMER_UID: "Không xác định được tài khoản khách hàng.",
-    INVALID_SELFIE_PATH: "Đường dẫn ảnh selfie không hợp lệ.",
     INVALID_VIDEO_PATH: "Đường dẫn video khuôn mặt không hợp lệ.",
     CONSENT_REQUIRED: "Bạn cần đồng ý xử lý dữ liệu khuôn mặt trước khi gửi hồ sơ.",
     INVALID_CONSENT_VERSION: "Phiên bản nội dung đồng ý không hợp lệ."
   };
   return new HttpsError("invalid-argument", messages[code] || messages.INVALID_ARGUMENT);
+}
+
+interface FaceEvidenceSnapshot {
+  faceBase64: string;
+  width: number;
+  height: number;
+  jpegSizeBytes: number;
+  mimeType: "image/jpeg";
+  sha256: string;
+}
+
+/**
+ * Read and validate the Customer's compact Firestore face image.
+ * This image is review evidence only; it is not trusted as proof of identity.
+ */
+function validateFaceEvidenceSnapshot(
+  data: Record<string, unknown> | undefined,
+  customerUid: string
+): FaceEvidenceSnapshot {
+  const invalid = () => new HttpsError(
+    "failed-precondition",
+    "Không tìm thấy ảnh khuôn mặt Firestore hợp lệ. Vui lòng chụp và lưu lại ảnh."
+  );
+  if (!data || data.userId !== customerUid ||
+      data.mimeType !== "image/jpeg" || data.schemaVersion !== 1) {
+    throw invalid();
+  }
+
+  const faceBase64 = typeof data.faceBase64 === "string" ? data.faceBase64 : "";
+  if (!faceBase64 || faceBase64.length > MAX_FACE_BASE64_CHARS ||
+      faceBase64.length % 4 !== 0 ||
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(faceBase64)) {
+    throw invalid();
+  }
+
+  const jpegBytes = Buffer.from(faceBase64, "base64");
+  if (jpegBytes.length < 4 || jpegBytes.length > MAX_FACE_JPEG_BYTES ||
+      jpegBytes.toString("base64") !== faceBase64 ||
+      jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8 || jpegBytes[2] !== 0xff ||
+      jpegBytes[jpegBytes.length - 2] !== 0xff || jpegBytes[jpegBytes.length - 1] !== 0xd9) {
+    throw invalid();
+  }
+
+  const width = data.width;
+  const height = data.height;
+  const jpegSizeBytes = data.jpegSizeBytes;
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      (width as number) < 1 || (width as number) > 200 ||
+      (height as number) < 1 || (height as number) > 200 ||
+      jpegSizeBytes !== jpegBytes.length) {
+    throw invalid();
+  }
+
+  const sha256 = createHash("sha256").update(jpegBytes).digest("hex");
+  if (data.sha256 !== sha256) throw invalid();
+
+  return {
+    faceBase64,
+    width: width as number,
+    height: height as number,
+    jpegSizeBytes: jpegBytes.length,
+    mimeType: "image/jpeg",
+    sha256
+  };
 }
 
 function mapKycReviewPayloadError(error: unknown): HttpsError {
@@ -296,10 +362,12 @@ export const submitCustomerFaceKyc = onCall(
     const customerRef = db.collection("users").doc(customerUid);
     const kycRef = db.collection("kyc").doc(customerUid);
 
-    const [authUser, customerSnapshot, currentKyc] = await Promise.all([
+    const faceRef = db.collection("biometric_faces").doc(customerUid);
+    const [authUser, customerSnapshot, currentKyc, faceSnapshot] = await Promise.all([
       getAuth().getUser(customerUid),
       customerRef.get(),
-      kycRef.get()
+      kycRef.get(),
+      faceRef.get()
     ]);
 
     if (authUser.disabled) {
@@ -318,11 +386,19 @@ export const submitCustomerFaceKyc = onCall(
       throw new HttpsError("failed-precondition", "Email hồ sơ không khớp với email của tài khoản Firebase hiện tại.");
     }
 
+    if (!faceSnapshot.exists) {
+      throw new HttpsError("failed-precondition", "Bạn chưa lưu ảnh khuôn mặt vào Firestore. Vui lòng chụp lại.");
+    }
+    const faceEvidence = validateFaceEvidenceSnapshot(
+      faceSnapshot.data() as Record<string, unknown> | undefined,
+      customerUid
+    );
+
     const existingStatus = String(currentKyc.get("status") || "").toUpperCase();
     const existingType = String(currentKyc.get("type") || "").toUpperCase();
     if (currentKyc.exists && existingStatus === "PENDING" && existingType === "FACE_ONLY") {
-      if (currentKyc.get("selfiePath") === input.selfiePath &&
-          currentKyc.get("videoPath") === input.videoPath) {
+      if (currentKyc.get("videoPath") === input.videoPath &&
+          currentKyc.get("faceImageSha256") === faceEvidence.sha256) {
         return {
           success: true,
           idempotent: true,
@@ -343,32 +419,21 @@ export const submitCustomerFaceKyc = onCall(
     }
 
     const bucket = getStorage().bucket();
-    const selfieFile = bucket.file(input.selfiePath);
     const videoFile = bucket.file(input.videoPath);
-    let selfieMetadata: { size?: string; contentType?: string };
     let videoMetadata: { size?: string; contentType?: string };
 
     try {
-      const [selfieResult, videoResult] = await Promise.all([
-        selfieFile.getMetadata(),
-        videoFile.getMetadata()
-      ]);
-      selfieMetadata = selfieResult[0] as { size?: string; contentType?: string };
-      videoMetadata = videoResult[0] as { size?: string; contentType?: string };
+      const [videoResult] = await Promise.all([videoFile.getMetadata()]);
+      videoMetadata = videoResult as { size?: string; contentType?: string };
     } catch (error) {
-      console.error("submitCustomerFaceKyc Storage metadata lookup failed", {
+      console.error("submitCustomerFaceKyc video Storage metadata lookup failed", {
         customerUid,
         error
       });
-      throw new HttpsError("failed-precondition", "Không tìm thấy ảnh selfie hoặc video đã tải lên. Vui lòng thử lại.");
+      throw new HttpsError("failed-precondition", "Không tìm thấy video đã tải lên. Vui lòng thử lại.");
     }
 
-    const selfieSize = Number(selfieMetadata.size);
     const videoSize = Number(videoMetadata.size);
-    if (selfieMetadata.contentType !== "image/jpeg" ||
-        !Number.isFinite(selfieSize) || selfieSize <= 0 || selfieSize >= MAX_IMAGE_BYTES) {
-      throw new HttpsError("invalid-argument", "Ảnh selfie phải là JPEG và nhỏ hơn 5 MiB.");
-    }
     if (videoMetadata.contentType !== "video/mp4" ||
         !Number.isFinite(videoSize) || videoSize <= 0 || videoSize >= MAX_VIDEO_BYTES) {
       throw new HttpsError("invalid-argument", "Video phải là MP4 và nhỏ hơn 10 MiB.");
@@ -414,22 +479,21 @@ export const submitCustomerFaceKyc = onCall(
       throw new HttpsError("unavailable", "Không kết nối được dịch vụ Face Liveness. Ảnh và video vẫn được giữ tạm; vui lòng thử gửi lại.");
     }
 
+    // FPT Liveness V3 commonly returns a flat response. Accept the nested
+    // shape as well for compatible provider/account versions.
     const providerLiveness = providerPayload.liveness &&
       typeof providerPayload.liveness === "object"
       ? providerPayload.liveness as Record<string, unknown>
-      : null;
-    if (!providerLiveness) {
-      console.error("FPT AI Liveness response has no liveness result", { customerUid });
-      throw new HttpsError("unavailable", "Dịch vụ Face Liveness trả về dữ liệu không hợp lệ. Vui lòng thử lại.");
-    }
-
+      : providerPayload;
     const providerCode = String(providerLiveness.code ?? providerPayload.code ?? "");
     const isLive = parseProviderBoolean(providerLiveness.is_live);
     const isDeepfake = parseProviderBoolean(providerLiveness.is_deepfake);
     const livenessStatus = providerCode === "200" && isLive === true && isDeepfake !== true
       ? "PASSED"
       : "FAILED";
-    const spoofProbability = parseProviderNumber(providerLiveness.spoof_prob);
+    const spoofProbability = parseProviderNumber(
+      providerLiveness.spoof_prob ?? providerLiveness.prob
+    );
     const providerMessage = String(providerLiveness.message ?? providerPayload.message ?? "")
       .slice(0, 300);
     const providerWarning = String(providerLiveness.warning ?? "").slice(0, 500);
@@ -449,8 +513,8 @@ export const submitCustomerFaceKyc = onCall(
         const latestStatus = String(freshKyc.get("status") || "").toUpperCase();
         const latestType = String(freshKyc.get("type") || "").toUpperCase();
         if (freshKyc.exists && latestStatus === "PENDING" && latestType === "FACE_ONLY") {
-          if (freshKyc.get("selfiePath") === input.selfiePath &&
-              freshKyc.get("videoPath") === input.videoPath) {
+          if (freshKyc.get("videoPath") === input.videoPath &&
+              freshKyc.get("faceImageSha256") === faceEvidence.sha256) {
             return {
               success: true,
               idempotent: true,
@@ -487,7 +551,13 @@ export const submitCustomerFaceKyc = onCall(
           spoofProbability,
           isDeepfake,
           needsOfficerReview,
-          selfiePath: input.selfiePath,
+          faceBase64: faceEvidence.faceBase64,
+          faceWidth: faceEvidence.width,
+          faceHeight: faceEvidence.height,
+          faceMimeType: faceEvidence.mimeType,
+          faceJpegSizeBytes: faceEvidence.jpegSizeBytes,
+          faceImageSha256: faceEvidence.sha256,
+          faceEvidenceSource: "FIRESTORE_BASE64",
           videoPath: input.videoPath,
           consent: {
             accepted: true,
@@ -516,7 +586,7 @@ export const submitCustomerFaceKyc = onCall(
           action: "SUBMIT_FACE_ONLY_KYC",
           targetType: "KYC",
           targetId: customerUid,
-          detail: "Customer submitted a face-only liveness record for manual Officer review.",
+          detail: "Customer submitted a Firestore face-image snapshot and liveness video for manual Officer review.",
           before: { status: oldStatus, type: oldType },
           after: { status: "PENDING", livenessStatus },
           createdAt: FieldValue.serverTimestamp()
