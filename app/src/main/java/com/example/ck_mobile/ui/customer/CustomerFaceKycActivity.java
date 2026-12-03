@@ -474,8 +474,10 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
         if (!selfieUploaded) {
             uploadSelfie();
-        } else {
+        } else if (!videoUploaded) {
             uploadVideo();
+        } else {
+            callSubmissionFunction();
         }
     }
 
@@ -496,7 +498,21 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
             uploadVideo();
         }).addOnFailureListener(error -> {
             activeUpload = null;
-            submissionFailed("Không tải được ảnh selfie: " + safeMessage(error));
+            // Storage may have committed the object even if the client lost the
+            // final acknowledgement. Verify immutable metadata before retrying.
+            reference.getMetadata()
+                    .addOnSuccessListener(existing -> {
+                        if ("image/jpeg".equals(existing.getContentType())
+                                && existing.getSizeBytes() > 0L
+                                && existing.getSizeBytes() < MAX_SELFIE_BYTES) {
+                            selfieUploaded = true;
+                            uploadVideo();
+                        } else {
+                            submissionFailed("Ảnh selfie đã tồn tại nhưng metadata không hợp lệ.");
+                        }
+                    })
+                    .addOnFailureListener(metadataError ->
+                            submissionFailed("Không tải được ảnh selfie: " + safeMessage(error)));
         });
     }
 
@@ -517,7 +533,21 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
             callSubmissionFunction();
         }).addOnFailureListener(error -> {
             activeUpload = null;
-            submissionFailed("Không tải được video selfie: " + safeMessage(error));
+            // Do not overwrite an already-created KYC object. Confirm whether
+            // the previous upload actually completed before reporting failure.
+            reference.getMetadata()
+                    .addOnSuccessListener(existing -> {
+                        if ("video/mp4".equals(existing.getContentType())
+                                && existing.getSizeBytes() > 0L
+                                && existing.getSizeBytes() < MAX_VIDEO_BYTES) {
+                            videoUploaded = true;
+                            callSubmissionFunction();
+                        } else {
+                            submissionFailed("Video đã tồn tại nhưng metadata không hợp lệ.");
+                        }
+                    })
+                    .addOnFailureListener(metadataError ->
+                            submissionFailed("Không tải được video selfie: " + safeMessage(error)));
         });
     }
 
