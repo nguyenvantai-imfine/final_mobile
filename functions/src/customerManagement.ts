@@ -18,13 +18,13 @@ async function requireOfficer(uid: string | undefined) {
 function validateProfile(data: any, creating: boolean) {
   const fullName = typeof data?.fullName === "string" ? data.fullName.trim() : "";
   const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
-  const phoneRaw = typeof data?.phone === "string" ? data.phone.trim().replace(/[\\s\\-().]/g, "") : "";
+  const phoneRaw = typeof data?.phone === "string" ? data.phone.trim().replace(/[\s\-().]/g, "") : "";
   const phone = phoneRaw.startsWith("+84") ? "0" + phoneRaw.slice(3)
     : phoneRaw.startsWith("84") && phoneRaw.length >= 10 ? "0" + phoneRaw.slice(2) : phoneRaw;
   const address = typeof data?.address === "string" ? data.address.trim() : "";
   if (fullName.length < 2 || fullName.length > 80) throw new HttpsError("invalid-argument", "Họ tên phải từ 2 đến 80 ký tự.");
-  if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 120) throw new HttpsError("invalid-argument", "Email không hợp lệ.");
-  if (!/^0\\d{9,10}$/.test(phone)) throw new HttpsError("invalid-argument", "Số điện thoại Việt Nam không hợp lệ.");
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 120) throw new HttpsError("invalid-argument", "Email không hợp lệ.");
+  if (!/^0\d{9,10}$/.test(phone)) throw new HttpsError("invalid-argument", "Số điện thoại Việt Nam không hợp lệ.");
   if (address.length < 5 || address.length > 200) throw new HttpsError("invalid-argument", "Địa chỉ phải từ 5 đến 200 ký tự.");
   return { fullName, email, phone, address };
 }
