@@ -26,9 +26,6 @@ function validateProfile(data: any, creating: boolean) {
   if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 120) throw new HttpsError("invalid-argument", "Email không hợp lệ.");
   if (!/^0\\d{9,10}$/.test(phone)) throw new HttpsError("invalid-argument", "Số điện thoại Việt Nam không hợp lệ.");
   if (address.length < 5 || address.length > 200) throw new HttpsError("invalid-argument", "Địa chỉ phải từ 5 đến 200 ký tự.");
-  if (creating && (typeof data.password !== "string" || data.password.length < 8)) {
-    throw new HttpsError("invalid-argument", "Mật khẩu khởi tạo phải có ít nhất 8 ký tự.");
-  }
   return { fullName, email, phone, address };
 }
 
