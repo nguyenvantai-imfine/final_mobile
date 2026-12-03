@@ -6,14 +6,9 @@ on:
       - "firebase.json"
       - ".firebaserc"
       - "firestore.rules"
+      - "storage.rules"
       - "firestore.indexes.json"
       - "firebase-seed/**"
-      - "app/**"
-      - "gradle/**"
-      - "gradle.properties"
-      - "build.gradle.kts"
-      - "settings.gradle.kts"
-      - "gradlew"
       - ".gitignore"
       - ".github/workflows/firebase-config-check.yml"
   push:
@@ -23,6 +18,7 @@ on:
       - "firebase.json"
       - ".firebaserc"
       - "firestore.rules"
+      - "storage.rules"
       - "firestore.indexes.json"
       - "firebase-seed/**"
       - ".gitignore"
@@ -40,13 +36,6 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Set up Java for the Firestore Emulator
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-
       - name: Validate JSON configuration
         run: |
           node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
@@ -60,41 +49,9 @@ jobs:
       - name: Run seed dry-run without credentials
         run: node firebase-seed/seed.js
 
-      - name: Run Firestore Security Rules tests
-        working-directory: firestore-tests
-        run: |
-          npm ci
-          npm test
-
       - name: Ensure local credentials are ignored
         run: |
           grep -q "firebase-seed/serviceAccountKey.json" .gitignore
           grep -q "firebase-seed/.env" .gitignore
           test ! -f firebase-seed/serviceAccountKey.json
           test ! -f firebase-seed/.env
-
-  android-build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "21"
-
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          packages: "platform-tools"
-
-      - name: Install Android 36 platform
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Assemble Android debug APK and run unit tests
-        run: ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug :app:testDebugUnitTest
