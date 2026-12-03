@@ -3982,3 +3982,67 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
     ./gradlew :app:testDebugUnitTest
 
 Deploy firestore.rules only after the Emulator suite passes and the Project Owner explicitly approves.
+
+
+---
+
+## T10 — Face enrollment and Officer review using Firestore Base64 only (2026-12-03)
+
+**Working branch:** `feature/face-only-firestore-ekyc` (branched from `feature/tv1-phase-1`; no direct write to the source branch).
+
+### Implemented in source
+
+- Reused `FaceImageProcessor` (EXIF rotation, ML Kit largest-face detection/crop with bounded padding, resize, JPEG compression, Base64.NO_WRAP, SHA-256 and size checks).
+- Reworked `CustomerFaceKycActivity` to capture one still image only, show explicit face-data consent, save `biometric_faces/{uid}` directly in Cloud Firestore and read/decode the saved Base64 back into the screen.
+- `FaceFirestoreRepository` now submits `PENDING_REVIEW`, validates UID/image metadata/size, and provides safe Base64 JPEG decoding.
+- Replaced Officer review with a direct Firestore flow: load Customer profile + `biometric_faces/{uid}`, render the Base64 image, then update only review fields to `APPROVED` or `REJECTED`; rejection requires a meaningful note.
+- Updated Officer dashboard/customer management and Customer home/profile to read status from `biometric_faces`. Customer Profile now opens the still-image enrollment Activity.
+- Updated high-value transaction camera flow to stop before opening the camera unless the signed-in Customer has an Officer-approved `biometric_faces/{uid}` record.
+- Firestore Rules now allow a Customer to create only their own `PENDING_REVIEW` record, resubmit only an older image-only/rejected record, and allow an active Officer to make one decision without editing the captured evidence. High-value transaction rules also require the authenticated Customer's face record to be `APPROVED`.
+- Added Firestore Rules tests for Customer submission/read restrictions, Officer list/read/approve/reject restrictions, immutable image evidence, and high-value transaction denial while face KYC is pending.
+- Added GitHub Actions jobs for Firestore Rules Emulator tests and Android `:app:assembleDebug` + `:app:testDebugUnitTest` when the relevant PR paths change.
+
+### Removed from this eKYC source path
+
+- Removed Customer video capture and all Android FPT AI / Storage calls from the face KYC flow.
+- Removed the obsolete Officer-assisted Storage registration Activity and layout.
+- Removed the Android Firebase Storage SDK dependency and Storage emulator setup; removed CameraX Video dependency.
+- Removed old Functions exports `registerCustomerKyc`, `submitCustomerFaceKyc`, `reviewCustomerKyc`, the FPT/Storage KYC implementation and its validation test/module; removed Storage rules/config from Firebase project source.
+- Non-eKYC Cloud Functions remain because existing Customer profile and Officer customer-management screens still call them. The new face-enrollment/review flow does not call Cloud Functions.
+
+### Important limitation — face matching is not complete
+
+- There is no licensed `mobilefacenet.tflite` / face-recognition model asset in the repository.
+- This change stores a cropped face JPEG, **not** a face embedding. ML Kit detects/crops a face; it does not identify a person or compare two captures.
+- The existing T30 blink/head-turn interaction challenge remains client-side and is now gated by Officer approval, but it does not compare the live camera capture to the enrolled Firestore image. Do not describe this as a completed biometric identity match or production-grade liveness verification.
+- A model artifact with verified redistribution rights, documented preprocessing and tested threshold must be selected before implementing actual template-to-live matching.
+
+### Static checks and outstanding validation
+
+- Cross-checked Java `R.id` references against all three affected face/Officer layouts; only `android.R.id.content` appeared as an expected platform ID.
+- Scanned all 71 Android Java source files for Firebase Storage SDK, Storage upload and CameraX video references; no remaining app code references were found. Firebase Functions remains in non-eKYC Customer/Officer flows.
+- Confirmed the Firebase project config no longer declares Storage, the Android default is `useFirebaseEmulators=false`, and the transaction threshold helper checks the approved biometric document.
+- **Not run in this environment:** Gradle build, Android unit tests, Firestore Rules Emulator tests, Functions build/test, emulator/device camera testing or physical-device transaction acceptance. GitHub Actions were configured, but no PR CI result is available yet.
+- No Firebase Rules/Functions/Storage deployment, no live Firestore record write, no seed-data operation and no billing-plan change was performed.
+
+### Owner validation commands
+
+```bash
+git fetch origin
+git switch feature/face-only-firestore-ekyc
+git pull --ff-only origin feature/face-only-firestore-ekyc
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+
+cd firestore-tests
+npm ci
+npm test
+
+cd ../functions
+npm ci
+npm test
+```
+
+Do not deploy Firestore Rules or any Firebase function as part of this branch until tests pass and the Project Owner explicitly approves.
+
+**T10 status: IMPLEMENTED IN FEATURE BRANCH — BUILD / RULES TEST / DEVICE VALIDATION PENDING; TRUE FACE EMBEDDING MATCHING NOT YET IMPLEMENTED.**
