@@ -93,8 +93,12 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         videoView = findViewById(R.id.vv_face_review_video);
         videoView.setOnPreparedListener(player -> {
             if (isFinishing() || isDestroyed()) return;
+            setText(tvVideoStatus, "Video đã sẵn sàng. Nhấn Play và xem hết video trước khi xét duyệt.");
+        });
+        videoView.setOnCompletionListener(player -> {
+            if (isFinishing() || isDestroyed()) return;
             videoLoaded = true;
-            setText(tvVideoStatus, "Video đã sẵn sàng. Phát video để xem bằng chứng khách hàng gửi.");
+            setText(tvVideoStatus, "Đã phát hết video Face Liveness.");
             updateDecisionButtons();
         });
         videoView.setOnErrorListener((player, what, extra) -> {
