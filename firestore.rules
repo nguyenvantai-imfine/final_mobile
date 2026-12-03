@@ -10,6 +10,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(uid);
     }
 
+    function faceEnrollmentPath(uid) {
+      return /databases/$(database)/documents/biometric_faces/$(uid);
+    }
+
     function hasProfile() {
       return signedIn() && exists(userPath(request.auth.uid));
     }
@@ -26,13 +30,17 @@ service cloud.firestore {
       return activeUser() && currentUser().role == 'OFFICER';
     }
 
-    // T30 demo gate: the recorded face-check flag must match the current
-    // threshold in config/limits. This validates ledger consistency; it is
-    // not cryptographic proof that ML Kit ran on a trusted device.
+    // Officer approval is required before any high-value demo transaction.
+    function approvedFaceEnrollment(uid) {
+      let facePath = faceEnrollmentPath(uid);
+      return exists(facePath) && get(facePath).data.kycStatus == 'APPROVED';
+    }
+
+    // T30 demo gate: this validates ledger consistency and prior Officer approval;
+    // it does not prove the live camera challenge ran on an untampered device.
     function faceVerificationMatchesThreshold(amount, faceVerified) {
       let limitsPath = /databases/$(database)/documents/config/limits;
       let limits = get(limitsPath).data;
-      let biometricPath = /databases/$(database)/documents/biometric_faces/$(request.auth.uid);
       return exists(limitsPath)
         && limits.highValueThreshold is int
         && limits.highValueThreshold > 0
@@ -40,9 +48,7 @@ service cloud.firestore {
         && amount > 0
         && faceVerified is bool
         && (amount >= limits.highValueThreshold
-          ? faceVerified == true
-            && exists(biometricPath)
-            && get(biometricPath).data.kycStatus == 'APPROVED'
+          ? faceVerified == true && approvedFaceEnrollment(request.auth.uid)
           : faceVerified == false);
     }
 
@@ -173,6 +179,35 @@ service cloud.firestore {
           || (request.resource.data.address is string
             && request.resource.data.address.trim().size() >= 5
             && request.resource.data.address.trim().size() <= 200));
+    }
+
+    // Customer may mirror only PENDING while the corresponding biometric face
+    // document is created or resubmitted in the same atomic Firestore batch.
+    function customerFaceKycPendingMirrorUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && resource.data.role == 'CUSTOMER'
+        && changed.hasAll(['kycStatus', 'updatedAt'])
+        && changed.hasOnly(['kycStatus', 'updatedAt'])
+        && request.resource.data.kycStatus == 'PENDING'
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(faceEnrollmentPath(uid))
+        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == 'PENDING_REVIEW';
+    }
+
+    // Officer may mirror APPROVED/REJECTED only when the face record changes
+    // to the same state in the very same atomic batch.
+    function officerFaceKycMirrorUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return officer()
+        && resource.data.role == 'CUSTOMER'
+        && changed.hasAll(['kycStatus', 'updatedAt'])
+        && changed.hasOnly(['kycStatus', 'updatedAt'])
+        && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
+        && request.resource.data.updatedAt == request.time
+        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == request.resource.data.kycStatus;
     }
 
     function ownsAccount(accountId) {
@@ -1269,7 +1304,9 @@ service cloud.firestore {
       allow get: if self(uid) || officer();
       allow list: if officer();
       allow create, delete: if false;
-      allow update: if customerProfileUpdate(uid);
+      allow update: if customerProfileUpdate(uid)
+        || customerFaceKycPendingMirrorUpdate(uid)
+        || officerFaceKycMirrorUpdate(uid);
 
       // A customer may append only their own user-authored chat messages.
       match /chat_messages/{messageId} {
@@ -1339,14 +1376,14 @@ service cloud.firestore {
       return data.keys().hasAll([
           'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
           'sha256', 'mimeType', 'schemaVersion', 'consentAccepted',
-          'consentVersion', 'kycStatus', 'submittedAt', 'updatedAt',
-          'reviewedBy', 'reviewedAt', 'reviewNote'
+          'consentVersion', 'consentAcceptedAt', 'kycStatus',
+          'submittedAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'reviewNote'
         ])
         && data.keys().hasOnly([
           'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
           'sha256', 'mimeType', 'schemaVersion', 'consentAccepted',
-          'consentVersion', 'kycStatus', 'submittedAt', 'updatedAt',
-          'reviewedBy', 'reviewedAt', 'reviewNote'
+          'consentVersion', 'consentAcceptedAt', 'kycStatus',
+          'submittedAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'reviewNote'
         ])
         && data.userId == uid
         && data.faceBase64 is string
@@ -1356,19 +1393,20 @@ service cloud.firestore {
         && data.height is int && data.height >= 1 && data.height <= 200
         && data.jpegSizeBytes is int
         && data.jpegSizeBytes > 0 && data.jpegSizeBytes <= 307200
-        && data.sha256 is string && data.sha256.size() == 64
+        && data.sha256 is string
+        && data.sha256.matches('^[a-f0-9]{64}$')
         && data.mimeType == 'image/jpeg'
         && data.schemaVersion == 1
         && data.consentAccepted == true
-        && data.consentVersion is string
-        && data.consentVersion.size() >= 1
-        && data.consentVersion.size() <= 80
+        && data.consentVersion == 'FACE_ONLY_V3_2026-12'
         && data.kycStatus == 'PENDING_REVIEW'
+        && data.consentAcceptedAt == request.time
         && data.submittedAt == request.time
         && data.updatedAt == request.time
         && data.reviewedBy == null
         && data.reviewedAt == null
-        && data.reviewNote == '';
+        && data.reviewNote == null
+        && getAfter(userPath(uid)).data.kycStatus == 'PENDING';
     }
 
     function validOfficerBiometricDecision() {
@@ -1376,14 +1414,20 @@ service cloud.firestore {
       return officer()
         && resource.data.kycStatus == 'PENDING_REVIEW'
         && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
-        && changedKeys.hasAll(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote'])
-        && changedKeys.hasOnly(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote'])
+        && changedKeys.hasAll([
+          'kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote', 'updatedAt'
+        ])
+        && changedKeys.hasOnly([
+          'kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote', 'updatedAt'
+        ])
         && request.resource.data.reviewedBy == request.auth.uid
         && request.resource.data.reviewedAt == request.time
+        && request.resource.data.updatedAt == request.time
         && request.resource.data.reviewNote is string
         && request.resource.data.reviewNote.size() <= 500
+        && getAfter(userPath(uid)).data.kycStatus == request.resource.data.kycStatus
         && (request.resource.data.kycStatus == 'APPROVED'
-          || request.resource.data.reviewNote.trim().size() >= 5);
+          || request.resource.data.reviewNote.size() >= 5);
     }
 
     function validCustomerBiometricResubmission(uid) {
@@ -1391,21 +1435,18 @@ service cloud.firestore {
       return self(uid)
         && activeUser()
         && currentUser().role == 'CUSTOMER'
-        // Allow migration of the older image-only record (no status field),
-        // or a fresh retry after an Officer rejection. Never overwrite pending/approved evidence.
-        && (!('kycStatus' in resource.data)
+        && (!resource.data.keys().hasAny(['kycStatus'])
           || resource.data.kycStatus in ['REJECTED', 'NOT_SUBMITTED', 'NONE'])
         && changedKeys.hasOnly([
           'faceBase64', 'width', 'height', 'jpegSizeBytes', 'sha256',
           'mimeType', 'schemaVersion', 'consentAccepted', 'consentVersion',
-          'kycStatus', 'submittedAt', 'updatedAt', 'reviewedBy',
-          'reviewedAt', 'reviewNote'
+          'consentAcceptedAt', 'kycStatus', 'submittedAt', 'updatedAt',
+          'reviewedBy', 'reviewedAt', 'reviewNote'
         ])
         && validBiometricSubmission(uid);
     }
 
     match /biometric_faces/{uid} {
-      // Owner reads their own KYC record. Active officers can list/review records.
       allow get: if self(uid) || officer();
       allow list: if officer();
       allow create: if self(uid)
