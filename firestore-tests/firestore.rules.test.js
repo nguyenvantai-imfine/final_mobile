@@ -1924,6 +1924,21 @@ describe("T41 face enrollment and Officer review rules", () => {
       updatedAt: serverTimestamp()
     }));
 
+    const tamperBatch = writeBatch(officer);
+    tamperBatch.update(doc(officer, "biometric_faces/bob"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "",
+      updatedAt: serverTimestamp(),
+      faceBase64: "officer-must-not-change-customer-image"
+    });
+    tamperBatch.update(doc(officer, "users/bob"), {
+      kycStatus: "APPROVED",
+      updatedAt: serverTimestamp()
+    });
+    await assertFails(tamperBatch.commit());
+
     const reviewBatch = writeBatch(officer);
     reviewBatch.update(doc(officer, "biometric_faces/bob"), {
       kycStatus: "APPROVED",
