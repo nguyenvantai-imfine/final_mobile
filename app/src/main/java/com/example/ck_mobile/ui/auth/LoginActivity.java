@@ -246,6 +246,10 @@ public class LoginActivity extends AppCompatActivity {
                     if (e instanceof FirebaseNetworkException) {
                         showBannerError("Lỗi kết nối mạng. Vui lòng thử lại.");
                     } else if (e instanceof FirebaseAuthInvalidUserException
+                            && "ERROR_USER_DISABLED".equals(((FirebaseAuthInvalidUserException) e).getErrorCode())) {
+                        // Officer locked this customer: Auth account is disabled. Not a wrong-password attempt.
+                        showBannerError("Tài khoản của bạn đang bị khóa. Vui lòng liên hệ ngân hàng.");
+                    } else if (e instanceof FirebaseAuthInvalidUserException
                             || e instanceof FirebaseAuthInvalidCredentialsException) {
                         recordFailedAttempt("Email hoặc mật khẩu không đúng.", true);
                     } else {

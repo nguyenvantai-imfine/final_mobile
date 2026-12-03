@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, Firestore, Transaction, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { ProfileValidationError, parseOfficerCustomerProfile, parseStatusChange } from "./customerValidation";
 
 const REGION = "asia-southeast1";
 
@@ -15,18 +16,19 @@ async function requireOfficer(uid: string | undefined) {
   return { db, officer: snap.data() || {} };
 }
 
-function validateProfile(data: any, creating: boolean) {
-  const fullName = typeof data?.fullName === "string" ? data.fullName.trim() : "";
-  const email = typeof data?.email === "string" ? data.email.trim().toLowerCase() : "";
-  const phoneRaw = typeof data?.phone === "string" ? data.phone.trim().replace(/[\s\-().]/g, "") : "";
-  const phone = phoneRaw.startsWith("+84") ? "0" + phoneRaw.slice(3)
-    : phoneRaw.startsWith("84") && phoneRaw.length >= 10 ? "0" + phoneRaw.slice(2) : phoneRaw;
-  const address = typeof data?.address === "string" ? data.address.trim() : "";
-  if (fullName.length < 2 || fullName.length > 80) throw new HttpsError("invalid-argument", "Họ tên phải từ 2 đến 80 ký tự.");
-  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 120) throw new HttpsError("invalid-argument", "Email không hợp lệ.");
-  if (!/^0\d{9,10}$/.test(phone)) throw new HttpsError("invalid-argument", "Số điện thoại Việt Nam không hợp lệ.");
-  if (address.length < 5 || address.length > 200) throw new HttpsError("invalid-argument", "Địa chỉ phải từ 5 đến 200 ký tự.");
-  return { fullName, email, phone, address };
+function validateProfile(data: any) {
+  try {
+    return parseOfficerCustomerProfile(data);
+  } catch (error) {
+    if (error instanceof ProfileValidationError) throw new HttpsError("invalid-argument", error.message);
+    throw error;
+  }
+}
+
+/** Phone numbers must be unique across every customer, not only demo ones with a login_lookup alias. */
+async function phoneTakenByOther(tx: Transaction, db: Firestore, phone: string, uid: string) {
+  const snap = await tx.get(db.collection("users").where("phone", "==", phone).limit(2));
+  return snap.docs.some((doc) => doc.id !== uid);
 }
 
 function audit(actorUid: string, action: string, targetId: string, detail: string,
@@ -50,7 +52,7 @@ export const createOfficerCustomerProfile = onCall({ region: REGION }, async (re
   const actorUid = request.auth!.uid;
   const uid = typeof request.data?.uid === "string" ? request.data.uid.trim() : "";
   if (!uid) throw new HttpsError("invalid-argument", "Thiếu UID khách hàng.");
-  const profile = validateProfile(request.data, true);
+  const profile = validateProfile(request.data);
   const authUser = await getAuth().getUser(uid).catch(() => null);
   if (!authUser || authUser.email?.toLowerCase() !== profile.email) {
     throw new HttpsError("failed-precondition", "Email Firebase Authentication không khớp hồ sơ khách hàng.");
@@ -69,13 +71,15 @@ export const createOfficerCustomerProfile = onCall({ region: REGION }, async (re
       tx.get(userRef), tx.get(phoneLookupRef), tx.get(accountRef), tx.get(accountLookupRef)
     ]);
     if (existingUser.exists) throw new HttpsError("already-exists", "UID khách hàng đã tồn tại.");
-    if (existingPhone.exists) throw new HttpsError("already-exists", "Số điện thoại đã được sử dụng.");
+    if (existingPhone.exists || await phoneTakenByOther(tx, db, profile.phone, uid)) {
+      throw new HttpsError("already-exists", "Số điện thoại đã được sử dụng.");
+    }
     if (existingAccount.exists || existingAccountLookup.exists) throw new HttpsError("already-exists", "Không tạo được số tài khoản, vui lòng thử lại.");
 
     tx.create(userRef, {
       fullName: profile.fullName, email: profile.email, phone: profile.phone,
       address: profile.address, accountNumber, role: "CUSTOMER", status: "ACTIVE",
-      kycStatus: "PENDING", createdAt: FieldValue.serverTimestamp(),
+      kycStatus: "NONE", createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp(), createdBy: actorUid, isDemo
     });
     tx.create(accountRef, {
@@ -107,7 +111,7 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
   const actorUid = request.auth!.uid;
   const uid = typeof request.data?.uid === "string" ? request.data.uid.trim() : "";
   if (!uid) throw new HttpsError("invalid-argument", "Thiếu UID khách hàng.");
-  const profile = validateProfile(request.data, false);
+  const profile = validateProfile(request.data);
   const authUser = await getAuth().getUser(uid).catch(() => null);
   if (!authUser || authUser.email?.toLowerCase() !== profile.email) {
     throw new HttpsError("failed-precondition", "Email Firebase Authentication không khớp hồ sơ khách hàng.");
@@ -126,7 +130,8 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
     const oldPhoneRef = oldPhone ? db.collection("login_lookup").doc("phone_" + oldPhone) : null;
     const phoneSnap = await tx.get(newPhoneRef);
     const oldPhoneSnap = oldPhoneRef && oldPhone !== profile.phone ? await tx.get(oldPhoneRef) : null;
-    if (phoneSnap.exists && phoneSnap.get("uid") !== uid) {
+    if ((phoneSnap.exists && phoneSnap.get("uid") !== uid)
+        || await phoneTakenByOther(tx, db, profile.phone, uid)) {
       throw new HttpsError("already-exists", "Số điện thoại đã được sử dụng.");
     }
     tx.update(userRef, {
@@ -154,12 +159,14 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
 export const setOfficerCustomerStatus = onCall({ region: REGION }, async (request) => {
   const { db } = await requireOfficer(request.auth?.uid);
   const actorUid = request.auth!.uid;
-  const uid = typeof request.data?.uid === "string" ? request.data.uid.trim() : "";
-  const status = request.data?.status;
-  const reason = typeof request.data?.reason === "string" ? request.data.reason.trim() : "";
-  if (!uid || !["ACTIVE", "LOCKED"].includes(status) || reason.length < 5 || reason.length > 200) {
-    throw new HttpsError("invalid-argument", "Trạng thái hoặc lý do khóa/mở khóa không hợp lệ.");
+  let change;
+  try {
+    change = parseStatusChange(request.data);
+  } catch (error) {
+    if (error instanceof ProfileValidationError) throw new HttpsError("invalid-argument", error.message);
+    throw error;
   }
+  const { uid, status, reason } = change;
   const userRef = db.collection("users").doc(uid);
   const auditRef = db.collection("audit_logs").doc();
   const userSnap = await userRef.get();
@@ -173,6 +180,8 @@ export const setOfficerCustomerStatus = onCall({ region: REGION }, async (reques
   const accountNumber = userSnap.get("accountNumber");
   // Disable Firebase Authentication as well as the Firestore profile so a locked customer cannot sign in.
   await getAuth().updateUser(uid, { disabled: status === "LOCKED" });
+  // Cut off sessions that are already signed in when locking.
+  if (status === "LOCKED") await getAuth().revokeRefreshTokens(uid);
   try {
     await db.runTransaction(async (tx) => {
       const current = await tx.get(userRef);
