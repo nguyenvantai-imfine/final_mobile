@@ -1388,7 +1388,10 @@ service cloud.firestore {
       return self(uid)
         && activeUser()
         && currentUser().role == 'CUSTOMER'
-        && resource.data.kycStatus == 'REJECTED'
+        // Allow migration of the older image-only record (no status field),
+        // or a fresh retry after an Officer rejection. Never overwrite pending/approved evidence.
+        && (!('kycStatus' in resource.data)
+          || resource.data.kycStatus in ['REJECTED', 'NOT_SUBMITTED', 'NONE'])
         && changedKeys.hasOnly([
           'faceBase64', 'width', 'height', 'jpegSizeBytes', 'sha256',
           'mimeType', 'schemaVersion', 'consentAccepted', 'consentVersion',
