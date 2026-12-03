@@ -960,15 +960,22 @@ describe("Direct Firestore face KYC", () => {
       mimeType: "image/jpeg",
       schemaVersion: 1,
       consentAccepted: true,
-      consentVersion: "FACE_IMAGE_REVIEW_V1_2026-12",
+      consentVersion: "FACE_ONLY_V3_2026-12",
+      consentAcceptedAt: serverTimestamp(),
       kycStatus: "PENDING_REVIEW",
       submittedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       reviewedBy: null,
       reviewedAt: null,
-      reviewNote: ""
+      reviewNote: null
     };
-    await assertSucceeds(setDoc(doc(db, "biometric_faces/carol"), payload));
+    const batch = writeBatch(db);
+    batch.set(doc(db, "biometric_faces/carol"), payload);
+    batch.update(doc(db, "users/carol"), {
+      kycStatus: "PENDING",
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
     await assertFails(updateDoc(doc(db, "biometric_faces/carol"), {
       kycStatus: "APPROVED"
     }));
@@ -993,12 +1000,19 @@ describe("Direct Firestore face KYC", () => {
 
   it("allows an Officer to approve a pending record without editing the face evidence", async () => {
     const db = officerDb();
-    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "biometric_faces/bob"), {
       kycStatus: "APPROVED",
       reviewedBy: "officer",
       reviewedAt: serverTimestamp(),
-      reviewNote: "Đã kiểm tra ảnh"
-    }));
+      reviewNote: "Đã kiểm tra ảnh",
+      updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, "users/bob"), {
+      kycStatus: "APPROVED",
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
     const updated = await assertSucceeds(getDoc(doc(db, "biometric_faces/bob")));
     assert.equal(updated.get("kycStatus"), "APPROVED");
     assert.equal(updated.get("faceBase64"), "valid-placeholder-base64");
@@ -1006,18 +1020,23 @@ describe("Direct Firestore face KYC", () => {
 
   it("allows an Officer to reject only with a meaningful review note", async () => {
     const db = officerDb();
-    await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
-      kycStatus: "REJECTED",
-      reviewedBy: "officer",
-      reviewedAt: serverTimestamp(),
-      reviewNote: "bad"
-    }));
-    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
-      kycStatus: "REJECTED",
-      reviewedBy: "officer",
-      reviewedAt: serverTimestamp(),
-      reviewNote: "Ảnh không rõ khuôn mặt"
-    }));
+    const rejectedBatch = (note) => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, "biometric_faces/bob"), {
+        kycStatus: "REJECTED",
+        reviewedBy: "officer",
+        reviewedAt: serverTimestamp(),
+        reviewNote: note,
+        updatedAt: serverTimestamp()
+      });
+      batch.update(doc(db, "users/bob"), {
+        kycStatus: "REJECTED",
+        updatedAt: serverTimestamp()
+      });
+      return batch;
+    };
+    await assertFails(rejectedBatch("bad").commit());
+    await assertSucceeds(rejectedBatch("Ảnh không rõ khuôn mặt").commit());
   });
 
   it("denies customers changing their face after submission and denies customer approval", async () => {
@@ -1035,12 +1054,19 @@ describe("Direct Firestore face KYC", () => {
     await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
       faceBase64: "tampered"
     }));
-    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
+    const batch = writeBatch(db);
+    batch.update(doc(db, "biometric_faces/bob"), {
       kycStatus: "APPROVED",
       reviewedBy: "officer",
       reviewedAt: serverTimestamp(),
-      reviewNote: ""
-    }));
+      reviewNote: "",
+      updatedAt: serverTimestamp()
+    });
+    batch.update(doc(db, "users/bob"), {
+      kycStatus: "APPROVED",
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
     await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
       kycStatus: "REJECTED",
       reviewedBy: "officer",
