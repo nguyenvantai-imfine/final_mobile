@@ -1330,6 +1330,99 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Compact face image profile. Customers can write only their own
+    // bounded JPEG/Base64 record; Officers can read one record for review.
+    // The KYC callable copies an immutable snapshot into kyc/{uid}.
+    match /biometric_faces/{uid} {
+      allow get: if self(uid) || officer();
+      allow list: if false;
+      allow create, update: if self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && request.resource.data.keys().hasAll([
+          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+          'sha256', 'mimeType', 'schemaVersion', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+          'sha256', 'mimeType', 'schemaVersion', 'updatedAt'
+        ])
+        && request.resource.data.userId == uid
+        && request.resource.data.faceBase64 is string
+        && request.resource.data.faceBase64.size() > 0
+        && request.resource.data.faceBase64.size() <= 409600
+        && request.resource.data.width is int
+        && request.resource.data.width >= 1
+        && request.resource.data.width <= 200
+        && request.resource.data.height is int
+        && request.resource.data.height >= 1
+        && request.resource.data.height <= 200
+        && request.resource.data.jpegSizeBytes is int
+        && request.resource.data.jpegSizeBytes > 0
+        && request.resource.data.jpegSizeBytes <= 307200
+        && request.resource.data.sha256 is string
+        && request.resource.data.sha256.matches('^[a-f0-9]{64}
+
+    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
+    match /otp/{otpId} {
+      allow read, write: if false;
+    }
+
+    match /loan_installments/{installmentId} {
+      allow get, list: if officer() || ownsAccount(resource.data.accountId);
+      allow create, update, delete: if false;
+    }
+
+    match /rates/{rateId} {
+      allow get, list: if activeUser();
+      allow update: if validSavingRateUpdate(rateId);
+      allow create, delete: if false;
+    }
+
+    match /service_catalog/{serviceId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /utility_catalog/{itemId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /banks/{bankCode} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if officer();
+      allow create: if validSavingRateAuditCreate(logId);
+      allow update, delete: if false;
+    }
+
+    // Deny everything not explicitly included above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+)
+        && request.resource.data.mimeType == 'image/jpeg'
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /kyc/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
