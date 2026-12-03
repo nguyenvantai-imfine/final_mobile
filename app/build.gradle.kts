@@ -59,7 +59,6 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
-    implementation(libs.camera.video)
     implementation(libs.mlkit.face.detection)
     implementation(libs.exifInterface)
     testImplementation(libs.junit)
@@ -68,7 +67,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-storage")
     implementation("com.google.firebase:firebase-functions")
 
     implementation("androidx.lifecycle:lifecycle-viewmodel:2.8.7")
