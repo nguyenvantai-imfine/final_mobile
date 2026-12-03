@@ -36,6 +36,13 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Set up Java for the Firestore Emulator
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+
       - name: Validate JSON configuration
         run: |
           node -e "JSON.parse(require('fs').readFileSync('firebase.json', 'utf8'))"
@@ -48,6 +55,12 @@ jobs:
 
       - name: Run seed dry-run without credentials
         run: node firebase-seed/seed.js
+
+      - name: Run Firestore Security Rules tests
+        working-directory: firestore-tests
+        run: |
+          npm ci
+          npm test
 
       - name: Ensure local credentials are ignored
         run: |
