@@ -188,7 +188,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
         EditText name = dialogField(form, "Họ và tên", customer.fullName, InputType.TYPE_CLASS_TEXT);
-        EditText email = dialogField(form, "Email", customer.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText email = dialogField(form, "Email (không thể thay đổi tại màn hình này)", customer.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);\n        email.setEnabled(false);
         EditText phone = dialogField(form, "Số điện thoại", customer.phone, InputType.TYPE_CLASS_PHONE);
         EditText address = dialogField(form, "Địa chỉ", customer.address, InputType.TYPE_CLASS_TEXT);
         new AlertDialog.Builder(this).setTitle("Cập nhật khách hàng").setView(form)
