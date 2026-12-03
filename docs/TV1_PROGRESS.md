@@ -4088,3 +4088,23 @@ Then install the freshly built APK and test sign-in using an existing Firebase A
 - `74edd44f9d7d0c8b1323dae8d1a50d0826f9085b` — documented live validation policy.
 - `14c5f60da0c40420f00dae58f4fa9b2bf6839ee5` — removed Emulator CI workflow.
 - `fa5b00f95523b3824aad2a8b90cba94c85c5039f` — removed nested Emulator config.
+
+
+---
+
+## T41 — Face-only eKYC on live Firebase Cloud Firestore (2026-12-03)
+
+- Replaced the Customer eKYC flow with a single still selfie. CameraX no longer records video; on-device ML Kit detects/crops the face and the processor creates a compact JPEG/Base64 payload.
+- Customer writes `biometric_faces/{uid}` with consent metadata and `PENDING_REVIEW`; `users/{uid}.kycStatus = PENDING` is mirrored in the same Firestore batch.
+- Officer directly loads the Base64 image from Cloud Firestore and records `APPROVED`/`REJECTED` plus reviewer metadata, atomically mirroring the Customer status.
+- Removed FPT AI eKYC, Firebase Storage usage/config/dependency, CameraX Video dependency and old eKYC Cloud Function implementation. Unrelated non-eKYC callable functions remain where other app screens still depend on them.
+- The feature branch keeps the current TV1 Firestore Rules (including paired user/face status writes and the approved-face check for high-value transactions) and the matching T41 test source for archival reference.
+- No verified MobileFaceNet/TFLite model or face embedding comparison is present. The transaction camera step remains a local demo blink/head-turn challenge and is not production-grade biometric identity authentication.
+
+### Live Firebase connection and safety
+
+- The application uses the real Firebase project `ebank-final` from `app/google-services.json`, validates that project ID at Application startup and initializes Auth/Cloud Firestore via Firebase SDK default cloud endpoints.
+- Android Emulator routing flags/hosts are removed. Root `firebase.json` contains no Emulator or Storage configuration.
+- Follow the Project Owner's T42 policy: do not run Firestore Emulator or old `npm test` rules fixtures; they use isolated synthetic data and are not the active live database. Never run rules-disabled test setup against production.
+- Checked-in `firestore.rules` remains source-only until the Project Owner reviews and explicitly deploys it to `ebank-final`. No Rules/Functions deployment, live Firestore write, data seed or customer biometric mutation was done by this branch.
+- Android build/JVM unit CI is separate from live Firestore access; a passing build does not prove live Rules are deployed or a real Firestore read/write has succeeded.

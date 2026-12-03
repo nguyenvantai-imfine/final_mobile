@@ -255,3 +255,21 @@ The Owner reported that T30 face verification flow was still failing after the c
 - Firestore Rules now enforce the mutually exclusive verification flags and validate against config/limits.highValueThreshold
 
 **Important reminder:** This remains a demo-only client-side face challenge, not trusted biometric authentication. A modified client can forge the flag. Never use for real funds or production banking.
+
+
+## 12. Firestore-only face enrollment and approval gate — 2026-12-03
+
+This addendum supersedes the older profile-enrollment entry point described above.
+
+- Customer Profile's camera action now opens `CustomerFaceKycActivity`, the still-image enrollment flow.
+- CameraX captures one front-camera JPEG. `FaceImageProcessor` applies EXIF orientation, uses ML Kit to detect/crop the largest face, resizes/compresses the image and encodes it as Base64.
+- The Customer stores the evidence directly in `biometric_faces/{uid}` with `kycStatus: PENDING_REVIEW`. No video is recorded or uploaded.
+- Officer review reads and decodes `faceBase64` from the same document, then writes only `kycStatus`, `reviewedBy`, `reviewedAt` and `reviewNote`.
+- Firestore Rules allow Customer create and rejected-record resubmission, Officer read/list and a one-time decision from `PENDING_REVIEW`. Customers cannot approve themselves and Officers cannot edit the image evidence.
+- Customer home/profile status and the Officer dashboard now read from `biometric_faces`; the legacy `kyc/{uid}` collection remains read-only for compatibility.
+- The high-value transaction path first requires `biometric_faces/{uid}.kycStatus == APPROVED`. The inclusive configured threshold remains `amount >= config/limits.highValueThreshold`.
+- The previous FPT AI KYC callables, FPT validation module/tests, Storage-backed Officer registration screen, Firebase Storage app dependency and Storage project configuration have been removed from this source branch. Other non-eKYC callables remain because existing profile/customer-management features use them.
+
+**Capability boundary:** the stored data is a cropped face image, not a MobileFaceNet embedding. ML Kit detects/crops faces but does not identify a person. The current T30 transaction camera screen still performs the existing local blink/head-turn challenge and now requires Officer approval first, but it does not compare the live capture with the stored enrollment image. This remains a coursework/demo gate, not production biometric authentication.
+
+**Validation status for this addendum:** Java/XML resource IDs were source-checked. Android Gradle build, JUnit, Firestore Rules Emulator tests and physical-device acceptance have not yet been run in this environment. CI jobs were added to run Android build/unit tests and Firestore Rules tests when this branch is opened as a pull request. No Firebase Rules/Functions/Storage deployment or live Firestore write was performed.

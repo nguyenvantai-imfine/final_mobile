@@ -78,6 +78,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private File capturedImageFile;
     private volatile String lastUiKey = "";
     private boolean transactionAuthorizationMode;
+    private boolean transactionKycReady;
     private boolean officerRegistrationMode;
     private boolean preserveCapturedImageForCaller;
     private String targetCustomerUid;
@@ -86,7 +87,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted) {
-                    startCamera();
+                    if (!transactionAuthorizationMode || transactionKycReady) startCamera();
                 } else {
                     showDetectionMessage(
                             "Bạn chưa cấp quyền Camera. Hãy bật quyền Camera trong Cài đặt để tiếp tục.",
@@ -177,8 +178,8 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         tvCameraBadge.setText("Đang mở camera");
         if (transactionAuthorizationMode) {
             TextView title = findViewById(R.id.tv_face_customer_name);
-            if (title != null) title.setText("Xác thực giao dịch giá trị cao (demo)");
-            tvCustomerCccd.setText("Kiểm tra thao tác khuôn mặt • Không xác minh danh tính");
+            if (title != null) title.setText("Thử thách camera cho giao dịch giá trị cao (demo)");
+            tvCustomerCccd.setText("Hồ sơ eKYC đã duyệt • Không so khớp ảnh tham chiếu");
         } else if (officerRegistrationMode) {
             TextView title = findViewById(R.id.tv_face_customer_name);
             if (title != null) title.setText("Ghi nhận ảnh eKYC cho khách hàng (demo)");
@@ -186,17 +187,18 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         }
         loadCustomerDisplayName();
 
-        if (hasCameraPermission()) {
-            startCamera();
+        if (transactionAuthorizationMode) {
+            checkApprovedFaceKycBeforeCamera();
         } else {
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+            requestCameraForCapture();
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (hasCameraPermission() && !cameraBound && !cameraStartRequested) {
+        if (hasCameraPermission() && !cameraBound && !cameraStartRequested
+                && (!transactionAuthorizationMode || transactionKycReady)) {
             startCamera();
         }
     }
@@ -230,6 +232,71 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
             capturedImageFile.delete();
         }
         super.onDestroy();
+    }
+
+    /**
+     * High-value transaction capture is available only after an Officer-approved
+     * face record exists. This local blink/head-turn challenge still does not
+     * compare the live capture with the stored face or prove identity.
+     */
+    private void checkApprovedFaceKycBeforeCamera() {
+        FirebaseUser user = auth.getCurrentUser();
+        if (user == null) {
+            setResult(RESULT_CANCELED);
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
+        tvDetectionStatus.setText("Đang kiểm tra trạng thái eKYC đã được Officer phê duyệt...");
+        btnCapture.setEnabled(false);
+        FirebaseFirestore.getInstance()
+                .collection("biometric_faces")
+                .document(user.getUid())
+                .get()
+                .addOnSuccessListener(this, document -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    String status = document == null ? null : document.getString("kycStatus");
+                    String base64 = document == null ? null : document.getString("faceBase64");
+                    if (!"APPROVED".equalsIgnoreCase(status)
+                            || base64 == null || base64.trim().isEmpty()) {
+                        setResult(RESULT_CANCELED);
+                        showDetectionMessage(
+                                "Tài khoản chưa có hồ sơ khuôn mặt được Officer phê duyệt. Giao dịch chưa thể tiếp tục.",
+                                challengeState.getStage()
+                        );
+                        Toast.makeText(this,
+                                "Bạn cần đăng ký khuôn mặt và chờ Officer phê duyệt trước.",
+                                Toast.LENGTH_LONG).show();
+                        finish();
+                        return;
+                    }
+
+                    transactionKycReady = true;
+                    tvDetectionStatus.setText("Hồ sơ eKYC đã được phê duyệt. Bắt đầu thử thách camera.");
+                    requestCameraForCapture();
+                })
+                .addOnFailureListener(this, error -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    setResult(RESULT_CANCELED);
+                    showDetectionMessage(
+                            "Không thể xác minh trạng thái eKYC. Giao dịch đã bị dừng.",
+                            challengeState.getStage()
+                    );
+                    Toast.makeText(this,
+                            "Không tải được hồ sơ eKYC: " + safeMessage(error),
+                            Toast.LENGTH_LONG).show();
+                    finish();
+                });
+    }
+
+    private void requestCameraForCapture() {
+        if (transactionAuthorizationMode && !transactionKycReady) return;
+        if (hasCameraPermission()) {
+            startCamera();
+        } else {
+            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
+        }
     }
 
     private boolean hasCameraPermission() {

@@ -20,18 +20,25 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Stores compact face-image evidence and its manual-review state in Firestore.
- * The image is evidence for an Officer to inspect; it is not an identity proof.
+ * Stores one compact face image per customer in Cloud Firestore.
+ *
+ * The image is evidence for manual Officer review. Face detection does not
+ * identify a person and this repository deliberately does not claim liveness
+ * or face-match verification.
  */
-public final class FaceFirestoreRepository {
+public class FaceFirestoreRepository {
 
     public static final String COLLECTION = "biometric_faces";
+    public static final String STATUS_PENDING_REVIEW = "PENDING_REVIEW";
+    public static final String STATUS_APPROVED = "APPROVED";
+    public static final String STATUS_REJECTED = "REJECTED";
+    public static final String CONSENT_VERSION = "FACE_ONLY_V3_2026-12";
     public static final int MAX_BASE64_CHARS = 400 * 1024;
     private static final int MAX_JPEG_BYTES = 300 * 1024;
 
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
 
-    public void savePendingFace(
+    public void submitForOfficerReview(
             @NonNull String uid,
             @NonNull FaceImageData face,
             @NonNull String consentVersion,
@@ -41,20 +48,14 @@ public final class FaceFirestoreRepository {
         FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
         if (current == null || !uid.equals(current.getUid())) {
             onFailure.onFailure(new SecurityException(
-                    "Chỉ có thể lưu ảnh khuôn mặt của tài khoản đang đăng nhập."
+                    "Chỉ khách hàng đang đăng nhập mới được gửi ảnh khuôn mặt của chính mình."
             ));
             return;
         }
 
-        if (face.faceBase64 == null || face.faceBase64.isEmpty()
-                || face.faceBase64.length() > MAX_BASE64_CHARS
-                || face.width < 1 || face.width > 200
-                || face.height < 1 || face.height > 200
-                || face.jpegSizeBytes <= 0 || face.jpegSizeBytes > MAX_JPEG_BYTES
-                || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")
-                || !"FACE_ONLY_V3_2026-12".equals(consentVersion)) {
+        if (!isValidFace(face) || !CONSENT_VERSION.equals(consentVersion)) {
             onFailure.onFailure(new IllegalArgumentException(
-                    "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn Firestore."
+                    "Dữ liệu khuôn mặt hoặc phiên bản đồng ý không hợp lệ."
             ));
             return;
         }
@@ -68,16 +69,17 @@ public final class FaceFirestoreRepository {
         data.put("sha256", face.sha256);
         data.put("mimeType", "image/jpeg");
         data.put("schemaVersion", 1);
-        data.put("kycStatus", "PENDING_REVIEW");
         data.put("consentAccepted", true);
         data.put("consentVersion", consentVersion);
         data.put("consentAcceptedAt", FieldValue.serverTimestamp());
+        data.put("kycStatus", STATUS_PENDING_REVIEW);
         data.put("submittedAt", FieldValue.serverTimestamp());
         data.put("updatedAt", FieldValue.serverTimestamp());
         data.put("reviewedBy", null);
         data.put("reviewedAt", null);
         data.put("reviewNote", null);
 
+        // Keep the denormalized user status synchronized in the same atomic write.
         WriteBatch batch = firestore.batch();
         batch.set(firestore.collection(COLLECTION).document(uid), data);
         batch.update(
@@ -88,6 +90,18 @@ public final class FaceFirestoreRepository {
         batch.commit()
                 .addOnSuccessListener(unused -> onSuccess.onSuccess(null))
                 .addOnFailureListener(onFailure);
+    }
+
+    private boolean isValidFace(@Nullable FaceImageData face) {
+        return face != null
+                && face.faceBase64 != null
+                && !face.faceBase64.isEmpty()
+                && face.faceBase64.length() <= MAX_BASE64_CHARS
+                && face.width >= 1 && face.width <= 200
+                && face.height >= 1 && face.height <= 200
+                && face.jpegSizeBytes > 0 && face.jpegSizeBytes <= MAX_JPEG_BYTES
+                && face.sha256 != null
+                && face.sha256.matches("^[a-f0-9]{64}$");
     }
 
     public void loadOwnFace(

@@ -3,8 +3,6 @@ package com.example.ck_mobile.ui.customer;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -37,18 +35,21 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.File;
-import java.io.IOException;
-import java.util.concurrent.Executor;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+/**
+ * Customer face-image enrollment for manual Officer review.
+ *
+ * This screen does not record video, call FPT AI, upload to Firebase Storage,
+ * or claim biometric identity/liveness verification. It stores only a compact
+ * cropped JPEG as Base64 in biometric_faces/{uid}.
+ */
 public class CustomerFaceKycActivity extends BaseSecureActivity {
 
-    private static final String CONSENT_VERSION = "FACE_ONLY_V3_2026-12";
-
-    private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Executor mainExecutor = command -> mainHandler.post(command);
-    private final ExecutorService faceExecutor = Executors.newSingleThreadExecutor();
+    private static final String CONSENT_VERSION = FaceFirestoreRepository.CONSENT_VERSION;
+    private static final long MAX_SELFIE_BYTES = 5L * 1024L * 1024L;
 
     private FrameLayout cameraFrame;
     private PreviewView previewView;
@@ -62,17 +63,16 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
     private ProcessCameraProvider cameraProvider;
     private ImageCapture imageCapture;
+    private boolean consentAccepted;
+    private boolean cameraBound;
+    private boolean submissionInProgress;
+    private boolean mediaReady;
+
+    private File capturedSelfieFile;
     private FaceImageProcessor faceImageProcessor;
     private FaceFirestoreRepository faceFirestoreRepository;
     private FaceImageData pendingFaceData;
-    private File capturedSelfieFile;
-
-    private boolean consentAccepted;
-    private boolean cameraStartRequested;
-    private boolean cameraBound;
-    private boolean mediaReady;
-    private boolean submissionInProgress;
-    private boolean activityPaused;
+    private final ExecutorService faceExecutor = Executors.newSingleThreadExecutor();
 
     @Override
     protected String getRequiredRole() {
@@ -125,35 +125,49 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     }
 
     private void checkExistingKyc(@NonNull String uid) {
-        FirebaseFirestore.getInstance().collection(FaceFirestoreRepository.COLLECTION)
+        tvStatus.setText("Đang kiểm tra trạng thái hồ sơ eKYC...");
+        FirebaseFirestore.getInstance()
+                .collection(FaceFirestoreRepository.COLLECTION)
                 .document(uid)
                 .get()
-                .addOnSuccessListener(document -> {
+                .addOnSuccessListener(this, document -> {
                     if (isFinishing() || isDestroyed()) return;
                     String status = document.exists()
                             ? document.getString("kycStatus") : null;
-                    if ("PENDING_REVIEW".equalsIgnoreCase(status)) {
-                        showStatusDialog("Hồ sơ đang chờ Officer xét duyệt.");
-                    } else if ("APPROVED".equalsIgnoreCase(status)) {
-                        showStatusDialog("Hồ sơ khuôn mặt của bạn đã được Officer phê duyệt.");
+
+                    if (FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(status)) {
+                        showExistingStatus(
+                                "Hồ sơ đang chờ duyệt",
+                                "Ảnh khuôn mặt của bạn đã được gửi. Officer đang xem xét hồ sơ."
+                        );
+                    } else if (FaceFirestoreRepository.STATUS_APPROVED.equalsIgnoreCase(status)) {
+                        showExistingStatus(
+                                "Hồ sơ đã được phê duyệt",
+                                "Bạn đã hoàn tất bước đăng ký khuôn mặt. Không cần gửi lại."
+                        );
                     } else {
-                        if ("REJECTED".equalsIgnoreCase(status)) {
-                            tvStatus.setText("Hồ sơ trước đã bị từ chối. Bạn có thể chụp và gửi lại.");
+                        if (FaceFirestoreRepository.STATUS_REJECTED.equalsIgnoreCase(status)) {
+                            String note = document.getString("reviewNote");
+                            tvStatus.setText("Hồ sơ trước đã bị từ chối. "
+                                    + (note == null || note.trim().isEmpty()
+                                    ? "Bạn có thể chụp lại và gửi hồ sơ mới."
+                                    : "Lý do: " + note));
                         }
                         showConsentDialog();
                     }
                 })
-                .addOnFailureListener(error -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    tvStatus.setText("Không kiểm tra được trạng thái eKYC. Vui lòng thử lại.");
-                    Toast.makeText(this, safeMessage(error), Toast.LENGTH_LONG).show();
-                    btnCapture.setEnabled(false);
+                .addOnFailureListener(this, error -> {
+                    if (!isFinishing() && !isDestroyed()) {
+                        tvStatus.setText("Không kiểm tra được trạng thái hồ sơ. Vui lòng thử lại.");
+                        Toast.makeText(this, safeMessage(error), Toast.LENGTH_LONG).show();
+                        btnCapture.setEnabled(false);
+                    }
                 });
     }
 
-    private void showStatusDialog(@NonNull String message) {
+    private void showExistingStatus(String title, String message) {
         new MaterialAlertDialogBuilder(this)
-                .setTitle("Trạng thái xác thực khuôn mặt")
+                .setTitle(title)
                 .setMessage(message)
                 .setPositiveButton("Đóng", (dialog, which) -> finish())
                 .setCancelable(false)
@@ -168,19 +182,18 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
         TextView explanation = new TextView(this);
         explanation.setText(
-                "TDT Bank sẽ xử lý một ảnh khuôn mặt do bạn chụp để Officer xem xét thủ công.\n\n" +
-                "• ML Kit phát hiện khuôn mặt trên thiết bị; ứng dụng tự cắt vùng mặt, xoay đúng chiều, " +
-                "thu nhỏ và nén JPEG.\n" +
-                "• Ảnh JPEG được chuyển thành Base64 và lưu trực tiếp trong Cloud Firestore.\n" +
-                "• Luồng này không ghi video, không tải ảnh lên Firebase Storage và không gửi dữ liệu tới FPT AI.\n" +
-                "• Đây là hồ sơ ảnh khuôn mặt để Officer xem xét, không phải xác minh CCCD hoặc đối chiếu danh tính pháp lý.\n" +
-                "• Bạn có thể gửi lại hồ sơ nếu hồ sơ trước đó bị từ chối."
+                "TDT Bank sẽ xử lý ảnh khuôn mặt bạn chụp để lưu hồ sơ eKYC và để Officer xem xét thủ công.\n\n"
+                + "• Camera trước chụp một ảnh; ML Kit phát hiện khuôn mặt lớn nhất và ứng dụng cắt ảnh trên thiết bị.\n"
+                + "• Ảnh được thu nhỏ, nén JPEG và lưu dưới dạng Base64 trong Cloud Firestore.\n"
+                + "• Luồng này không ghi video, không dùng FPT AI, không tải ảnh lên Firebase Storage.\n"
+                + "• Phát hiện khuôn mặt không đồng nghĩa với xác minh danh tính hoặc chống giả mạo.\n"
+                + "• Nếu hồ sơ được duyệt, ứng dụng sẽ yêu cầu kiểm tra khuôn mặt trong luồng giao dịch giá trị cao; phần đối sánh sinh trắc học cần mô hình nhận diện được cấp phép và kiểm thử riêng."
         );
         explanation.setTextSize(14);
         content.addView(explanation);
 
         CheckBox consent = new CheckBox(this);
-        consent.setText("Tôi đã đọc và đồng ý cho xử lý, lưu ảnh khuôn mặt theo nội dung trên.");
+        consent.setText("Tôi đã đọc và đồng ý cho TDT Bank xử lý ảnh khuôn mặt theo nội dung trên.");
         consent.setPadding(0, dp(12), 0, 0);
         content.addView(consent);
 
@@ -221,27 +234,21 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
             startCamera();
         } else {
-            tvStatus.setText("Bạn chưa cấp quyền Camera. Không thể tiếp tục xác thực khuôn mặt.");
+            tvStatus.setText("Bạn chưa cấp quyền Camera. Không thể tiếp tục đăng ký khuôn mặt.");
         }
     }
 
     private void startCamera() {
-        if (!consentAccepted || cameraBound || cameraStartRequested || isFinishing() || activityPaused) return;
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                != PackageManager.PERMISSION_GRANTED) {
-            tvStatus.setText("Cần cấp quyền Camera để chụp ảnh khuôn mặt.");
-            return;
-        }
-        cameraStartRequested = true;
+        if (!consentAccepted || cameraBound || isFinishing()) return;
         tvStatus.setText("Đang khởi tạo camera trước...");
         ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
         future.addListener(() -> {
-            cameraStartRequested = false;
-            if (isFinishing() || isDestroyed() || activityPaused) return;
+            if (isFinishing() || isDestroyed()) return;
             try {
                 cameraProvider = future.get();
                 Preview preview = new Preview.Builder().build();
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
+
                 imageCapture = new ImageCapture.Builder()
                         .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
                         .build();
@@ -259,7 +266,8 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                 btnSubmit.setEnabled(mediaReady && !submissionInProgress);
                 tvStatus.setText("Camera trước đã sẵn sàng. Giữ khuôn mặt rõ nét trong khung hình.");
             } catch (Exception error) {
-                tvStatus.setText("Không thể mở camera trước. Hãy kiểm tra thiết bị và quyền camera.");
+                cameraBound = false;
+                tvStatus.setText("Không thể mở camera trước. Vui lòng kiểm tra thiết bị và quyền camera.");
                 Toast.makeText(this, safeMessage(error), Toast.LENGTH_LONG).show();
             }
         }, ContextCompat.getMainExecutor(this));
@@ -267,18 +275,26 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
     private void captureSelfie() {
         if (!consentAccepted || !cameraBound || imageCapture == null
-                || mediaReady || submissionInProgress) return;
+                || mediaReady || submissionInProgress) {
+            return;
+        }
+        if (auth.getCurrentUser() == null) {
+            Toast.makeText(this, "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
 
-        capturedSelfieFile = new File(getCacheDir(),
-                "face-selfie-" + System.currentTimeMillis() + ".jpg");
+        capturedSelfieFile = new File(
+                getCacheDir(), "face-selfie-" + UUID.randomUUID() + ".jpg"
+        );
         ImageCapture.OutputFileOptions output =
                 new ImageCapture.OutputFileOptions.Builder(capturedSelfieFile).build();
 
         btnCapture.setEnabled(false);
         btnRetake.setEnabled(false);
         btnSubmit.setEnabled(false);
-        tvCapture.setText("Đang chụp và xử lý khuôn mặt...");
-        tvStatus.setText("Đang phát hiện khuôn mặt bằng ML Kit trên thiết bị...");
+        tvCapture.setText("Đang chụp và xử lý ảnh khuôn mặt...");
+        tvStatus.setText("Đang phát hiện và cắt khuôn mặt trên thiết bị...");
 
         imageCapture.takePicture(output, ContextCompat.getMainExecutor(this),
                 new ImageCapture.OnImageSavedCallback() {
@@ -289,41 +305,38 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                             return;
                         }
                         if (capturedSelfieFile == null || !capturedSelfieFile.isFile()
-                                || capturedSelfieFile.length() <= 0L) {
-                            handleCaptureError("Ảnh selfie không hợp lệ. Vui lòng chụp lại.");
+                                || capturedSelfieFile.length() <= 0L
+                                || capturedSelfieFile.length() > MAX_SELFIE_BYTES) {
+                            handleCaptureError("Ảnh selfie không hợp lệ hoặc quá lớn. Vui lòng chụp lại.");
                             return;
                         }
 
                         faceImageProcessor.process(
                                 capturedSelfieFile,
                                 faceExecutor,
-                                mainExecutor,
+                                ContextCompat.getMainExecutor(CustomerFaceKycActivity.this),
                                 new FaceImageProcessor.Callback() {
                                     @Override
                                     public void onSuccess(@NonNull FaceImageData faceData) {
-                                        deleteFile(capturedSelfieFile);
-                                        capturedSelfieFile = null;
                                         if (isFinishing() || isDestroyed()) {
                                             recyclePreview(faceData);
                                             return;
                                         }
+                                        clearPendingPreview();
                                         pendingFaceData = faceData;
                                         ivCroppedFace.setImageBitmap(faceData.previewBitmap);
                                         mediaReady = true;
                                         btnCapture.setEnabled(false);
                                         btnRetake.setEnabled(true);
                                         btnSubmit.setEnabled(true);
-                                        tvCapture.setText("Đã phát hiện, cắt và nén khuôn mặt.");
-                                        tvStatus.setText("Ảnh đang ở thiết bị; nhấn Gửi hồ sơ để lưu Base64 lên Firestore.");
+                                        tvCapture.setText("Đã cắt và nén ảnh khuôn mặt. Sẵn sàng gửi hồ sơ.");
+                                        tvStatus.setText("Ảnh đang ở bộ nhớ tạm của thiết bị; chưa được ghi lên Firestore.");
                                     }
 
                                     @Override
                                     public void onError(@NonNull Exception error) {
-                                        deleteFile(capturedSelfieFile);
-                                        capturedSelfieFile = null;
-                                        if (!isFinishing() && !isDestroyed()) {
-                                            handleCaptureError("Không xử lý được khuôn mặt: " + safeMessage(error));
-                                        }
+                                        if (isFinishing() || isDestroyed()) return;
+                                        handleCaptureError("Không xử lý được khuôn mặt: " + safeMessage(error));
                                     }
                                 }
                         );
@@ -336,13 +349,14 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                 });
     }
 
-    private void handleCaptureError(@NonNull String message) {
+    private void handleCaptureError(String message) {
+        deleteFile(capturedSelfieFile);
+        capturedSelfieFile = null;
         mediaReady = false;
         btnCapture.setEnabled(cameraBound);
-        btnRetake.setEnabled(true);
+        btnRetake.setEnabled(false);
         btnSubmit.setEnabled(false);
         tvStatus.setText(message);
-        tvCapture.setText("Chưa chụp được ảnh khuôn mặt.");
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
     }
 
@@ -350,22 +364,23 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
         if (submissionInProgress) return;
         deleteFile(capturedSelfieFile);
         capturedSelfieFile = null;
-        recyclePreview(pendingFaceData);
-        pendingFaceData = null;
+        clearPendingPreview();
         mediaReady = false;
         ivCroppedFace.setImageDrawable(null);
-        btnCapture.setEnabled(cameraBound);
+        btnCapture.setEnabled(cameraBound && consentAccepted);
         btnRetake.setEnabled(false);
         btnSubmit.setEnabled(false);
         tvCapture.setText("Chưa chụp ảnh khuôn mặt.");
-        tvStatus.setText("Bạn có thể chụp lại khi camera sẵn sàng.");
+        tvStatus.setText("Sẵn sàng chụp lại ảnh khuôn mặt.");
     }
 
     private void submitKyc() {
         if (submissionInProgress || !mediaReady || !consentAccepted || pendingFaceData == null) return;
+
         FirebaseUser user = auth.getCurrentUser();
         if (user == null) {
             Toast.makeText(this, "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_LONG).show();
+            finish();
             return;
         }
 
@@ -373,61 +388,65 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
         btnSubmit.setEnabled(false);
         btnCapture.setEnabled(false);
         btnRetake.setEnabled(false);
-        tvStatus.setText("Đang lưu ảnh khuôn mặt Base64 vào Cloud Firestore...");
+        tvStatus.setText("Đang lưu ảnh Base64 và hồ sơ chờ duyệt vào Cloud Firestore...");
 
-        faceFirestoreRepository.savePendingFace(
+        faceFirestoreRepository.submitForOfficerReview(
                 user.getUid(),
                 pendingFaceData,
                 CONSENT_VERSION,
                 unused -> {
                     if (isFinishing() || isDestroyed()) return;
-                    tvStatus.setText("Đã lưu hồ sơ. Đang tải lại ảnh từ Firestore để kiểm tra...");
+                    mediaReady = false;
+                    submissionInProgress = false;
+                    deleteFile(capturedSelfieFile);
+                    capturedSelfieFile = null;
+                    tvCapture.setText("Hồ sơ đã được gửi đến Officer.");
+                    tvStatus.setText("Đã lưu Firestore với trạng thái PENDING_REVIEW. Đang tải lại ảnh đã lưu...");
+
                     faceFirestoreRepository.loadOwnFace(
                             user.getUid(),
                             bitmap -> {
-                                if (isFinishing() || isDestroyed()) {
-                                    if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
-                                    return;
-                                }
+                                if (isFinishing() || isDestroyed()) return;
                                 if (bitmap == null) {
-                                    submissionFailed("Hồ sơ đã ghi nhưng ảnh trả về rỗng hoặc không giải mã được.");
-                                    return;
+                                    tvStatus.setText("Hồ sơ đã lưu, nhưng ảnh tải lại rỗng hoặc không giải mã được.");
+                                } else {
+                                    ivCroppedFace.setImageBitmap(bitmap);
+                                    tvStatus.setText("Đã tải và hiển thị lại ảnh từ Cloud Firestore. Hồ sơ đang chờ Officer duyệt.");
                                 }
-                                ivCroppedFace.setImageBitmap(bitmap);
-                                submissionInProgress = false;
-                                mediaReady = false;
-                                recyclePreview(pendingFaceData);
-                                pendingFaceData = null;
-                                btnSubmit.setEnabled(false);
-                                btnCapture.setEnabled(false);
-                                btnRetake.setEnabled(false);
-                                tvCapture.setText("Hồ sơ đã được gửi và đang chờ Officer xét duyệt.");
-                                tvStatus.setText("Đã tải lại ảnh khuôn mặt từ Cloud Firestore thành công.");
-                                new MaterialAlertDialogBuilder(this)
-                                        .setTitle("Gửi hồ sơ thành công")
-                                        .setMessage("Ảnh khuôn mặt đã được lưu trực tiếp trong Firestore. Hồ sơ đang chờ Officer xem xét.")
-                                        .setPositiveButton("Hoàn tất", (dialog, which) -> finish())
-                                        .setCancelable(false)
-                                        .show();
                             },
-                            error -> submissionFailed(
-                                    "Ảnh đã lưu nhưng không tải lại được từ Firestore: " + safeMessage(error)
-                            )
+                            readError -> {
+                                if (!isFinishing() && !isDestroyed()) {
+                                    tvStatus.setText("Hồ sơ đã gửi thành công; không tải lại được ảnh: "
+                                            + safeMessage(readError));
+                                }
+                            }
                     );
+
+                    new MaterialAlertDialogBuilder(this)
+                            .setTitle("Gửi hồ sơ thành công")
+                            .setMessage("Ảnh khuôn mặt đã được lưu vào Firestore. Hồ sơ đang chờ Bank Officer xét duyệt.")
+                            .setPositiveButton("Hoàn tất", (dialog, which) -> finish())
+                            .setCancelable(false)
+                            .show();
                 },
                 error -> submissionFailed(
-                        "Không thể lưu ảnh khuôn mặt vào Firestore: " + safeMessage(error)
+                        "Không thể lưu hồ sơ lên Firestore: " + safeMessage(error)
                 )
         );
     }
 
-    private void submissionFailed(@NonNull String message) {
+    private void submissionFailed(String message) {
         submissionInProgress = false;
         btnSubmit.setEnabled(mediaReady);
         btnCapture.setEnabled(cameraBound && !mediaReady);
-        btnRetake.setEnabled(true);
+        btnRetake.setEnabled(mediaReady);
         tvStatus.setText(message);
         Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+    }
+
+    private void clearPendingPreview() {
+        if (pendingFaceData != null) recyclePreview(pendingFaceData);
+        pendingFaceData = null;
     }
 
     private void recyclePreview(@Nullable FaceImageData data) {
@@ -441,36 +460,30 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     }
 
     private void deleteFile(@Nullable File file) {
-        if (file == null || !file.exists()) return;
-        try {
-            String root = getCacheDir().getCanonicalPath() + File.separator;
-            String path = file.getCanonicalPath();
-            if (path.startsWith(root)) file.delete();
-        } catch (IOException ignored) {
+        if (file != null && file.exists()) {
+            try {
+                String root = getCacheDir().getCanonicalPath() + File.separator;
+                String path = file.getCanonicalPath();
+                if (path.startsWith(root)) file.delete();
+            } catch (Exception ignored) {
+                // Best-effort cleanup limited to this Activity's private cache.
+            }
         }
     }
 
-    private String safeMessage(@Nullable Exception error) {
+    private String safeMessage(Exception error) {
         String message = error == null ? null : error.getLocalizedMessage();
-        return message == null || message.trim().isEmpty()
-                ? "Vui lòng thử lại." : message;
+        return message == null || message.trim().isEmpty() ? "Vui lòng thử lại." : message;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        activityPaused = false;
-        if (consentAccepted && !cameraBound && !cameraStartRequested && !isFinishing()
-                && ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                == PackageManager.PERMISSION_GRANTED) {
-            startCamera();
-        }
+        if (consentAccepted && !cameraBound && !isFinishing()) startCamera();
     }
 
     @Override
     protected void onPause() {
-        activityPaused = true;
-        cameraStartRequested = false;
         if (cameraProvider != null) cameraProvider.unbindAll();
         cameraBound = false;
         super.onPause();
@@ -478,12 +491,11 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
     @Override
     protected void onDestroy() {
-        activityPaused = true;
+        if (cameraProvider != null) cameraProvider.unbindAll();
         if (faceImageProcessor != null) faceImageProcessor.close();
         faceExecutor.shutdownNow();
         deleteFile(capturedSelfieFile);
-        recyclePreview(pendingFaceData);
-        if (cameraProvider != null) cameraProvider.unbindAll();
+        clearPendingPreview();
         super.onDestroy();
     }
 }

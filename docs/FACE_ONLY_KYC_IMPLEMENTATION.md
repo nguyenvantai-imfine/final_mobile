@@ -1,48 +1,97 @@
-# FACE-ONLY KYC IMPLEMENTATION (Firebase Spark)
+# Face-only KYC — live Cloud Firestore implementation
 
-## Decision and scope
+## Firebase connection target
 
-The Customer face-only KYC path uses Android + Firebase Authentication + Cloud Firestore. It does not use FPT AI, Firebase Storage, video upload, or a Firebase Callable Function.
+The Android application connects to the **real Firebase project `ebank-final`**, not a local Emulator.
 
-The existing Officer-assisted document/photo registration flow is separate and remains unchanged. Other app features still use Cloud Functions and/or Firebase Storage; their dependencies and exports are retained.
+The repository is configured consistently:
 
-## Customer capture and Firestore storage
+- `app/google-services.json` has `project_id: ebank-final`.
+- `.firebaserc` selects `ebank-final` as the default Firebase project.
+- `TdtBankApplication` checks the initialized Firebase project's ID at startup and fails fast if it is not `ebank-final`.
+- `TdtBankApplication` initializes Firebase Auth and Cloud Firestore using the SDK's default cloud endpoints. There is no `useEmulator()` call or Emulator host in the Android app.
+- `app/build.gradle.kts` has no Emulator build flag and keeps cleartext HTTP disabled.
+- Root `firebase.json` contains no Emulator or Firebase Storage configuration.
 
-1. The Customer explicitly accepts consent version `FACE_ONLY_V3_2026-12`.
-2. CameraX captures one JPEG using the front camera.
-3. `FaceImageProcessor` uses ML Kit Face Detection to choose the largest face. It applies EXIF rotation, 12% padding and clamped crop bounds, then resizes/compresses to a bounded JPEG and encodes with `Base64.NO_WRAP`.
-4. `FaceFirestoreRepository` writes `biometric_faces/{uid}` with the image, dimensions, checksum, consent metadata, and `kycStatus=PENDING_REVIEW`.
-5. The app reads the document back and decodes the Base64 JPEG into the preview ImageView to verify round-trip persistence.
+Do not add `useFirebaseEmulators`, `10.0.2.2`, `FIRESTORE_EMULATOR_HOST` or Firebase Emulator endpoints back into normal Android execution.
 
-Image size limits are 400 KiB Base64 and 300 KiB JPEG, comfortably below Firestore's 1 MiB document limit. Base64 is only an encoding, not encryption.
+## Face enrollment and Officer review
 
-## Officer review
+1. The Customer signs in with Firebase Authentication and accepts the face-data consent.
+2. CameraX captures one still image from the front camera. No video is recorded.
+3. `FaceImageProcessor` reads EXIF orientation, rotates the image, detects the largest face with ML Kit, crops it with bounded padding, resizes it to at most 200 × 200 pixels and compresses JPEG.
+4. JPEG bytes are encoded with `Base64.NO_WRAP`. The image processor/repository enforce the 409,600-character Base64 ceiling and 307,200-byte JPEG ceiling before writing.
+5. The Customer writes `biometric_faces/{uid}` with `kycStatus: PENDING_REVIEW` and mirrors `users/{uid}.kycStatus = PENDING` in the same Firestore batch.
+6. An Officer reads the Base64 image from the same Cloud Firestore document, reviews it, and changes only review fields to `APPROVED` or `REJECTED`. The user status mirror is written in the same batch.
+7. Customer home/profile screens read the KYC state from `biometric_faces/{uid}` (with the user document retained as a display mirror).
+8. High-value transaction rules use the inclusive configured threshold and require the canonical biometric document to be `APPROVED`.
 
-Officer reads the pending `biometric_faces` record, displays `faceBase64`, and can approve or reject. The review is stored in the same document in `kycStatus`, `reviewedBy`, `reviewedAt`, `reviewNote` and `updatedAt`. Rejection requires a reason of at least five characters. Firestore Rules allow the Officer to alter only review fields while the document is pending. The same atomic batch mirrors users/{uid}.kycStatus as PENDING, APPROVED or REJECTED so existing profile screens stay in sync.
+This eKYC flow does not call FPT AI, Firebase Storage or a Cloud Function. It uses direct authenticated Firestore writes governed by `firestore.rules`.
 
-The app does not upload any video or selfie to Storage and does not call FPT AI.
+## Firestore document
 
-## Transaction face challenge
+Path: `biometric_faces/{uid}`.
 
-The transaction screen retains the bank-configured `config/limits.highValueThreshold` and applies the threshold using `>=`. Before opening the local ML Kit challenge, the app requires the authenticated Customer's face document to be `APPROVED`. Firestore Rules also require an approved enrollment for writes that set `faceVerified=true`.
+| Field | Purpose |
+|---|---|
+| `userId` | Must equal the authenticated Customer UID |
+| `faceBase64` | Cropped JPEG represented as Base64 |
+| `width`, `height` | Image dimensions, each 1–200 |
+| `jpegSizeBytes` | Compressed JPEG size |
+| `sha256` | SHA-256 digest of the JPEG bytes |
+| `mimeType`, `schemaVersion` | `image/jpeg`, schema `1` |
+| `consentAccepted`, `consentVersion`, `consentAcceptedAt` | Consent record |
+| `kycStatus` | `PENDING_REVIEW`, `APPROVED`, `REJECTED` |
+| `submittedAt`, `updatedAt` | Server timestamps |
+| `reviewedBy`, `reviewedAt`, `reviewNote` | Officer review metadata |
 
-**Important limitation:** the present transaction camera screen performs a local face-detection / blink / head-turn challenge. There is no verified MobileFaceNet/TFLite model in the repository and no comparison of the newly captured face against the enrolled image. A client-supplied `faceVerified` flag is not cryptographic proof and can be forged by a modified client. This is suitable as a course-project/demo control, not production-grade banking biometric authentication.
+The Base64 string is not encryption. Treat the face image as sensitive biometric data. Do not put images or Base64 values into logs, analytics, crash reports or issue descriptions.
 
-## Firebase Spark and Emulator setting
+## Firestore authorization
 
-`gradle.properties` sets `useFirebaseEmulators=false`, so normal Android debug builds connect to the configured Firebase project instead of a local Firebase Emulator. The new Customer face KYC flow uses Auth and Firestore only, so it does not require Blaze-only Cloud Functions deployment or Firebase Storage.
+- Customer can create only their own valid `PENDING_REVIEW` document.
+- Customer can resubmit only after rejection.
+- Customer cannot read another Customer's face document, list the collection or approve their own record.
+- Active Officers can read/list face records and update only review metadata on a pending record.
+- The customer profile status mirror and biometric document must be updated together as an atomic Firestore batch.
+- High-value ledger writes require the authenticated Customer's face document to have `kycStatus == APPROVED`.
+- The legacy `kyc/{uid}` path is read-only for compatibility.
 
-Other modules still use Functions/Storage, so their Gradle dependencies and unrelated deployed functions are intentionally preserved. Firestore Rules are source-controlled in `firestore.rules` and must be deployed separately to the correct Firebase project after review; this source commit does not deploy the rules or alter live Firebase data.
+## Project Owner's live-data validation policy
 
-## Verification checklist
+The active dataset is stored in Cloud Firestore project `ebank-final`. The local Firestore Emulator has an isolated empty dataset and must not be used as a substitute for live data.
 
-- Sign in as an active Customer and accept the face-data consent.
-- Capture one clear face and submit.
-- Verify `biometric_faces/{uid}` contains a small Base64 JPEG and `PENDING_REVIEW`.
-- Sign in as an active Officer; verify the same image loads directly from Firestore.
-- Approve or reject, then verify review metadata and status.
-- Try a transaction at or above the threshold with no approved face profile; it must be cancelled before the face camera opens.
-- Try a transaction at or above the threshold after approval; complete the local challenge and verify the demo flow.
-- Verify below-threshold transactions retain the existing OTP path.
-- Run Android assemble/unit tests and Firestore Rules tests before deploying the Rules.
+- Do not run `firebase emulators:start`, `firebase emulators:exec`, `npm test` or old Firestore utility test commands for this project workflow.
+- `firestore-tests/` is retained as historical test source only. Its README/package scripts reflect the archived state.
+- Never point automated test fixtures or rules-disabled test setup at live Firestore.
+- Android build and JVM unit tests can run without an Emulator. Actual Firestore round-trip validation must use an explicitly designated demo account and a safe test record, never an existing customer record.
 
+### Build locally
+
+From the repository root:
+
+```bash
+bash ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug
+bash ./gradlew :app:testDebugUnitTest
+```
+
+When launching the app, the startup guard confirms that Firebase SDK configuration points to `ebank-final`. A successful build only proves compilation; a live login/read/write still depends on the real Firebase Auth users, Cloud Firestore database and deployed Security Rules.
+
+### Deploying Firestore Rules
+
+The checked-in `firestore.rules` is source code. It is **not automatically deployed** to the live Firebase project. The Project Owner must review the complete Rules diff and confirm that all existing banking flows remain authorized. After that review and explicit deployment approval, the command is:
+
+```bash
+firebase projects:list
+firebase deploy --only firestore:rules --project ebank-final
+```
+
+This changes live Cloud Firestore permissions. No deployment is performed by this implementation branch.
+
+## Biometric capability boundary
+
+ML Kit Face Detection locates and crops a face. It does not identify a person, generate an embedding, compare two faces or prove liveness.
+
+There is no verified MobileFaceNet/TFLite model asset in this repository. The existing high-value camera flow performs a local blink/head-turn interaction challenge after checking Officer approval, but does not compare the live camera face with the enrolled image. This remains coursework/demo functionality, not production-grade biometric authentication.
+
+**Validation status:** Android CI build/unit tests have been run on the feature branch. No live Firestore round-trip, real customer biometric write, Firestore Rules deployment or physical-device camera acceptance is claimed here.

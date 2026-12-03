@@ -70,6 +70,5 @@
         <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />
-        <activity android:name=".ui.officer.OfficerEkycRegistrationActivity" android:exported="false" />
     </application>
 </manifest>

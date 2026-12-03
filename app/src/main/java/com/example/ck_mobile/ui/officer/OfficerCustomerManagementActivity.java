@@ -100,7 +100,8 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                 for (BankDataRepository.CustomerRecord customer : allCustomers) {
                     if ("ACTIVE".equalsIgnoreCase(customer.status)) active++;
                     if ("LOCKED".equalsIgnoreCase(customer.status)) locked++;
-                    if ("PENDING".equalsIgnoreCase(customer.kycStatus)) pending++;
+                    if ("PENDING_REVIEW".equalsIgnoreCase(customer.kycStatus)
+                            || "PENDING".equalsIgnoreCase(customer.kycStatus)) pending++;
                 }
                 setCount(tvFilterAllCount, allCustomers.size());
                 setCount(tvFilterActiveCount, active);
@@ -177,20 +178,21 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         addDetail(content, "eKYC: " + statusLabel(customer.kycStatus));
 
         MaterialButton registerEkyc = new MaterialButton(this);
-        registerEkyc.setText("Hướng dẫn khách hàng gửi Face Liveness");
+        registerEkyc.setText("Hướng dẫn đăng ký khuôn mặt");
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionParams.topMargin = dp(10);
         content.addView(registerEkyc, actionParams);
         registerEkyc.setOnClickListener(v -> {
-            boolean pending = "PENDING".equalsIgnoreCase(customer.kycStatus);
+            boolean pending = "PENDING_REVIEW".equalsIgnoreCase(customer.kycStatus)
+                    || "PENDING".equalsIgnoreCase(customer.kycStatus);
             AlertDialog.Builder guide = new AlertDialog.Builder(this)
                     .setTitle("Quy trình xác thực khuôn mặt")
                     .setMessage(
                             "Khách hàng cần tự đăng nhập vào tài khoản của mình, mở Trang chủ TDT Bank, " +
-                            "chạm vào trạng thái eKYC và đồng ý xử lý dữ liệu khuôn mặt. Ứng dụng sẽ ghi " +
-                            "video selfie và chụp ảnh, sau đó gửi video đến Face Liveness API. " +
-                            "Bank Officer chỉ xem bằng chứng và xét duyệt; không chụp ảnh thay khách hàng."
+                            "chạm vào trạng thái eKYC và đồng ý xử lý ảnh khuôn mặt. Ứng dụng sẽ chụp, " +
+                            "cắt và nén ảnh trên thiết bị, sau đó lưu Base64 vào Cloud Firestore. " +
+                            "Bank Officer xem ảnh và xét duyệt trực tiếp; không cần video, FPT AI hoặc Firebase Storage."
                     )
                     .setNegativeButton("Đóng", null);
             if (pending) {
@@ -313,7 +315,8 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         if ("ACTIVE".equalsIgnoreCase(status)) return "Đang hoạt động";
         if ("LOCKED".equalsIgnoreCase(status)) return "Đã khóa";
         if ("APPROVED".equalsIgnoreCase(status)) return "Đã duyệt";
-        if ("PENDING".equalsIgnoreCase(status)) return "Đang chờ duyệt";
+        if ("PENDING_REVIEW".equalsIgnoreCase(status)
+                || "PENDING".equalsIgnoreCase(status)) return "Đang chờ duyệt";
         if ("REJECTED".equalsIgnoreCase(status)) return "Từ chối";
         if ("NONE".equalsIgnoreCase(status)) return "Chưa có hồ sơ";
         return status == null ? "Chưa cập nhật" : status;

@@ -66,7 +66,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Quét và lưu khuôn mặt"
+                    android:text="Chụp ảnh khuôn mặt"
                     android:textColor="@color/tdt_text_primary"
                     android:textSize="16sp"
                     android:textStyle="bold" />
@@ -75,7 +75,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:text="Đặt khuôn mặt ở giữa khung và chụp một ảnh rõ nét. Ứng dụng sẽ tự phát hiện, cắt và nén ảnh trước khi lưu vào Firestore."
+                    android:text="Đặt khuôn mặt ở giữa khung hình và giữ camera ổn định. Ứng dụng sẽ chụp một ảnh để phát hiện, cắt và nén khuôn mặt ngay trên thiết bị."
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="13sp" />
 
@@ -159,7 +159,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="8dp"
-                    android:text="Chụp lại ảnh khuôn mặt"
+                    android:text="Chụp lại ảnh"
                     app:cornerRadius="12dp" />
 
                 <com.google.android.material.button.MaterialButton
@@ -179,7 +179,7 @@
             android:layout_marginTop="14dp"
             android:padding="12dp"
             android:background="@drawable/bg_banner_card"
-            android:text="Lưu ý: Luồng này chỉ lưu ảnh khuôn mặt đã cắt dưới dạng Base64 trong Firestore để Officer xem xét. Không ghi video, không dùng FPT AI và không xác minh CCCD hoặc danh tính pháp lý."
+            android:text="Lưu ý: ML Kit chỉ phát hiện vị trí khuôn mặt, không xác minh danh tính hoặc chống giả mạo. Ảnh đã cắt được lưu Base64 trong Cloud Firestore để Bank Officer xem và xét duyệt thủ công. Luồng này không ghi video, không dùng FPT AI và không dùng Firebase Storage."
             android:textColor="@color/tdt_text_secondary"
             android:textSize="12sp" />
 
