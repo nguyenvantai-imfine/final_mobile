@@ -370,6 +370,15 @@ public class CustomerMainActivity extends BaseSecureActivity {
     private void bindCustomerActions() {
         CustomerNavigation.bind(this);
 
+        View kycBadge = findViewById(R.id.badge_ekyc_status);
+        if (kycBadge != null) {
+            kycBadge.setClickable(true);
+            kycBadge.setFocusable(true);
+            kycBadge.setContentDescription("Mở quy trình xác thực khuôn mặt");
+            kycBadge.setOnClickListener(v ->
+                    startActivity(new Intent(this, CustomerFaceKycActivity.class)));
+        }
+
         View btnToggleBalance = findViewById(R.id.btn_toggle_balance);
         if (btnToggleBalance != null) btnToggleBalance.setOnClickListener(v -> {
             isBalanceVisible = !isBalanceVisible;
