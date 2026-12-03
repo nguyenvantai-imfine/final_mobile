@@ -32,7 +32,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
-                android:text="Xét duyệt xác thực khuôn mặt"
+                android:text="Xét duyệt khuôn mặt"
                 android:textColor="@color/tdt_text_primary"
                 android:textSize="19sp"
                 android:textStyle="bold" />
@@ -104,7 +104,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Bằng chứng do khách hàng gửi"
+            android:text="Ảnh khuôn mặt khách hàng"
             android:textColor="@color/tdt_text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -123,160 +123,34 @@
                 android:orientation="vertical"
                 android:padding="14dp">
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Ảnh khuôn mặt (Firestore Base64)"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textStyle="bold" />
-
                 <ImageView
                     android:id="@+id/iv_face_review_selfie"
                     android:layout_width="match_parent"
                     android:layout_height="280dp"
-                    android:layout_marginTop="8dp"
                     android:background="@color/tdt_surface_container"
-                    android:contentDescription="Ảnh selfie do khách hàng gửi"
+                    android:contentDescription="Ảnh khuôn mặt Base64 tải từ Firestore"
                     android:scaleType="fitCenter" />
 
                 <TextView
                     android:id="@+id/tv_face_review_selfie_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Đang tải ảnh selfie..."
+                    android:layout_marginTop="8dp"
+                    android:text="Đang tải ảnh khuôn mặt..."
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="12sp" />
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginTop="14dp"
-                    android:layout_marginBottom="14dp"
-                    android:background="@color/tdt_outline_variant" />
-
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Video Face Liveness"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textStyle="bold" />
-
-                <VideoView
-                    android:id="@+id/vv_face_review_video"
-                    android:layout_width="match_parent"
-                    android:layout_height="260dp"
-                    android:layout_marginTop="8dp"
-                    android:background="@color/tdt_text_primary" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_video_status"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Đang tải video..."
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_banner_card"
+                    android:padding="12dp"
+                    android:text="Ảnh được đọc trực tiếp từ trường faceBase64 trong Cloud Firestore. ML Kit chỉ xác định vị trí khuôn mặt; Officer cần tự kiểm tra ảnh trước khi quyết định. Luồng này không có video, FPT AI hoặc Firebase Storage."
                     android:textColor="@color/tdt_text_secondary"
                     android:textSize="12sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
-            android:text="Kết quả từ nhà cung cấp"
-            android:textColor="@color/tdt_text_primary"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            app:cardBackgroundColor="@color/tdt_surface_container_lowest"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:id="@+id/tv_face_review_provider"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Nhà cung cấp: ..."
-                    android:textColor="@color/tdt_text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_liveness"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Face Liveness: ..."
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_spoof"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Spoof probability: ..."
-                    android:textColor="@color/tdt_text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_deepfake"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Deepfake: ..."
-                    android:textColor="@color/tdt_text_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_needs_review"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Yêu cầu xem xét thủ công: ..."
-                    android:textColor="@color/tdt_warning"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_api_message"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Thông điệp API: ..."
-                    android:textColor="@color/tdt_text_secondary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:id="@+id/tv_face_review_api_warning"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Cảnh báo API: ..."
-                    android:textColor="@color/tdt_warning"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:padding="12dp"
-            android:background="@drawable/bg_banner_card"
-            android:text="Ảnh khuôn mặt được đọc từ snapshot Base64 trong Firestore; hồ sơ cũ có thể vẫn dùng ảnh Storage. Kết quả Face Liveness chỉ đánh giá dấu hiệu người thật trong video, không phải đối chiếu danh tính. Officer cần tự xem bằng chứng trước khi xét duyệt."
-            android:textColor="@color/tdt_text_secondary"
-            android:textSize="12sp" />
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"
@@ -294,8 +168,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="top"
-                android:minLines="3"
                 android:maxLength="500"
+                android:minLines="3"
                 android:inputType="textCapSentences|textMultiLine" />
         </com.google.android.material.textfield.TextInputLayout>
 
@@ -326,6 +200,5 @@
                 android:text="Phê duyệt"
                 app:cornerRadius="12dp" />
         </LinearLayout>
-
     </LinearLayout>
 </ScrollView>
