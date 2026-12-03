@@ -62,6 +62,7 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.camera.video)
     implementation(libs.mlkit.face.detection)
+    implementation(libs.exif.interface)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
