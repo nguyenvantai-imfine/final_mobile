@@ -1361,7 +1361,12 @@ service cloud.firestore {
         && request.resource.data.jpegSizeBytes > 0
         && request.resource.data.jpegSizeBytes <= 307200
         && request.resource.data.sha256 is string
-        && request.resource.data.sha256.matches('^[a-f0-9]{64}
+        && request.resource.data.sha256.size() == 64
+        && request.resource.data.mimeType == 'image/jpeg'
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
 
     // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
     match /otp/{otpId} {
