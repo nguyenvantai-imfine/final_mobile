@@ -61,7 +61,7 @@ import java.util.concurrent.Executors;
 
 public class CustomerFaceKycActivity extends BaseSecureActivity {
 
-    private static final String CONSENT_VERSION = "FACE_ONLY_V1_2026-12";
+    private static final String CONSENT_VERSION = "FACE_ONLY_V2_2026-12";
     private static final String FUNCTIONS_REGION = "asia-southeast1";
     private static final long VIDEO_CAPTURE_MS = 6000L;
     private static final long MAX_VIDEO_BYTES = 10L * 1024L * 1024L;
