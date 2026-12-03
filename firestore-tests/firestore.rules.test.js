@@ -76,6 +76,13 @@ beforeEach(async () => {
         email: "locked@tdtbank.demo", phone: "0900000004", address: "4 Locked Street",
         accountNumber: "100000000004", kycStatus: "PENDING"
       }],
+      ["users/charlie", {
+        role: "CUSTOMER", status: "ACTIVE", fullName: "Charlie Customer",
+        email: "charlie@tdtbank.demo", phone: "0900000005", address: "5 Charlie Street",
+        accountNumber: "100000000005", kycStatus: "NONE"
+      }],
+      ["biometric_faces/alice", { kycStatus: "APPROVED" }],
+      ["biometric_faces/bob", { kycStatus: "PENDING_REVIEW" }],
 
       ["accounts/alice-checking", {
         accountId: "alice-checking", number: "100000000001",
@@ -1712,9 +1719,104 @@ describe("T30 high-value transaction face-check gate", () => {
     await assertFails(highValueTransferBatch(db, true, "t30_face_gate_transfer_otp_conflict", true).commit());
   });
 
-  it("allows a high-value internal transfer when both paired ledger rows record face verification", async () => {
+  it("allows a high-value internal transfer when both paired ledger rows record face verification and the enrollment is approved", async () => {
     await seedLargeTransferBalances();
     const db = customerDb("alice");
     await assertSucceeds(highValueTransferBatch(db, true, "t30_face_gate_transfer_0002").commit());
+  });
+
+  it("denies a high-value cash transaction when the Customer has no face enrollment", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await deleteDoc(doc(context.firestore(), "biometric_faces/alice"));
+    });
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, true, "t30-cash-no-enrollment").commit());
+  });
+
+  it("denies a high-value cash transaction while face enrollment is awaiting Officer review", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "biometric_faces/alice"), {
+        kycStatus: "PENDING_REVIEW"
+      });
+    });
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, true, "t30-cash-pending-enrollment").commit());
+  });
+
+  it("requires an Officer-approved enrollment before the customer can pass the transaction face gate", async () => {
+    const db = customerDb("alice");
+    await assertSucceeds(getDoc(doc(db, "biometric_faces/alice")));
+    await assertFails(getDoc(doc(db, "biometric_faces/bob")));
+    await assertSucceeds(getDoc(doc(officerDb(), "biometric_faces/bob")));
+  });
+
+  it("allows an Officer to approve a pending face profile but prevents customer self-approval", async () => {
+    const customer = customerDb("bob");
+    await assertFails(updateDoc(doc(customer, "biometric_faces/bob"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "bob",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "",
+      updatedAt: serverTimestamp()
+    }));
+
+    const officer = officerDb();
+    const reviewBatch = writeBatch(officer);
+    reviewBatch.update(doc(officer, "biometric_faces/bob"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "",
+      updatedAt: serverTimestamp()
+    });
+    reviewBatch.update(doc(officer, "users/bob"), {
+      kycStatus: "APPROVED",
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(reviewBatch.commit());
+  });
+
+  it("allows a customer to create an own pending face profile but not change its image while pending", async () => {
+    const db = customerDb("charlie");
+    const faceProfile = {
+      userId: "charlie",
+      faceBase64: "/9j/2Q==",
+      width: 200,
+      height: 200,
+      jpegSizeBytes: 300,
+      sha256: "a".repeat(64),
+      mimeType: "image/jpeg",
+      schemaVersion: 1,
+      kycStatus: "PENDING_REVIEW",
+      consentAccepted: true,
+      consentVersion: "FACE_ONLY_V3_2026-12",
+      consentAcceptedAt: serverTimestamp(),
+      submittedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      reviewedBy: null,
+      reviewedAt: null,
+      reviewNote: null
+    };
+    await assertFails(updateDoc(doc(db, "users/charlie"), {
+      kycStatus: "PENDING",
+      updatedAt: serverTimestamp()
+    }));
+    const batch = writeBatch(db);
+    batch.set(doc(db, "biometric_faces/charlie"), faceProfile);
+    batch.update(doc(db, "users/charlie"), {
+      kycStatus: "PENDING",
+      updatedAt: serverTimestamp()
+    });
+    await assertSucceeds(batch.commit());
+    await assertFails(updateDoc(doc(db, "biometric_faces/charlie"), {
+      faceBase64: "tampered"
+    }));
+    await assertFails(updateDoc(doc(db, "biometric_faces/charlie"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "charlie",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "",
+      updatedAt: serverTimestamp()
+    }));
   });
 });

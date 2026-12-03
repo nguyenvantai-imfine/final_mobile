@@ -130,7 +130,7 @@ export const updateCustomerProfile = onCall({ region: REGION }, async (request) 
   }
 });
 
-export { registerCustomerKyc, submitCustomerFaceKyc, reviewCustomerKyc } from "./kyc";
+export { registerCustomerKyc } from "./kyc";
 
 export {
   createCashTransactionChallenge,

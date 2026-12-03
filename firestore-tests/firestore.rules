@@ -10,6 +10,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/users/$(uid);
     }
 
+    function faceEnrollmentPath(uid) {
+      return /databases/$(database)/documents/biometric_faces/$(uid);
+    }
+
     function hasProfile() {
       return signedIn() && exists(userPath(request.auth.uid));
     }
@@ -26,9 +30,13 @@ service cloud.firestore {
       return activeUser() && currentUser().role == 'OFFICER';
     }
 
-    // T30 demo gate: the recorded face-check flag must match the current
-    // threshold in config/limits. This validates ledger consistency; it is
-    // not cryptographic proof that ML Kit ran on a trusted device.
+    // The live client flag is still demo-only, but high-value writes also
+    // require an Officer-approved face enrollment record for the same UID.
+    function approvedFaceEnrollment(uid) {
+      let facePath = /databases/$(database)/documents/biometric_faces/$(uid);
+      return exists(facePath) && get(facePath).data.kycStatus == 'APPROVED';
+    }
+
     function faceVerificationMatchesThreshold(amount, faceVerified) {
       let limitsPath = /databases/$(database)/documents/config/limits;
       let limits = get(limitsPath).data;
@@ -39,7 +47,7 @@ service cloud.firestore {
         && amount > 0
         && faceVerified is bool
         && (amount >= limits.highValueThreshold
-          ? faceVerified == true
+          ? faceVerified == true && approvedFaceEnrollment(request.auth.uid)
           : faceVerified == false);
     }
 
@@ -172,6 +180,35 @@ service cloud.firestore {
             && request.resource.data.address.trim().size() <= 200));
     }
 
+    // Customer may mirror only the pending status when the matching face record
+    // is created in the same atomic batch. It cannot self-approve or self-reject.
+    function customerFaceKycPendingMirrorUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && resource.data.role == 'CUSTOMER'
+        && changed.hasAll(['kycStatus', 'updatedAt'])
+        && changed.hasOnly(['kycStatus', 'updatedAt'])
+        && request.resource.data.kycStatus == 'PENDING'
+        && request.resource.data.updatedAt == request.time
+        && existsAfter(faceEnrollmentPath(uid))
+        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == 'PENDING_REVIEW';
+    }
+
+    // An Officer may mirror APPROVED/REJECTED only when the corresponding face
+    // document is changed to the same state in the same atomic batch.
+    function officerFaceKycMirrorUpdate(uid) {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return officer()
+        && resource.data.role == 'CUSTOMER'
+        && changed.hasAll(['kycStatus', 'updatedAt'])
+        && changed.hasOnly(['kycStatus', 'updatedAt'])
+        && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
+        && request.resource.data.updatedAt == request.time
+        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == request.resource.data.kycStatus;
+    }
+
     function ownsAccount(accountId) {
       return activeUser()
         && exists(/databases/$(database)/documents/accounts/$(accountId))
@@ -199,11 +236,11 @@ service cloud.firestore {
       return /databases/$(database)/documents/service_catalog/$(serviceId);
     }
 
+    // Validate each product against its own utility_catalog document.
+    // Provider/service documents are checked once per distinct service ID by the cart validator.
     function validShopCartLine(line) {
       let itemPath = utilityCatalogPath(line.itemId);
-      let servicePath = serviceCatalogPath(line.serviceId);
       let item = get(itemPath).data;
-      let serviceData = get(servicePath).data;
       return line is map
         && line.keys().hasOnly(['itemId', 'title', 'serviceId', 'providerCode', 'providerName', 'quantity', 'unitPrice', 'lineTotal'])
         && line.itemId is string
@@ -212,7 +249,6 @@ service cloud.firestore {
         && line.providerName is string
         && line.title is string
         && exists(itemPath)
-        && exists(servicePath)
         && item.active == true
         && item.isDemo == true
         && item.category == 'SHOP'
@@ -226,12 +262,18 @@ service cloud.firestore {
         && line.quantity is int
         && line.quantity >= 1
         && line.quantity <= 5
-        && line.lineTotal == line.unitPrice * line.quantity
+        && line.lineTotal == line.unitPrice * line.quantity;
+    }
+
+    function validShopCartService(serviceId, providerCode, providerName) {
+      let servicePath = serviceCatalogPath(serviceId);
+      let serviceData = get(servicePath).data;
+      return exists(servicePath)
         && serviceData.active == true
         && serviceData.isDemo == true
         && serviceData.category == 'SHOP'
-        && serviceData.providerCode == line.providerCode
-        && serviceData.providerName == line.providerName;
+        && serviceData.providerCode == providerCode
+        && serviceData.providerName == providerName;
     }
 
     function validShopCartCatalog(data) {
@@ -250,8 +292,24 @@ service cloud.firestore {
         && lines.size() >= 1
         && lines.size() <= 3
         && validShopCartLine(first)
-        && (lines.size() < 2 || validShopCartLine(lines[1]))
-        && (lines.size() < 3 || validShopCartLine(lines[2]))
+        && validShopCartService(first.serviceId, first.providerCode, first.providerName)
+        && (lines.size() < 2 || (
+          validShopCartLine(lines[1])
+          && (lines[1].serviceId == first.serviceId
+            ? lines[1].providerCode == first.providerCode
+              && lines[1].providerName == first.providerName
+            : validShopCartService(lines[1].serviceId, lines[1].providerCode, lines[1].providerName))))
+        && (lines.size() < 3 || (
+          validShopCartLine(lines[2])
+          && (lines[2].serviceId == first.serviceId
+            ? lines[2].providerCode == first.providerCode
+              && lines[2].providerName == first.providerName
+            : lines.size() < 2
+              ? validShopCartService(lines[2].serviceId, lines[2].providerCode, lines[2].providerName)
+              : lines[2].serviceId == lines[1].serviceId
+                ? lines[2].providerCode == lines[1].providerCode
+                  && lines[2].providerName == lines[1].providerName
+                : validShopCartService(lines[2].serviceId, lines[2].providerCode, lines[2].providerName))))
         && (lines.size() < 2 || lines[0].itemId != lines[1].itemId)
         && (lines.size() < 3 || (lines[0].itemId != lines[2].itemId
           && lines[1].itemId != lines[2].itemId))
@@ -268,46 +326,52 @@ service cloud.firestore {
     }
 
     function validUtilityOrderCatalog(data) {
+      return data.type == 'SHOP'
+        ? validShopCartCatalog(data)
+        : validSingleUtilityOrderCatalog(data);
+    }
+
+    // Keep the single-item path separate so SHOP carts do not perform redundant
+    // reads of the first product/provider before validating all cart lines.
+    function validSingleUtilityOrderCatalog(data) {
       let itemPath = utilityCatalogPath(data.itemId);
       let servicePath = serviceCatalogPath(data.serviceId);
       let item = get(itemPath).data;
       let serviceData = get(servicePath).data;
-      return data.type == 'SHOP'
-        ? validShopCartCatalog(data)
-        : exists(itemPath)
-          && exists(servicePath)
-          && item.active == true
-          && item.isDemo == true
-          && item.category == data.type
-          && item.serviceId == data.serviceId
-          && item.providerCode == data.providerCode
-          && item.title == data.itemTitle
-          && item.providerName == data.providerName
-          && item.priceVnd is int
-          && item.priceVnd > 0
-          && serviceData.active == true
-          && serviceData.isDemo == true
-          && serviceData.category == data.type
-          && serviceData.providerCode == data.providerCode
-          && serviceData.providerName == data.providerName
-          && (data.type == 'FLIGHT'
-            ? item.details.farePrices is map
-              && data.unitPrice == item.details.farePrices[data.details.fareClass]
-              && data.total == data.unitPrice * data.quantity
-            : data.unitPrice == item.priceVnd
-              && data.total == item.priceVnd * data.quantity)
-          && data.total < 10000000
-          && (data.type == 'TOPUP'
-            ? data.quantity == 1
-            : data.type == 'FLIGHT'
-              ? data.quantity >= 1 && data.quantity <= 4
-              : data.type == 'HOTEL'
-                ? data.quantity >= 1 && data.quantity <= 7
-                : data.type == 'MOVIE'
-                  ? data.quantity >= 1 && data.quantity <= 6
-                  : data.type in ['GIFT', 'INSURANCE']
-                    ? data.quantity == 1
-                    : false);
+      return exists(itemPath)
+        && exists(servicePath)
+        && item.active == true
+        && item.isDemo == true
+        && item.category == data.type
+        && item.serviceId == data.serviceId
+        && item.providerCode == data.providerCode
+        && item.title == data.itemTitle
+        && item.providerName == data.providerName
+        && item.priceVnd is int
+        && item.priceVnd > 0
+        && serviceData.active == true
+        && serviceData.isDemo == true
+        && serviceData.category == data.type
+        && serviceData.providerCode == data.providerCode
+        && serviceData.providerName == data.providerName
+        && (data.type == 'FLIGHT'
+          ? item.details.farePrices is map
+            && data.unitPrice == item.details.farePrices[data.details.fareClass]
+            && data.total == data.unitPrice * data.quantity
+          : data.unitPrice == item.priceVnd
+            && data.total == item.priceVnd * data.quantity)
+        && data.total < 10000000
+        && (data.type == 'TOPUP'
+          ? data.quantity == 1
+          : data.type == 'FLIGHT'
+            ? data.quantity >= 1 && data.quantity <= 4
+            : data.type == 'HOTEL'
+              ? data.quantity >= 1 && data.quantity <= 7
+              : data.type == 'MOVIE'
+                ? data.quantity >= 1 && data.quantity <= 6
+                : data.type in ['GIFT', 'INSURANCE']
+                  ? data.quantity == 1
+                  : false);
     }
 
     function validUtilityOrderDetails(data) {
@@ -1239,7 +1303,9 @@ service cloud.firestore {
       allow get: if self(uid) || officer();
       allow list: if officer();
       allow create, delete: if false;
-      allow update: if customerProfileUpdate(uid);
+      allow update: if customerProfileUpdate(uid)
+        || customerFaceKycPendingMirrorUpdate(uid)
+        || officerFaceKycMirrorUpdate(uid);
 
       // A customer may append only their own user-authored chat messages.
       match /chat_messages/{messageId} {
@@ -1300,6 +1366,155 @@ service cloud.firestore {
       allow create: if validDemoUtilityOrderCreate(orderId);
       // Existing unpaid demo bills are paid only through their paired T38 write.
       allow update: if validDemoBillOrderUpdate(orderId);
+      allow delete: if false;
+    }
+
+    // Customer-owned, compact Base64 face enrollment. Officers may read pending
+    // records and can update only the review fields of a pending record.
+    match /biometric_faces/{uid} {
+      function validFaceEnrollment() {
+        return request.resource.data.keys().hasAll([
+          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+          'sha256', 'mimeType', 'schemaVersion', 'kycStatus',
+          'consentAccepted', 'consentVersion', 'consentAcceptedAt',
+          'submittedAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'reviewNote'
+        ])
+          && request.resource.data.keys().hasOnly([
+            'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+            'sha256', 'mimeType', 'schemaVersion', 'kycStatus',
+            'consentAccepted', 'consentVersion', 'consentAcceptedAt',
+            'submittedAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'reviewNote'
+          ])
+          && request.resource.data.userId == uid
+          && request.resource.data.faceBase64 is string
+          && request.resource.data.faceBase64.size() > 0
+          && request.resource.data.faceBase64.size() <= 409600
+          && request.resource.data.width is int
+          && request.resource.data.width >= 1
+          && request.resource.data.width <= 200
+          && request.resource.data.height is int
+          && request.resource.data.height >= 1
+          && request.resource.data.height <= 200
+          && request.resource.data.jpegSizeBytes is int
+          && request.resource.data.jpegSizeBytes > 0
+          && request.resource.data.jpegSizeBytes <= 307200
+          && request.resource.data.sha256 is string
+          && request.resource.data.sha256.matches('^[a-f0-9]{64}$')
+          && request.resource.data.mimeType == 'image/jpeg'
+          && request.resource.data.schemaVersion == 1
+          && request.resource.data.kycStatus == 'PENDING_REVIEW'
+          && request.resource.data.consentAccepted == true
+          && request.resource.data.consentVersion == 'FACE_ONLY_V3_2026-12'
+          && request.resource.data.consentAcceptedAt == request.time
+          && request.resource.data.submittedAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.reviewedBy == null
+          && request.resource.data.reviewedAt == null
+          && request.resource.data.reviewNote == null
+          && getAfter(userPath(uid)).data.kycStatus == 'PENDING';
+      }
+
+      function officerReviewUpdate() {
+        let changed = request.resource.data.diff(resource.data).affectedKeys();
+        return officer()
+          && resource.data.kycStatus == 'PENDING_REVIEW'
+          && changed.hasAll(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          && changed.hasOnly(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote', 'updatedAt'])
+          && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
+          && request.resource.data.reviewedBy == request.auth.uid
+          && request.resource.data.reviewedAt == request.time
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.reviewNote is string
+          && request.resource.data.reviewNote.size() <= 500
+          && getAfter(userPath(uid)).data.kycStatus == request.resource.data.kycStatus
+          && (request.resource.data.kycStatus == 'REJECTED'
+            ? request.resource.data.reviewNote.size() >= 5
+            : true);
+      }
+
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+
+      allow create: if self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && validFaceEnrollment();
+
+      allow update: if (
+          self(uid)
+          && activeUser()
+          && currentUser().role == 'CUSTOMER'
+          && (!resource.data.keys().hasAny(['kycStatus'])
+            || resource.data.kycStatus == 'REJECTED')
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+            'sha256', 'mimeType', 'schemaVersion', 'kycStatus',
+            'consentAccepted', 'consentVersion', 'consentAcceptedAt',
+            'submittedAt', 'updatedAt', 'reviewedBy', 'reviewedAt', 'reviewNote'
+          ])
+          && validFaceEnrollment()
+        ) || officerReviewUpdate();
+
+      allow delete: if false;
+    }
+
+    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
+    match /otp/{otpId} {
+      allow read, write: if false;
+    }
+
+    match /loan_installments/{installmentId} {
+      allow get, list: if officer() || ownsAccount(resource.data.accountId);
+      allow create, update, delete: if false;
+    }
+
+    match /rates/{rateId} {
+      allow get, list: if activeUser();
+      allow update: if validSavingRateUpdate(rateId);
+      allow create, delete: if false;
+    }
+
+    match /service_catalog/{serviceId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /utility_catalog/{itemId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /branches/{branchId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /banks/{bankCode} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /config/{configId} {
+      allow get, list: if activeUser();
+      allow create, update, delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get, list: if officer();
+      allow create: if validSavingRateAuditCreate(logId);
+      allow update, delete: if false;
+    }
+
+    // Deny everything not explicitly included above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+)
+        && request.resource.data.mimeType == 'image/jpeg'
+        && request.resource.data.schemaVersion == 1
+        && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
 

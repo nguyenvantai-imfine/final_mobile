@@ -3982,3 +3982,32 @@ If the override produces only patched UUID 11.1.1+ instances, `npm audit` is cle
     ./gradlew :app:testDebugUnitTest
 
 Deploy firestore.rules only after the Emulator suite passes and the Project Owner explicitly approves.
+
+
+---
+
+## T41 — Firebase Spark face-only KYC migration (2026-12-03)
+
+### Implemented in source
+
+- Replaced the Customer Face-only enrollment screen with a single front-camera selfie capture. It no longer records a six-second video, uploads media to Firebase Storage, or calls the FPT AI / submitCustomerFaceKyc callable.
+- Retained the existing FaceImageProcessor: EXIF orientation correction, ML Kit largest-face selection, 12% padded/clamped crop, 200/160/128/96 resize fallback, JPEG quality fallback and Base64.NO_WRAP output capped at 400 KiB.
+- Updated FaceFirestoreRepository to save the compact image and consent/review metadata directly at biometric_faces/{uid}, then read the document back and decode it for the ImageView. The Customer image document and users/{uid}.kycStatus=PENDING are updated atomically.
+- Reworked the Officer face review screen to query PENDING_REVIEW biometric_faces documents, render the Base64 image and write APPROVED/REJECTED review metadata directly to the same document. The Officer review also mirrors users/{uid}.kycStatus atomically.
+- Updated Firestore Rules for Customer submission, Officer-only decision fields, paired profile-status mirroring and APPROVED enrollment checks on high-value faceVerified transaction writes.
+- Added a pre-camera APPROVED enrollment check to the transaction face-challenge Activity.
+- Set useFirebaseEmulators=false for regular Android debug runs against the configured Firebase project.
+- Removed submitCustomerFaceKyc and reviewCustomerKyc from Functions exports/deploy script and removed the FPT-specific implementation and payload validators. Other functions and the legacy Officer-assisted Storage registration function are retained.
+- Updated Firestore Rules tests for enrollment status, customer self-approval denial, Officer review permissions, atomic profile status mirroring and high-value transaction denial without approved enrollment.
+- Replaced the Face-only KYC implementation note to describe the Spark/Firestore-only flow.
+
+### Important limitation
+
+- The repository does not contain a verified MobileFaceNet/TFLite model. The current transaction activity still performs ML Kit face detection plus local blink/head-turn challenge; it does not compare a live face embedding with the enrolled Base64 image. The boolean returned to the transaction screen is a demo signal, not cryptographic proof. Do not describe this as production-grade face matching or liveness authentication.
+
+### Not yet verified
+
+- No Android Gradle build, Functions TypeScript build/tests, Firestore Rules emulator suite, camera test or real Firestore round-trip has been run by this change authoring session.
+- Firestore Rules were edited in source only; they have not been deployed to the Firebase project.
+- The Firebase Emulator flag is disabled by default; use the actual configured Firebase project for manual testing.
+

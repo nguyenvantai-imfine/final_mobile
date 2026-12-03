@@ -9,7 +9,7 @@
     "build": "tsc",
     "test": "npm run build && node --test test/*.test.js",
     "serve": "npm run build && firebase emulators:start --only auth,firestore,functions,storage",
-    "deploy": "npm run build && firebase deploy --only functions:updateCustomerProfile,functions:registerCustomerKyc,functions:submitCustomerFaceKyc,functions:reviewCustomerKyc,functions:createOfficerCustomerProfile,functions:updateOfficerCustomer,functions:setOfficerCustomerStatus"
+    "deploy": "npm run build && firebase deploy --only functions:updateCustomerProfile,functions:registerCustomerKyc,functions:createOfficerCustomerProfile,functions:updateOfficerCustomer,functions:setOfficerCustomerStatus"
   },
   "dependencies": {
     "firebase-admin": "^13.0.2",

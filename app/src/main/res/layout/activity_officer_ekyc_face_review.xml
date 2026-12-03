@@ -158,7 +158,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Video Face Liveness"
+                    android:text="Video (không sử dụng trong luồng này)"
                     android:textColor="@color/tdt_text_primary"
                     android:textStyle="bold" />
 
@@ -184,7 +184,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Kết quả từ nhà cung cấp"
+            android:text="Thông tin xử lý khuôn mặt"
             android:textColor="@color/tdt_text_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
@@ -274,7 +274,7 @@
             android:layout_marginTop="12dp"
             android:padding="12dp"
             android:background="@drawable/bg_banner_card"
-            android:text="Ảnh khuôn mặt được đọc từ snapshot Base64 trong Firestore; hồ sơ cũ có thể vẫn dùng ảnh Storage. Kết quả Face Liveness chỉ đánh giá dấu hiệu người thật trong video, không phải đối chiếu danh tính. Officer cần tự xem bằng chứng trước khi xét duyệt."
+            android:text="Ảnh khuôn mặt được đọc trực tiếp từ biometric_faces/{uid} trong Firestore. Ứng dụng không tải video, không gọi FPT AI và không thực hiện đối chiếu CCCD. Officer cần tự xem ảnh trước khi xét duyệt."
             android:textColor="@color/tdt_text_secondary"
             android:textSize="12sp" />
 

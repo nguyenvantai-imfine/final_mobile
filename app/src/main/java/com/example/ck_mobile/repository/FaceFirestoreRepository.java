@@ -14,12 +14,16 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
 import java.util.Map;
 
-/** Firestore repository for a user's compact face-image profile. */
-public class FaceFirestoreRepository {
+/**
+ * Stores compact face-image evidence and its manual-review state in Firestore.
+ * The image is evidence for an Officer to inspect; it is not an identity proof.
+ */
+public final class FaceFirestoreRepository {
 
     public static final String COLLECTION = "biometric_faces";
     public static final int MAX_BASE64_CHARS = 400 * 1024;
@@ -27,9 +31,10 @@ public class FaceFirestoreRepository {
 
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
 
-    public void saveOwnFace(
+    public void savePendingFace(
             @NonNull String uid,
             @NonNull FaceImageData face,
+            @NonNull String consentVersion,
             @NonNull OnSuccessListener<Void> onSuccess,
             @NonNull OnFailureListener onFailure
     ) {
@@ -46,9 +51,10 @@ public class FaceFirestoreRepository {
                 || face.width < 1 || face.width > 200
                 || face.height < 1 || face.height > 200
                 || face.jpegSizeBytes <= 0 || face.jpegSizeBytes > MAX_JPEG_BYTES
-                || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")) {
+                || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")
+                || !"FACE_ONLY_V3_2026-12".equals(consentVersion)) {
             onFailure.onFailure(new IllegalArgumentException(
-                    "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn."
+                    "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn Firestore."
             ));
             return;
         }
@@ -62,12 +68,25 @@ public class FaceFirestoreRepository {
         data.put("sha256", face.sha256);
         data.put("mimeType", "image/jpeg");
         data.put("schemaVersion", 1);
+        data.put("kycStatus", "PENDING_REVIEW");
+        data.put("consentAccepted", true);
+        data.put("consentVersion", consentVersion);
+        data.put("consentAcceptedAt", FieldValue.serverTimestamp());
+        data.put("submittedAt", FieldValue.serverTimestamp());
         data.put("updatedAt", FieldValue.serverTimestamp());
+        data.put("reviewedBy", null);
+        data.put("reviewedAt", null);
+        data.put("reviewNote", null);
 
-        firestore.collection(COLLECTION)
-                .document(uid)
-                .set(data)
-                .addOnSuccessListener(onSuccess)
+        WriteBatch batch = firestore.batch();
+        batch.set(firestore.collection(COLLECTION).document(uid), data);
+        batch.update(
+                firestore.collection("users").document(uid),
+                "kycStatus", "PENDING",
+                "updatedAt", FieldValue.serverTimestamp()
+        );
+        batch.commit()
+                .addOnSuccessListener(unused -> onSuccess.onSuccess(null))
                 .addOnFailureListener(onFailure);
     }
 
