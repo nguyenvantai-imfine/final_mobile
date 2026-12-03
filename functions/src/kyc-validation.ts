@@ -45,14 +45,12 @@ export function validateRegisterCustomerKycPayload(data: unknown): RegisterCusto
 
 
 export interface SubmitCustomerFaceKycInput {
-  selfiePath: string;
   videoPath: string;
   consentVersion: string;
   consentAccepted: true;
 }
 
 const CONSENT_VERSION_PATTERN = /^FACE_ONLY_V1_[0-9]{4}-[0-9]{2}$/;
-const SELFIE_FILE_PATTERN = /^selfie-[A-Za-z0-9_-]{1,80}\.jpg$/;
 const VIDEO_FILE_PATTERN = /^video-[A-Za-z0-9_-]{1,80}\.mp4$/;
 
 /**
@@ -67,7 +65,7 @@ export function validateCustomerFaceKycPayload(
     throw new Error("INVALID_ARGUMENT");
   }
   const input = data as Record<string, unknown>;
-  const allowedKeys = ["selfiePath", "videoPath", "consentVersion", "consentAccepted"];
+  const allowedKeys = ["videoPath", "consentVersion", "consentAccepted"];
   const keys = Object.keys(input);
   if (keys.length !== allowedKeys.length ||
       keys.some((key) => !allowedKeys.includes(key))) {
@@ -76,13 +74,10 @@ export function validateCustomerFaceKycPayload(
 
   if (!UID_PATTERN.test(customerUid)) throw new Error("INVALID_CUSTOMER_UID");
 
-  const selfiePath = typeof input.selfiePath === "string" ? input.selfiePath.trim() : "";
   const videoPath = typeof input.videoPath === "string" ? input.videoPath.trim() : "";
   const prefix = `kyc/${customerUid}/`;
-  const selfieName = selfiePath.startsWith(prefix) ? selfiePath.slice(prefix.length) : "";
   const videoName = videoPath.startsWith(prefix) ? videoPath.slice(prefix.length) : "";
 
-  if (!SELFIE_FILE_PATTERN.test(selfieName)) throw new Error("INVALID_SELFIE_PATH");
   if (!VIDEO_FILE_PATTERN.test(videoName)) throw new Error("INVALID_VIDEO_PATH");
   if (input.consentAccepted !== true) throw new Error("CONSENT_REQUIRED");
 
@@ -93,7 +88,7 @@ export function validateCustomerFaceKycPayload(
     throw new Error("INVALID_CONSENT_VERSION");
   }
 
-  return { selfiePath, videoPath, consentVersion, consentAccepted: true };
+  return { videoPath, consentVersion, consentAccepted: true };
 }
 
 export interface ReviewCustomerKycInput {
