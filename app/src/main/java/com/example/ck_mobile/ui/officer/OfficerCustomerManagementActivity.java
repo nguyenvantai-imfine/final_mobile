@@ -190,9 +190,9 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                     .setTitle("Quy trình xác thực khuôn mặt")
                     .setMessage(
                             "Khách hàng cần tự đăng nhập vào tài khoản của mình, mở Trang chủ TDT Bank, " +
-                            "chạm vào trạng thái eKYC và đồng ý xử lý dữ liệu khuôn mặt. Ứng dụng sẽ ghi " +
-                            "video selfie và chụp ảnh, sau đó gửi video đến Face Liveness API. " +
-                            "Bank Officer chỉ xem bằng chứng và xét duyệt; không chụp ảnh thay khách hàng."
+                            "chạm vào trạng thái eKYC và đồng ý xử lý ảnh khuôn mặt. Ứng dụng sẽ chụp, " +
+                            "cắt và nén ảnh trên thiết bị, sau đó lưu Base64 vào Cloud Firestore. " +
+                            "Bank Officer xem ảnh và xét duyệt trực tiếp; không cần video, FPT AI hoặc Firebase Storage."
                     )
                     .setNegativeButton("Đóng", null);
             if (pending) {
