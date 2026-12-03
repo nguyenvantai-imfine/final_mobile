@@ -39,7 +39,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     private String livenessStatus = "UNKNOWN";
 
     private TextView tvApplicationId;
-    private TextView tvApplicant;
+    private TextView tvApplicant;\n    private TextView tvAccountEmail;
     private TextView tvStatus;
     private TextView tvSubmittedAt;
     private TextView tvSelfieStatus;
@@ -71,7 +71,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         customerUid = getIntent().getStringExtra(EXTRA_CUSTOMER_UID);
 
         tvApplicationId = findViewById(R.id.tv_face_review_application_id);
-        tvApplicant = findViewById(R.id.tv_face_review_applicant);
+        tvApplicant = findViewById(R.id.tv_face_review_applicant);\n        tvAccountEmail = findViewById(R.id.tv_face_review_account_email);
         tvStatus = findViewById(R.id.tv_face_review_status);
         tvSubmittedAt = findViewById(R.id.tv_face_review_submitted_at);
         tvSelfieStatus = findViewById(R.id.tv_face_review_selfie_status);
@@ -97,7 +97,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
 
     private void setInitialState() {
         setText(tvApplicationId, "Đang tải hồ sơ...");
-        setText(tvApplicant, "Đang tải khách hàng...");
+        setText(tvApplicant, "Đang tải khách hàng...");\n        setText(tvAccountEmail, "Email tài khoản: ...");
         setText(tvStatus, "Đang tải trạng thái...");
         setText(tvSubmittedAt, "Thời gian gửi: ...");
         setText(tvSelfieStatus, "Đang tải ảnh selfie...");
@@ -158,6 +158,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                 }
 
                 String status = kyc.getString("status");
+                setText(tvAccountEmail, "Email tài khoản: " +
+                        safeString(kyc.getString("email"), safeString(profile.getString("email"), "Chưa có email")));
                 livenessStatus = safeString(kyc.getString("livenessStatus"), "LEGACY");
                 setText(tvStatus, statusLabel(status));
                 setText(tvSubmittedAt, "Thời gian gửi: " + formatDate(kyc.get("submittedAt") != null
