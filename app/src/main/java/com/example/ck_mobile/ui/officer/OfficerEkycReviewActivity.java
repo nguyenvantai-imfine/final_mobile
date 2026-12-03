@@ -176,8 +176,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     }
 
     private void updateDecisionButtons() {
-        boolean pending = FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus)
-                || "PENDING".equalsIgnoreCase(currentStatus);
+        boolean pending = FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus);
         boolean enabled = pending && faceImageLoaded && !decisionInProgress;
         findViewById(R.id.btn_face_review_approve).setEnabled(enabled);
         findViewById(R.id.btn_face_review_reject).setEnabled(enabled);
@@ -185,8 +184,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
 
     private void confirmDecision(String decision) {
         if (decisionInProgress || !faceImageLoaded
-                || !(FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus)
-                || "PENDING".equalsIgnoreCase(currentStatus))) {
+                || !FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus)) {
             return;
         }
 
