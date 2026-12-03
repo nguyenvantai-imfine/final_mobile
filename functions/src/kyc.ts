@@ -461,6 +461,7 @@ export const submitCustomerFaceKyc = onCall(
         transaction.set(kycRef, {
           uid: customerUid,
           customerName: freshCustomer.get("fullName") || "",
+          email: authUser.email || "",
           type: "FACE_ONLY",
           provider: "FPT_AI",
           providerEndpoint: "dmp/liveness/v3",
