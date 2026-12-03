@@ -177,14 +177,17 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
 
     private void updateDecisionButtons() {
         boolean pending = FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus);
-        boolean enabled = pending && faceImageLoaded && !decisionInProgress;
-        findViewById(R.id.btn_face_review_approve).setEnabled(enabled);
-        findViewById(R.id.btn_face_review_reject).setEnabled(enabled);
+        findViewById(R.id.btn_face_review_approve)
+                .setEnabled(pending && faceImageLoaded && !decisionInProgress);
+        // A malformed/missing image must still be rejectable with an explicit reason.
+        findViewById(R.id.btn_face_review_reject)
+                .setEnabled(pending && !decisionInProgress);
     }
 
     private void confirmDecision(String decision) {
-        if (decisionInProgress || !faceImageLoaded
-                || !FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus)) {
+        if (decisionInProgress
+                || !FaceFirestoreRepository.STATUS_PENDING_REVIEW.equalsIgnoreCase(currentStatus)
+                || (FaceFirestoreRepository.STATUS_APPROVED.equals(decision) && !faceImageLoaded)) {
             return;
         }
 
