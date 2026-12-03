@@ -124,7 +124,7 @@ public class CustomerProfileActivity extends BaseSecureActivity {
                 setText(tvPhone, user.getString("phone"));
                 setText(tvAddress, user.getString("address"));
                 String status = kyc != null && kyc.exists()
-                        ? kyc.getString("status") : user.getString("kycStatus");
+                        ? kyc.getString("kycStatus") : user.getString("kycStatus");
                 setText(tvKyc, kycLabel(status));
                 Object createdAt = user.get("createdAt");
                 if (createdAt instanceof com.google.firebase.Timestamp) {
@@ -147,7 +147,8 @@ public class CustomerProfileActivity extends BaseSecureActivity {
 
     private String kycLabel(String status) {
         if ("APPROVED".equalsIgnoreCase(status)) return "Đã xác thực eKYC";
-        if ("PENDING".equalsIgnoreCase(status)) return "eKYC đang chờ duyệt";
+        if ("PENDING_REVIEW".equalsIgnoreCase(status)
+                || "PENDING".equalsIgnoreCase(status)) return "eKYC đang chờ duyệt";
         if ("REJECTED".equalsIgnoreCase(status)) return "eKYC chưa được chấp thuận";
         return "Chưa xác thực eKYC";
     }
