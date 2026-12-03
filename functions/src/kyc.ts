@@ -555,9 +555,19 @@ export const reviewCustomerKyc = onCall({ region: REGION }, async (request) => {
         throw new HttpsError("failed-precondition", "Hồ sơ không tồn tại hoặc không còn ở trạng thái chờ duyệt.");
       }
 
+      const previousLivenessStatus = String(kycSnapshot.get("livenessStatus") || "LEGACY").toUpperCase();
+      if (input.decision === "APPROVED" &&
+          previousLivenessStatus === "FAILED" &&
+          input.note.trim().length < 10) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Liveness không đạt. Cần ghi rõ lý do phê duyệt ngoại lệ từ 10 ký tự."
+        );
+      }
+
       const before = {
         status: kycSnapshot.get("status"),
-        livenessStatus: kycSnapshot.get("livenessStatus") || "LEGACY"
+        livenessStatus: previousLivenessStatus
       };
       transaction.update(kycRef, {
         status: input.decision,
