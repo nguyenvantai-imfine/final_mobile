@@ -319,7 +319,8 @@ export const submitCustomerFaceKyc = onCall(
     }
 
     const existingStatus = String(currentKyc.get("status") || "").toUpperCase();
-    if (currentKyc.exists && existingStatus === "PENDING") {
+    const existingType = String(currentKyc.get("type") || "").toUpperCase();
+    if (currentKyc.exists && existingStatus === "PENDING" && existingType === "FACE_ONLY") {
       if (currentKyc.get("selfiePath") === input.selfiePath &&
           currentKyc.get("videoPath") === input.videoPath) {
         return {
@@ -445,7 +446,8 @@ export const submitCustomerFaceKyc = onCall(
         }
 
         const latestStatus = String(freshKyc.get("status") || "").toUpperCase();
-        if (freshKyc.exists && latestStatus === "PENDING") {
+        const latestType = String(freshKyc.get("type") || "").toUpperCase();
+        if (freshKyc.exists && latestStatus === "PENDING" && latestType === "FACE_ONLY") {
           if (freshKyc.get("selfiePath") === input.selfiePath &&
               freshKyc.get("videoPath") === input.videoPath) {
             return {
@@ -467,6 +469,7 @@ export const submitCustomerFaceKyc = onCall(
         }
 
         const oldStatus = freshKyc.exists ? latestStatus : "NONE";
+        const oldType = freshKyc.exists ? (freshKyc.get("type") || "LEGACY") : "NONE";
         transaction.set(kycRef, {
           uid: customerUid,
           customerName: freshCustomer.get("fullName") || "",
@@ -512,7 +515,7 @@ export const submitCustomerFaceKyc = onCall(
           targetType: "KYC",
           targetId: customerUid,
           detail: "Customer submitted a face-only liveness record for manual Officer review.",
-          before: { status: oldStatus },
+          before: { status: oldStatus, type: oldType },
           after: { status: "PENDING", livenessStatus },
           createdAt: FieldValue.serverTimestamp()
         });
