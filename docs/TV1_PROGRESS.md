@@ -4028,3 +4028,63 @@ Deploy firestore.rules only after the Emulator suite passes and the Project Owne
 - Root cause: the update rule required `updatedBy` to appear in affectedKeys, but the fixture's current `updatedBy` was already the same Officer UID. Repeating an update by the same Officer therefore failed even though the value was valid.
 - Corrected the Rules contract: `annualRateBps`, `effectiveFrom`, `updatedAt` and `lastAuditLogId` must change; `updatedBy` may remain unchanged but must still equal the authenticated Officer UID and match the paired rate audit record.
 - Re-run the full Firestore Emulator suite on the next commit before treating the suite as passing.
+
+
+---
+
+## T42 — Android Firebase live Cloud Firestore connection (2026-12-03)
+
+### Owner direction
+
+- Use the real Cloud Firestore database hosted by Firebase project `ebank-final` as the application's data source.
+- Do not use Firestore Emulator as an application backend or as a substitute for the live Firebase dataset.
+- Do not populate or mutate the live database for testing without explicit approval.
+
+### Source changes committed to `feature/tv1-phase-1`
+
+- Reworked `TdtBankApplication` to verify the Firebase project's configured ID is exactly `ebank-final`, then initialize Firebase Auth and Cloud Firestore using the default Firebase SDK configuration from `app/google-services.json`.
+- Removed all Android app code that calls Firebase `useEmulator()`; the app has no Emulator host, port or redirect branch.
+- Removed `useFirebaseEmulators` from root `gradle.properties` and removed its parser and BuildConfig flag from `app/build.gradle.kts`.
+- Set cleartext HTTP traffic to false for both debug and release builds; app requests use Firebase SDK's configured secure backend endpoints.
+- Updated `LoginActivity` to log the underlying Cloud Firestore exception and distinguish `PERMISSION_DENIED`, `UNAVAILABLE` and other Firestore error codes for both `login_lookup/{lookupId}` and `users/{uid}` reads.
+- Removed root and nested Firebase Emulator configuration files, removed the GitHub Actions workflow that launched the Firestore Emulator, removed Emulator test scripts from `firestore-tests/package.json`, and archived the old isolated test harness README. The historical test source remains in the repository but is not run by the Android app or CI.
+
+### Critical login data contract
+
+- Email login uses Firebase Authentication, then reads `users/{uid}` from live Cloud Firestore. Current Rules source grants a user `get` access to their own profile.
+- Phone/account-number login first reads `login_lookup/{phone_<normalizedPhone>}` or `login_lookup/{acc_<normalizedAccount>}` before Authentication. Existing repository Rules and seed schema intentionally allow only demo aliases: `isDemo=true`, status `ACTIVE` or `LOCKED`, and email under `@tdtbank.demo`.
+- Do not loosen unauthenticated lookup Rules to expose real customer phone/account-to-email mappings. Supporting non-demo customer identifiers requires a trusted backend resolver or a different secure Firebase Authentication design.
+- The checked-in `firestore.rules` file may differ from the live Rules currently deployed in Firebase Console. This change does not deploy Rules, create users, modify Firestore documents, reset passwords, or run live-data tests.
+
+### Validation status
+
+- [CODE VERIFIED] `app/google-services.json` identifies project `ebank-final` and package `com.example.ck_mobile`.
+- [CODE VERIFIED] Android app no longer has an Emulator selection flag or `useEmulator()` calls in its Application/Gradle configuration.
+- [NOT RUN] Android Gradle assemble/unit tests and on-device login against live Firebase were not run in this editing session.
+- [UNVERIFIED] The live Firebase project's deployed Firestore Rules and the exact fields/values in its `login_lookup` documents could not be inspected from GitHub.
+- [UNVERIFIED] Successful sign-in against live Firebase is not claimed until the Owner tests with an existing account after pulling the branch and verifies the live Rules.
+
+### Owner verification
+
+From repository root:
+
+```bash
+git pull origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Then install the freshly built APK and test sign-in using an existing Firebase Authentication account. For phone/account aliases, inspect the corresponding live `login_lookup` document in Firebase Console and confirm it follows the demo-only fields required by the checked-in Rules. If the app reports `PERMISSION_DENIED`, compare the Rules deployed in Firebase Console with repository `firestore.rules`; do not open access to real identifiers as a workaround.
+
+### Commits
+
+- `cbc0188bdac0937e6784135cb379a6242770a90b` — live Firebase initialization and project-ID guard.
+- `72be631de430040e4bc888e4378b215a6013e46a` — removed Android Emulator build switch.
+- `e2a5fb99dee7002672916f52874a7c3b7696aa38` — removed Emulator Gradle property.
+- `3fef0389227204349fbcb0f34479d9097eeced24` — improved Firestore login diagnostics.
+- `cf38241d7b351f13d600e7d26a5a17e1a200cfa5` — removed root Emulator configuration.
+- `b24dc5909314345dabcbd48148fad34a38ee4396` — disabled Emulator test scripts.
+- `74edd44f9d7d0c8b1323dae8d1a50d0826f9085b` — documented live validation policy.
+- `14c5f60da0c40420f00dae58f4fa9b2bf6839ee5` — removed Emulator CI workflow.
+- `fa5b00f95523b3824aad2a8b90cba94c85c5039f` — removed nested Emulator config.
