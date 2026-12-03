@@ -251,7 +251,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                 Recorder recorder = new Recorder.Builder()
                         .setQualitySelector(QualitySelector.from(
                                 Quality.FHD,
-                                FallbackStrategy.lowerQualityOrHigherThan(Quality.HD)
+                                FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD)
                         ))
                         .build();
                 videoCapture = VideoCapture.withOutput(recorder);
