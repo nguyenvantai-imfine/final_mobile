@@ -13,6 +13,7 @@ import androidx.appcompat.app.AlertDialog;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.BankDataRepository;
+import com.example.ck_mobile.repository.FaceFirestoreRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -225,7 +226,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                 }
 
                 updateDecisionButtons();
-                loadPrivateMedia(kyc.getString("selfiePath"), kyc.getString("videoPath"));
+                loadPrivateMedia(kyc.getString("selfiePath"), kyc.getString("videoPath"),
+                        kyc.getString("faceBase64"));
             }
 
             @Override
@@ -238,34 +240,60 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         });
     }
 
-    private void loadPrivateMedia(@Nullable String selfiePath, @Nullable String videoPath) {
-        if (selfiePath == null || selfiePath.trim().isEmpty()) {
-            setText(tvSelfieStatus, "Hồ sơ cũ không có đường dẫn ảnh selfie.");
-        } else {
-            localSelfieFile = new File(getCacheDir(), "officer-kyc-selfie-" + customerUid + ".jpg");
-            FirebaseStorage.getInstance().getReference().child(selfiePath)
+    private void loadPrivateMedia(
+            @Nullable String legacySelfiePath,
+            @Nullable String videoPath,
+            @Nullable String faceBase64
+    ) {
+        if (faceBase64 != null && !faceBase64.trim().isEmpty()) {
+            android.graphics.Bitmap bitmap =
+                    FaceFirestoreRepository.decodeFaceBase64(faceBase64);
+            if (bitmap == null) {
+                selfieLoaded = false;
+                setText(tvSelfieStatus, "Ảnh khuôn mặt trong Firestore bị rỗng hoặc không giải mã được.");
+            } else {
+                ivSelfie.setImageBitmap(bitmap);
+                selfieLoaded = true;
+                setText(tvSelfieStatus, "Đã tải ảnh khuôn mặt từ snapshot Base64 trong Cloud Firestore.");
+                updateDecisionButtons();
+            }
+        } else if (legacySelfiePath != null && !legacySelfiePath.trim().isEmpty()) {
+            // Backward compatibility for KYC records created before the
+            // Firestore Base64 migration. New submissions do not upload selfies.
+            localSelfieFile = new File(
+                    getCacheDir(), "officer-kyc-selfie-" + customerUid + ".jpg"
+            );
+            FirebaseStorage.getInstance().getReference().child(legacySelfiePath)
                     .getFile(localSelfieFile)
                     .addOnSuccessListener(task -> {
                         if (isFinishing() || isDestroyed()) return;
-                        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(
-                                localSelfieFile.getAbsolutePath());
-                        if (bitmap == null) {
-                            setText(tvSelfieStatus, "Không giải mã được ảnh selfie.");
+                        android.graphics.Bitmap legacyBitmap =
+                                android.graphics.BitmapFactory.decodeFile(
+                                        localSelfieFile.getAbsolutePath()
+                                );
+                        if (legacyBitmap == null) {
+                            setText(tvSelfieStatus, "Không giải mã được ảnh selfie cũ.");
                         } else {
-                            ivSelfie.setImageBitmap(bitmap);
+                            ivSelfie.setImageBitmap(legacyBitmap);
                             selfieLoaded = true;
-                            setText(tvSelfieStatus, "Đã tải ảnh selfie từ vùng lưu trữ riêng tư.");
+                            setText(tvSelfieStatus, "Đã tải ảnh selfie từ Storage (hồ sơ cũ).");
                             updateDecisionButtons();
                         }
                     })
                     .addOnFailureListener(error ->
-                            setText(tvSelfieStatus, "Không tải được ảnh selfie: " + safeMessage(error)));
+                            setText(tvSelfieStatus,
+                                    "Không tải được ảnh selfie cũ: " + safeMessage(error)));
+        } else {
+            selfieLoaded = false;
+            setText(tvSelfieStatus, "Hồ sơ không có ảnh khuôn mặt.");
         }
 
         if (videoPath == null || videoPath.trim().isEmpty()) {
-            setText(tvVideoStatus, "Hồ sơ cũ không có video Face Liveness.");
+            setText(tvVideoStatus, "Hồ sơ không có video Face Liveness.");
         } else {
-            localVideoFile = new File(getCacheDir(), "officer-kyc-video-" + customerUid + ".mp4");
+            localVideoFile = new File(
+                    getCacheDir(), "officer-kyc-video-" + customerUid + ".mp4"
+            );
             FirebaseStorage.getInstance().getReference().child(videoPath)
                     .getFile(localVideoFile)
                     .addOnSuccessListener(task -> {
@@ -277,7 +305,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                         setText(tvVideoStatus, "Đang chuẩn bị phát video...");
                     })
                     .addOnFailureListener(error ->
-                            setText(tvVideoStatus, "Không tải được video: " + safeMessage(error)));
+                            setText(tvVideoStatus,
+                                    "Không tải được video: " + safeMessage(error)));
         }
     }
 
