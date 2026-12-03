@@ -1462,6 +1462,7 @@ service cloud.firestore {
 
     // Legacy Officer-assisted KYC records remain read-only to Android clients.
     // Face-only Customer enrollment/review uses biometric_faces/{uid} instead.
+
     match /kyc/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
