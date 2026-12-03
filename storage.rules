@@ -28,8 +28,12 @@ service firebase.storage {
       allow create, update: if activeUser()
         && (request.auth.uid == uid || officer())
         && request.resource != null
-        && request.resource.size < 5 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+        && (
+          (request.resource.contentType.matches('image/(jpeg|png|webp)')
+            && request.resource.size < 5 * 1024 * 1024)
+          || (request.resource.contentType == 'video/mp4'
+            && request.resource.size < 10 * 1024 * 1024)
+        );
       allow delete: if false;
     }
 
