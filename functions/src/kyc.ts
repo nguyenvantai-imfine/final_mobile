@@ -2,10 +2,22 @@ import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { RegisterCustomerKycInput, validateRegisterCustomerKycPayload } from "./kyc-validation";
+import { defineSecret } from "firebase-functions/params";
+import { Blob } from "node:buffer";
+import {
+  RegisterCustomerKycInput,
+  SubmitCustomerFaceKycInput,
+  ReviewCustomerKycInput,
+  validateRegisterCustomerKycPayload,
+  validateCustomerFaceKycPayload,
+  validateReviewCustomerKycPayload
+} from "./kyc-validation";
 
 const REGION = "asia-southeast1";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
+const FPT_AI_API_KEY = defineSecret("FPT_AI_API_KEY");
+const FACE_KYC_CONSENT_VERSION = "FACE_ONLY_V1_2026-12";
 
 function validateActiveOfficer(data: Record<string, unknown> | undefined): boolean {
   return !!data && data.role === "OFFICER" && data.status === "ACTIVE";
@@ -209,5 +221,382 @@ export const registerCustomerKyc = onCall({ region: REGION }, async (request) =>
       error
     });
     throw new HttpsError("internal", "Không thể lưu hồ sơ eKYC lúc này. Vui lòng thử lại.");
+  }
+});
+
+
+function parseProviderBoolean(value: unknown): boolean | null {
+  if (typeof value === "boolean") return value;
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  if (normalized === "true") return true;
+  if (normalized === "false") return false;
+  return null;
+}
+
+function parseProviderNumber(value: unknown): number | null {
+  if (typeof value !== "string" && typeof value !== "number") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function mapFaceKycPayloadError(error: unknown): HttpsError {
+  const code = error instanceof Error ? error.message : "INVALID_ARGUMENT";
+  const messages: Record<string, string> = {
+    INVALID_ARGUMENT: "Dữ liệu gửi hồ sơ xác thực khuôn mặt không hợp lệ.",
+    INVALID_CUSTOMER_UID: "Không xác định được tài khoản khách hàng.",
+    INVALID_SELFIE_PATH: "Đường dẫn ảnh selfie không hợp lệ.",
+    INVALID_VIDEO_PATH: "Đường dẫn video khuôn mặt không hợp lệ.",
+    CONSENT_REQUIRED: "Bạn cần đồng ý xử lý dữ liệu khuôn mặt trước khi gửi hồ sơ.",
+    INVALID_CONSENT_VERSION: "Phiên bản nội dung đồng ý không hợp lệ."
+  };
+  return new HttpsError("invalid-argument", messages[code] || messages.INVALID_ARGUMENT);
+}
+
+function mapKycReviewPayloadError(error: unknown): HttpsError {
+  const code = error instanceof Error ? error.message : "INVALID_ARGUMENT";
+  const messages: Record<string, string> = {
+    INVALID_ARGUMENT: "Dữ liệu xét duyệt hồ sơ không hợp lệ.",
+    INVALID_CUSTOMER_UID: "Không xác định được khách hàng cần xét duyệt.",
+    INVALID_DECISION: "Quyết định xét duyệt không hợp lệ.",
+    INVALID_REVIEW_NOTE: "Khi từ chối, Officer phải nhập lý do từ 5 đến 500 ký tự."
+  };
+  return new HttpsError("invalid-argument", messages[code] || messages.INVALID_ARGUMENT);
+}
+
+/**
+ * Customer-originated face-only KYC.
+ *
+ * The client uploads its own selfie/video to private Firebase Storage first.
+ * This callable checks the owner and object metadata, sends only the video to
+ * FPT AI Liveness (no CCCD image / no face-match part), and creates a pending
+ * review record. The provider result is evidence for an Officer, not an
+ * automatic identity approval.
+ */
+export const submitCustomerFaceKyc = onCall(
+  { region: REGION, secrets: [FPT_AI_API_KEY], timeoutSeconds: 120, memory: "1GiB" },
+  async (request) => {
+    const customerUid = request.auth?.uid;
+    if (!customerUid) {
+      throw new HttpsError("unauthenticated", "Vui lòng đăng nhập để gửi hồ sơ.");
+    }
+
+    let input: SubmitCustomerFaceKycInput;
+    try {
+      input = validateCustomerFaceKycPayload(request.data, customerUid);
+    } catch (error) {
+      throw mapFaceKycPayloadError(error);
+    }
+
+    if (input.consentVersion !== FACE_KYC_CONSENT_VERSION) {
+      throw new HttpsError("failed-precondition", "Nội dung đồng ý đã thay đổi. Vui lòng đọc và xác nhận lại.");
+    }
+
+    const db = getFirestore();
+    const customerRef = db.collection("users").doc(customerUid);
+    const kycRef = db.collection("kyc").doc(customerUid);
+
+    const [authUser, customerSnapshot, currentKyc] = await Promise.all([
+      getAuth().getUser(customerUid),
+      customerRef.get(),
+      kycRef.get()
+    ]);
+
+    if (authUser.disabled) {
+      throw new HttpsError("permission-denied", "Tài khoản đã bị vô hiệu hóa.");
+    }
+    if (!customerSnapshot.exists || !validateActiveCustomer(customerSnapshot.data())) {
+      throw new HttpsError("permission-denied", "Chỉ khách hàng đang hoạt động mới được gửi hồ sơ.");
+    }
+
+    const existingStatus = String(currentKyc.get("status") || "").toUpperCase();
+    if (currentKyc.exists && existingStatus === "PENDING") {
+      throw new HttpsError("already-exists", "Bạn đã có hồ sơ xác thực khuôn mặt đang chờ Officer xét duyệt.");
+    }
+    if (currentKyc.exists && existingStatus === "APPROVED") {
+      throw new HttpsError("failed-precondition", "Hồ sơ xác thực khuôn mặt của bạn đã được duyệt.");
+    }
+    if (currentKyc.exists && existingStatus !== "REJECTED") {
+      throw new HttpsError("failed-precondition", "Trạng thái hồ sơ hiện tại không cho phép gửi lại.");
+    }
+
+    const bucket = getStorage().bucket();
+    const selfieFile = bucket.file(input.selfiePath);
+    const videoFile = bucket.file(input.videoPath);
+    let selfieMetadata: { size?: string; contentType?: string };
+    let videoMetadata: { size?: string; contentType?: string };
+
+    try {
+      const [selfieResult, videoResult] = await Promise.all([
+        selfieFile.getMetadata(),
+        videoFile.getMetadata()
+      ]);
+      selfieMetadata = selfieResult[0] as { size?: string; contentType?: string };
+      videoMetadata = videoResult[0] as { size?: string; contentType?: string };
+    } catch (error) {
+      console.error("submitCustomerFaceKyc Storage metadata lookup failed", {
+        customerUid,
+        error
+      });
+      throw new HttpsError("failed-precondition", "Không tìm thấy ảnh selfie hoặc video đã tải lên. Vui lòng thử lại.");
+    }
+
+    const selfieSize = Number(selfieMetadata.size);
+    const videoSize = Number(videoMetadata.size);
+    if (selfieMetadata.contentType !== "image/jpeg" ||
+        !Number.isFinite(selfieSize) || selfieSize <= 0 || selfieSize >= MAX_IMAGE_BYTES) {
+      throw new HttpsError("invalid-argument", "Ảnh selfie phải là JPEG và nhỏ hơn 5 MiB.");
+    }
+    if (videoMetadata.contentType !== "video/mp4" ||
+        !Number.isFinite(videoSize) || videoSize <= 0 || videoSize >= MAX_VIDEO_BYTES) {
+      throw new HttpsError("invalid-argument", "Video phải là MP4 và nhỏ hơn 10 MiB.");
+    }
+
+    const apiKey = FPT_AI_API_KEY.value();
+    if (!apiKey) {
+      throw new HttpsError("failed-precondition", "Backend chưa được cấu hình FPT_AI_API_KEY.");
+    }
+
+    let providerPayload: Record<string, unknown>;
+    try {
+      const [videoDownload] = await videoFile.download();
+      const form = new FormData();
+      form.append(
+        "video",
+        new Blob([new Uint8Array(videoDownload)], { type: "video/mp4" }),
+        "face-video.mp4"
+      );
+
+      const providerResponse = await fetch("https://api.fpt.ai/dmp/liveness/v3", {
+        method: "POST",
+        headers: { "api-key": apiKey },
+        body: form,
+        signal: AbortSignal.timeout(90000)
+      });
+
+      const parsed = await providerResponse.json().catch(() => null) as Record<string, unknown> | null;
+      if (!providerResponse.ok || !parsed || typeof parsed !== "object") {
+        console.error("FPT AI Liveness returned a non-success HTTP response", {
+          customerUid,
+          httpStatus: providerResponse.status
+        });
+        throw new Error("FPT_LIVENESS_HTTP_ERROR");
+      }
+      providerPayload = parsed;
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      console.error("FPT AI Liveness request failed", {
+        customerUid,
+        error: error instanceof Error ? error.message : "unknown"
+      });
+      throw new HttpsError("unavailable", "Không kết nối được dịch vụ Face Liveness. Ảnh và video vẫn được giữ tạm; vui lòng thử gửi lại.");
+    }
+
+    const providerLiveness = providerPayload.liveness &&
+      typeof providerPayload.liveness === "object"
+      ? providerPayload.liveness as Record<string, unknown>
+      : null;
+    if (!providerLiveness) {
+      console.error("FPT AI Liveness response has no liveness result", { customerUid });
+      throw new HttpsError("unavailable", "Dịch vụ Face Liveness trả về dữ liệu không hợp lệ. Vui lòng thử lại.");
+    }
+
+    const providerCode = String(providerLiveness.code ?? providerPayload.code ?? "");
+    const isLive = parseProviderBoolean(providerLiveness.is_live);
+    const isDeepfake = parseProviderBoolean(providerLiveness.is_deepfake);
+    const livenessStatus = providerCode === "200" && isLive === true && isDeepfake !== true
+      ? "PASSED"
+      : "FAILED";
+    const spoofProbability = parseProviderNumber(providerLiveness.spoof_prob);
+    const providerMessage = String(providerLiveness.message ?? providerPayload.message ?? "")
+      .slice(0, 300);
+    const providerWarning = String(providerLiveness.warning ?? "").slice(0, 500);
+    const needsOfficerReview = parseProviderBoolean(providerLiveness.need_to_review);
+
+    const auditRef = db.collection("audit_logs").doc();
+    try {
+      return await db.runTransaction(async (transaction) => {
+        const [freshCustomer, freshKyc] = await Promise.all([
+          transaction.get(customerRef),
+          transaction.get(kycRef)
+        ]);
+        if (!freshCustomer.exists || !validateActiveCustomer(freshCustomer.data())) {
+          throw new HttpsError("permission-denied", "Tài khoản khách hàng không còn hoạt động.");
+        }
+
+        const latestStatus = String(freshKyc.get("status") || "").toUpperCase();
+        if (freshKyc.exists && latestStatus === "PENDING") {
+          throw new HttpsError("already-exists", "Bạn đã có hồ sơ đang chờ xét duyệt.");
+        }
+        if (freshKyc.exists && latestStatus === "APPROVED") {
+          throw new HttpsError("failed-precondition", "Hồ sơ của bạn đã được duyệt.");
+        }
+        if (freshKyc.exists && latestStatus !== "REJECTED") {
+          throw new HttpsError("failed-precondition", "Trạng thái hồ sơ không cho phép gửi lại.");
+        }
+
+        const oldStatus = freshKyc.exists ? latestStatus : "NONE";
+        transaction.set(kycRef, {
+          uid: customerUid,
+          customerName: freshCustomer.get("fullName") || "",
+          type: "FACE_ONLY",
+          provider: "FPT_AI",
+          providerEndpoint: "dmp/liveness/v3",
+          providerCode,
+          providerMessage,
+          providerWarning,
+          livenessStatus,
+          isLive,
+          spoofProbability,
+          isDeepfake,
+          needsOfficerReview,
+          selfiePath: input.selfiePath,
+          videoPath: input.videoPath,
+          consent: {
+            accepted: true,
+            version: input.consentVersion,
+            purposes: ["FACE_LIVENESS", "OFFICER_MANUAL_REVIEW"],
+            acceptedAt: FieldValue.serverTimestamp()
+          },
+          status: "PENDING",
+          reviewStatus: "PENDING",
+          submittedBy: customerUid,
+          submittedAt: FieldValue.serverTimestamp(),
+          reviewedBy: null,
+          reviewedAt: null,
+          reviewNote: null
+        });
+
+        transaction.update(customerRef, {
+          kycStatus: "PENDING",
+          updatedAt: FieldValue.serverTimestamp()
+        });
+
+        transaction.create(auditRef, {
+          logId: auditRef.id,
+          actorUid: customerUid,
+          actorRole: "CUSTOMER",
+          action: "SUBMIT_FACE_ONLY_KYC",
+          targetType: "KYC",
+          targetId: customerUid,
+          detail: "Customer submitted a face-only liveness record for manual Officer review.",
+          before: { status: oldStatus },
+          after: { status: "PENDING", livenessStatus },
+          createdAt: FieldValue.serverTimestamp()
+        });
+
+        return {
+          success: true,
+          customerUid,
+          status: "PENDING",
+          livenessStatus,
+          providerCode
+        };
+      });
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      console.error("submitCustomerFaceKyc Firestore transaction failed", {
+        customerUid,
+        error
+      });
+      throw new HttpsError("internal", "Không thể lưu hồ sơ xác thực khuôn mặt. Vui lòng thử lại.");
+    }
+  }
+);
+
+/**
+ * Officer-only decision endpoint. KYC status and user mirror are updated
+ * atomically; clients never write privileged KYC status fields directly.
+ */
+export const reviewCustomerKyc = onCall({ region: REGION }, async (request) => {
+  const officerUid = request.auth?.uid;
+  if (!officerUid) {
+    throw new HttpsError("unauthenticated", "Vui lòng đăng nhập lại.");
+  }
+
+  let input: ReviewCustomerKycInput;
+  try {
+    input = validateReviewCustomerKycPayload(request.data);
+  } catch (error) {
+    throw mapKycReviewPayloadError(error);
+  }
+
+  try {
+    const authUser = await getAuth().getUser(officerUid);
+    if (authUser.disabled) {
+      throw new HttpsError("permission-denied", "Tài khoản Officer đã bị vô hiệu hóa.");
+    }
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    throw new HttpsError("unauthenticated", "Không xác minh được tài khoản Officer.");
+  }
+
+  const db = getFirestore();
+  const officerRef = db.collection("users").doc(officerUid);
+  const customerRef = db.collection("users").doc(input.customerUid);
+  const kycRef = db.collection("kyc").doc(input.customerUid);
+  const auditRef = db.collection("audit_logs").doc();
+
+  try {
+    return await db.runTransaction(async (transaction) => {
+      const [officerSnapshot, customerSnapshot, kycSnapshot] = await Promise.all([
+        transaction.get(officerRef),
+        transaction.get(customerRef),
+        transaction.get(kycRef)
+      ]);
+
+      if (!validateActiveOfficer(officerSnapshot.data())) {
+        throw new HttpsError("permission-denied", "Chỉ Officer đang hoạt động mới được xét duyệt hồ sơ.");
+      }
+      if (!customerSnapshot.exists || !validateActiveCustomer(customerSnapshot.data())) {
+        throw new HttpsError("not-found", "Không tìm thấy khách hàng đang hoạt động.");
+      }
+      if (!kycSnapshot.exists || String(kycSnapshot.get("status") || "").toUpperCase() !== "PENDING") {
+        throw new HttpsError("failed-precondition", "Hồ sơ không tồn tại hoặc không còn ở trạng thái chờ duyệt.");
+      }
+
+      const before = {
+        status: kycSnapshot.get("status"),
+        livenessStatus: kycSnapshot.get("livenessStatus") || "LEGACY"
+      };
+      transaction.update(kycRef, {
+        status: input.decision,
+        reviewStatus: input.decision,
+        reviewedBy: officerUid,
+        reviewedAt: FieldValue.serverTimestamp(),
+        reviewNote: input.note,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.update(customerRef, {
+        kycStatus: input.decision,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      transaction.create(auditRef, {
+        logId: auditRef.id,
+        actorUid: officerUid,
+        actorRole: "OFFICER",
+        action: input.decision === "APPROVED" ? "APPROVE_FACE_ONLY_KYC" : "REJECT_FACE_ONLY_KYC",
+        targetType: "KYC",
+        targetId: input.customerUid,
+        detail: input.note || "Officer reviewed a KYC record.",
+        before,
+        after: { status: input.decision },
+        createdAt: FieldValue.serverTimestamp()
+      });
+
+      return {
+        success: true,
+        customerUid: input.customerUid,
+        status: input.decision
+      };
+    });
+  } catch (error) {
+    if (error instanceof HttpsError) throw error;
+    console.error("reviewCustomerKyc transaction failed", {
+      officerUid,
+      customerUid: input.customerUid,
+      error
+    });
+    throw new HttpsError("internal", "Không thể lưu quyết định xét duyệt. Vui lòng thử lại.");
   }
 });
