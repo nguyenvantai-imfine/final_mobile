@@ -131,7 +131,7 @@ public class CustomerMainActivity extends BaseSecureActivity {
                 tvCustomerName.setText(name == null || name.trim().isEmpty()
                         ? "Xin chào" : "Xin chào, " + name.trim());
                 if (tvKycStatus != null) {
-                    String status = kyc != null && kyc.exists() ? kyc.getString("status")
+                    String status = kyc != null && kyc.exists() ? kyc.getString("kycStatus")
                             : profile.getString("kycStatus");
                     tvKycStatus.setText(kycLabel(status));
                 }
@@ -270,7 +270,8 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
     private String kycLabel(String status) {
         if ("APPROVED".equalsIgnoreCase(status)) return "Đã xác thực eKYC";
-        if ("PENDING".equalsIgnoreCase(status)) return "eKYC đang chờ duyệt";
+        if ("PENDING_REVIEW".equalsIgnoreCase(status)
+                || "PENDING".equalsIgnoreCase(status)) return "eKYC đang chờ duyệt";
         if ("REJECTED".equalsIgnoreCase(status)) return "eKYC chưa được chấp thuận";
         return "Chưa xác thực eKYC";
     }
