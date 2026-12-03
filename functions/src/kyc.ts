@@ -576,6 +576,12 @@ export const reviewCustomerKyc = onCall({ region: REGION }, async (request) => {
       if (!kycSnapshot.exists || String(kycSnapshot.get("status") || "").toUpperCase() !== "PENDING") {
         throw new HttpsError("failed-precondition", "Hồ sơ không tồn tại hoặc không còn ở trạng thái chờ duyệt.");
       }
+      if (String(kycSnapshot.get("type") || "").toUpperCase() !== "FACE_ONLY") {
+        throw new HttpsError(
+          "failed-precondition",
+          "Hồ sơ cũ không thuộc luồng xác thực khuôn mặt mới. Khách hàng cần gửi lại hồ sơ FACE_ONLY."
+        );
+      }
 
       const previousLivenessStatus = String(kycSnapshot.get("livenessStatus") || "LEGACY").toUpperCase();
       if (input.decision === "APPROVED" &&
