@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -26,6 +27,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.Locale;
 
@@ -220,7 +222,23 @@ public class LoginActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(this, e -> {
                     setLoading(false);
-                    if (e instanceof FirebaseNetworkException) {
+                    Log.e("LoginActivity", "Cloud Firestore login_lookup read failed", e);
+                    if (e instanceof FirebaseFirestoreException) {
+                        FirebaseFirestoreException firestoreError = (FirebaseFirestoreException) e;
+                        if (firestoreError.getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            showBannerError(
+                                    "Firebase Cloud Firestore từ chối đọc login_lookup. "
+                                            + "Kiểm tra Rules trên project ebank-final và document "
+                                            + "có isDemo=true, status ACTIVE/LOCKED, email @tdtbank.demo."
+                            );
+                        } else if (firestoreError.getCode() == FirebaseFirestoreException.Code.UNAVAILABLE
+                                || e instanceof FirebaseNetworkException) {
+                            showBannerError("Cloud Firestore tạm thời không khả dụng. Vui lòng kiểm tra Internet.");
+                        } else {
+                            showBannerError("Lỗi Cloud Firestore khi tra cứu đăng nhập: "
+                                    + firestoreError.getCode().name());
+                        }
+                    } else if (e instanceof FirebaseNetworkException) {
                         showBannerError("Không có kết nối mạng. Vui lòng kiểm tra lại Internet.");
                     } else {
                         showBannerError("Không thể tra cứu thông tin đăng nhập. Vui lòng thử lại.");
@@ -303,9 +321,23 @@ public class LoginActivity extends AppCompatActivity {
                     AuthSessionHelper.navigateByRole(this, normalizedRole);
                 })
                 .addOnFailureListener(this, e -> {
+                    Log.e("LoginActivity", "Cloud Firestore users/" + uid + " read failed", e);
                     auth.signOut();
                     setLoading(false);
-                    if (e instanceof FirebaseNetworkException) {
+                    if (e instanceof FirebaseFirestoreException) {
+                        FirebaseFirestoreException firestoreError = (FirebaseFirestoreException) e;
+                        if (firestoreError.getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            showBannerError(
+                                    "Firebase Cloud Firestore từ chối đọc users/" + uid
+                                            + ". Kiểm tra Rules live đã cho phép người dùng đọc hồ sơ của chính UID này."
+                            );
+                        } else if (firestoreError.getCode() == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                            showBannerError("Cloud Firestore không khả dụng. Vui lòng kiểm tra Internet.");
+                        } else {
+                            showBannerError("Lỗi Cloud Firestore khi tải hồ sơ: "
+                                    + firestoreError.getCode().name());
+                        }
+                    } else if (e instanceof FirebaseNetworkException) {
                         showBannerError("Lỗi kết nối mạng khi đọc hồ sơ.");
                     } else {
                         showBannerError("Không đọc được hồ sơ người dùng.");
