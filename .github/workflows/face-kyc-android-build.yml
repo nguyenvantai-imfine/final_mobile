@@ -50,4 +50,4 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble debug APK and run unit tests
-        run: ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug :app:testDebugUnitTest
+        run: bash ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug :app:testDebugUnitTest
