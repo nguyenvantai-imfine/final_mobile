@@ -12,67 +12,138 @@ This flow implements the agreed option B:
 
 The Firebase Authentication UID is the canonical customer identifier. The customer's email is displayed as an account contact value only; Gmail is not used as an identity proof.
 
-## Data flow
+## Local development without Firebase Billing (recommended for current testing)
 
-1. Customer opens **Xác thực khuôn mặt** from the KYC status badge on Customer Home.
-2. Customer explicitly accepts consent version `FACE_ONLY_V1_2026-12`.
-3. CameraX records a 6-second front-camera video and captures a JPEG selfie.
-4. Android uploads:
-   - `kyc/{uid}/selfie-{attemptId}.jpg` (`image/jpeg`, under 5 MiB)
-   - `kyc/{uid}/video-{attemptId}.mp4` (`video/mp4`, under 10 MiB)
-5. Android calls `submitCustomerFaceKyc`. The callable derives the UID from Firebase Auth, validates the user's CUSTOMER/ACTIVE profile and both Storage objects, then sends **only the video** to FPT AI.
-6. The function writes `kyc/{uid}` with `type: FACE_ONLY`, the provider result, private Storage paths, consent receipt and `status: PENDING`. It mirrors `users/{uid}.kycStatus = PENDING` and creates an audit log.
-7. Officer opens the pending queue, views the private selfie and video, reviews the liveness result, enters a note and calls `reviewCustomerKyc`.
-8. The review callable checks the active OFFICER role and pending status, then atomically updates KYC, the user mirror and audit log.
+Do not run the Cloud deployment commands below while using the Spark/no-billing project. Use the Firebase Local Emulator Suite instead. This keeps Auth, Firestore, Functions and Storage test data on your development machine.
 
-## FPT AI configuration
+### 1. Check local prerequisites
 
-The backend calls:
-
-`POST https://api.fpt.ai/dmp/liveness/v3`
-
-Only the `video` multipart field is sent. The optional `cmnd` comparison field is intentionally omitted because this project does not collect an ID/reference image.
-
-Configure the secret before deploying:
-
-```powershell
-firebase functions:secrets:set FPT_AI_API_KEY
-```
-
-Paste the API key from the FPT AI console when prompted. Never add this key to Android resources, Gradle files, source control or an APK.
-
-Deploy the two new callable functions:
-
-```powershell
-firebase deploy --only functions:submitCustomerFaceKyc,functions:reviewCustomerKyc
-```
-
-Deploy the Storage Rules update:
-
-```powershell
-firebase deploy --only storage
-```
-
-The Firebase project must be the intended project (the current repository configuration targets `ebank-final`). Confirm the active project with `firebase use` before deploying.
-
-## Build and test
+- Node.js 22 (matches `functions/package.json`)
+- Java installed and available on PATH (Firestore Emulator requires a supported Java runtime)
+- Firebase CLI installed and logged in
+- Android Studio Emulator
 
 From the repository root:
 
-```powershell
+```bash
+firebase use
 cd functions
 npm ci
 npm test
 cd ..
 ```
 
-Then sync Gradle and build the Android app from Android Studio, or run:
+The active project should show `ebank-final`. The Emulator Suite uses the project ID for local namespacing; starting the emulators does not deploy Functions or Rules to the cloud.
 
-```powershell
-.\gradlew.bat :app:assembleDebug
+### 2. Configure the FPT secret locally
+
+Create this file manually:
+
+`functions/.secret.local`
+
+Contents:
+
+```dotenv
+FPT_AI_API_KEY=PASTE_YOUR_FPT_AI_KEY_HERE
 ```
 
-The new test cases cover customer UID/path ownership, required consent, media extensions and Officer review payload validation. The repository change itself does not prove that the FPT secret is configured, the callable is deployed, a real FPT request succeeds, or Android runtime recording works on every camera device.
+Replace the placeholder with the key from the FPT AI console. Do not paste the key into chat, Android code, Gradle files or GitHub. The repository root `.gitignore` excludes `functions/.secret.local`.
+
+The secret is read by the local Functions Emulator. It is not uploaded to Firebase Secret Manager. Calls from the local emulator to FPT AI still go over the Internet and may be billable by FPT AI according to that provider's account/plan.
+
+### 3. Start all four local emulators
+
+Open a terminal at the repository root (not inside `functions/`):
+
+```bash
+firebase emulators:start --only auth,firestore,functions,storage
+```
+
+Expected local ports:
+
+| Service | Port | Emulator UI |
+|---|---:|---|
+| Authentication | 9099 | http://127.0.0.1:4000/auth |
+| Cloud Firestore | 8080 | http://127.0.0.1:4000/firestore |
+| Cloud Functions | 5001 | http://127.0.0.1:4000/functions |
+| Cloud Storage | 9199 | http://127.0.0.1:4000/storage |
+| Emulator Suite UI | 4000 | http://127.0.0.1:4000 |
+
+Keep this terminal running. Stop the emulators with Ctrl+C. Do not use `firebase deploy` for this local workflow.
+
+### 4. Build Android with Emulator mode enabled
+
+Use the Android Studio Emulator (the app's local host is configured as `10.0.2.2`, which maps to the development computer from the Android Emulator).
+
+From Git Bash:
+
+```bash
+./gradlew :app:assembleDebug -PuseFirebaseEmulators=true
+```
+
+Or from Windows PowerShell:
+
+```powershell
+.\gradlew.bat :app:assembleDebug -PuseFirebaseEmulators=true
+```
+
+Install/run that debug build while the Emulator Suite is running. The flag is opt-in: normal builds and all release builds continue to use the configured Firebase project endpoints.
+
+### 5. Create a local test Customer
+
+The local Auth and Firestore emulators start empty unless you import emulator data. Do not run the existing `firebase-seed/seed.js` against the real project for this task.
+
+1. Open http://127.0.0.1:4000/auth and create an Email/Password test user. Use a fake test email and a test-only password.
+2. Copy the new user's UID from the Auth Emulator.
+3. Open http://127.0.0.1:4000/firestore and create collection `users`, document ID exactly equal to that UID.
+4. Add at least these fields:
+
+| Field | Type | Value |
+|---|---|---|
+| `role` | string | `CUSTOMER` |
+| `status` | string | `ACTIVE` |
+| `email` | string | same test email as Auth Emulator |
+| `fullName` | string | `Local Test Customer` |
+| `kycStatus` | string | `NOT_SUBMITTED` |
+
+5. Launch the app and sign in with that test email/password. Email login does not require a `login_lookup` document.
+
+For Officer review testing, create a second Auth Emulator user and a matching `users/{uid}` Firestore document with `role: OFFICER` and `status: ACTIVE`.
+
+### 6. Test the KYC flow
+
+1. Sign in as the local Customer.
+2. Open the face KYC flow, accept the consent and capture the selfie/video.
+3. Confirm both objects appear under the local Storage Emulator and the callable runs in the Functions Emulator logs.
+4. Confirm `kyc/{customerUid}`, `users/{customerUid}.kycStatus` and the audit log appear in the local Firestore Emulator.
+5. Sign in as the local Officer, open the pending review, load the media and complete the review.
+6. Confirm the final KYC state and audit record in the Firestore Emulator.
+
+The FPT request is a real external API request even though Firebase is local. If you do not have an FPT key, you can still run the unit tests and verify app/emulator connectivity, but the liveness submission cannot complete successfully against the provider.
+
+## Cloud deployment (do not use for the current no-Billing workflow)
+
+The following commands are for a future deployment after an active Cloud Billing account is linked to the Firebase project. They are not needed for local emulator testing.
+
+Configure the production secret:
+
+```bash
+firebase functions:secrets:set FPT_AI_API_KEY
+```
+
+Deploy the two callable functions:
+
+```bash
+firebase deploy --only functions:submitCustomerFaceKyc,functions:reviewCustomerKyc
+```
+
+Deploy the Storage Rules update:
+
+```bash
+firebase deploy --only storage
+```
+
+Before any cloud deployment, verify the active project with `firebase use`. Never assume that local emulator testing deploys or updates cloud resources.
 
 ## Stored KYC fields
 
