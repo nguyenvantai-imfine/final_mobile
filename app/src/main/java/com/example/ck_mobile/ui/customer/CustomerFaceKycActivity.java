@@ -579,6 +579,12 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (consentAccepted && !cameraBound && !isFinishing()) startCamera();
+    }
+
+    @Override
     protected void onPause() {
         mainHandler.removeCallbacks(stopRecordingRunnable);
         if (activeRecording != null && recording) activeRecording.stop();
