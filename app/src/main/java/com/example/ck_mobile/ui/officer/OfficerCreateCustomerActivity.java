@@ -125,7 +125,6 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
                     data.put("email", mail);
                     data.put("phone", mobile);
                     data.put("address", addr);
-                    data.put("password", pass);
                     FirebaseFunctions.getInstance("asia-southeast1")
                             .getHttpsCallable("createOfficerCustomerProfile")
                             .call(data)
