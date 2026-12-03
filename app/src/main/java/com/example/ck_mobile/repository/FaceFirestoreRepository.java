@@ -1,0 +1,118 @@
+package com.example.ck_mobile.repository;
+
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.example.ck_mobile.utils.FaceImageData;
+import com.google.android.gms.tasks.OnFailureListener;
+import com.google.android.gms.tasks.OnSuccessListener;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** Firestore repository for a user's compact face-image profile. */
+public class FaceFirestoreRepository {
+
+    public static final String COLLECTION = "biometric_faces";
+    public static final int MAX_BASE64_CHARS = 400 * 1024;
+
+    private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
+
+    public void saveOwnFace(
+            @NonNull String uid,
+            @NonNull FaceImageData face,
+            @NonNull OnSuccessListener<Void> onSuccess,
+            @NonNull OnFailureListener onFailure
+    ) {
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        if (current == null || !uid.equals(current.getUid())) {
+            onFailure.onFailure(new SecurityException(
+                    "Chỉ có thể lưu ảnh khuôn mặt của tài khoản đang đăng nhập."
+            ));
+            return;
+        }
+
+        if (face.faceBase64 == null || face.faceBase64.isEmpty()
+                || face.faceBase64.length() > MAX_BASE64_CHARS
+                || face.width < 1 || face.width > 200
+                || face.height < 1 || face.height > 200
+                || face.jpegSizeBytes <= 0
+                || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")) {
+            onFailure.onFailure(new IllegalArgumentException(
+                    "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn."
+            ));
+            return;
+        }
+
+        Map<String, Object> data = new HashMap<>();
+        data.put("userId", uid);
+        data.put("faceBase64", face.faceBase64);
+        data.put("width", face.width);
+        data.put("height", face.height);
+        data.put("jpegSizeBytes", face.jpegSizeBytes);
+        data.put("sha256", face.sha256);
+        data.put("mimeType", "image/jpeg");
+        data.put("schemaVersion", 1);
+        data.put("updatedAt", FieldValue.serverTimestamp());
+
+        firestore.collection(COLLECTION)
+                .document(uid)
+                .set(data)
+                .addOnSuccessListener(onSuccess)
+                .addOnFailureListener(onFailure);
+    }
+
+    public void loadOwnFace(
+            @NonNull String uid,
+            @NonNull OnSuccessListener<Bitmap> onSuccess,
+            @NonNull OnFailureListener onFailure
+    ) {
+        FirebaseUser current = FirebaseAuth.getInstance().getCurrentUser();
+        if (current == null || !uid.equals(current.getUid())) {
+            onFailure.onFailure(new SecurityException(
+                    "Bạn không có quyền tải ảnh khuôn mặt của tài khoản này."
+            ));
+            return;
+        }
+
+        firestore.collection(COLLECTION)
+                .document(uid)
+                .get()
+                .addOnSuccessListener(document -> {
+                    if (!document.exists()) {
+                        onSuccess.onSuccess(null);
+                        return;
+                    }
+                    String base64 = document.getString("faceBase64");
+                    onSuccess.onSuccess(decodeFaceBase64(base64));
+                })
+                .addOnFailureListener(onFailure);
+    }
+
+    @Nullable
+    public static Bitmap decodeFaceBase64(@Nullable String base64) {
+        if (base64 == null || base64.isEmpty() || base64.length() > MAX_BASE64_CHARS) {
+            return null;
+        }
+        try {
+            byte[] bytes = Base64.decode(base64, Base64.NO_WRAP);
+            if (bytes.length < 4
+                    || (bytes[0] & 0xff) != 0xff
+                    || (bytes[1] & 0xff) != 0xd8
+                    || (bytes[2] & 0xff) != 0xff) {
+                return null;
+            }
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+        } catch (IllegalArgumentException error) {
+            return null;
+        }
+    }
+}
