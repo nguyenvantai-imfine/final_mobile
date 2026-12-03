@@ -305,8 +305,17 @@ export const submitCustomerFaceKyc = onCall(
     if (authUser.disabled) {
       throw new HttpsError("permission-denied", "Tài khoản đã bị vô hiệu hóa.");
     }
+    if (!authUser.email) {
+      throw new HttpsError("failed-precondition", "Tài khoản Firebase hiện tại chưa có email liên hệ.");
+    }
     if (!customerSnapshot.exists || !validateActiveCustomer(customerSnapshot.data())) {
       throw new HttpsError("permission-denied", "Chỉ khách hàng đang hoạt động mới được gửi hồ sơ.");
+    }
+    const profileEmail = customerSnapshot.get("email");
+    if (typeof profileEmail === "string" &&
+        profileEmail.trim().length > 0 &&
+        profileEmail.toLowerCase() !== authUser.email.toLowerCase()) {
+      throw new HttpsError("failed-precondition", "Email hồ sơ không khớp với email của tài khoản Firebase hiện tại.");
     }
 
     const existingStatus = String(currentKyc.get("status") || "").toUpperCase();
