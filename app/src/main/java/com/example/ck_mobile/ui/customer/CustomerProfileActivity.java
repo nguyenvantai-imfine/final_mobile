@@ -101,7 +101,7 @@ public class CustomerProfileActivity extends BaseSecureActivity {
         View camera = findViewById(R.id.btn_camera);
         if (camera != null) {
             camera.setOnClickListener(v ->
-                    startActivity(new Intent(CustomerProfileActivity.this, CustomerEkycFaceActivity.class)));
+                    startActivity(new Intent(CustomerProfileActivity.this, CustomerFaceKycActivity.class)));
         }
     }
 
