@@ -231,6 +231,15 @@
                     android:textSize="13sp" />
 
                 <TextView
+                    android:id="@+id/tv_face_review_needs_review"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Yêu cầu xem xét thủ công: ..."
+                    android:textColor="@color/tdt_warning"
+                    android:textSize="13sp" />
+
+                <TextView
                     android:id="@+id/tv_face_review_api_message"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
