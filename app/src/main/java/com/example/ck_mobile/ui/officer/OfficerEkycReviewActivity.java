@@ -39,7 +39,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     private String livenessStatus = "UNKNOWN";
 
     private TextView tvApplicationId;
-    private TextView tvApplicant;\n    private TextView tvAccountEmail;
+    private TextView tvApplicant;
+    private TextView tvAccountEmail;
     private TextView tvStatus;
     private TextView tvSubmittedAt;
     private TextView tvSelfieStatus;
@@ -48,7 +49,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     private TextView tvLiveness;
     private TextView tvSpoof;
     private TextView tvDeepfake;
-    private TextView tvNeedsReview;\n    private TextView tvApiMessage;
+    private TextView tvNeedsReview;
+    private TextView tvApiMessage;
     private TextView tvApiWarning;
     private ImageView ivSelfie;
     private VideoView videoView;
@@ -71,7 +73,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         customerUid = getIntent().getStringExtra(EXTRA_CUSTOMER_UID);
 
         tvApplicationId = findViewById(R.id.tv_face_review_application_id);
-        tvApplicant = findViewById(R.id.tv_face_review_applicant);\n        tvAccountEmail = findViewById(R.id.tv_face_review_account_email);
+        tvApplicant = findViewById(R.id.tv_face_review_applicant);
+        tvAccountEmail = findViewById(R.id.tv_face_review_account_email);
         tvStatus = findViewById(R.id.tv_face_review_status);
         tvSubmittedAt = findViewById(R.id.tv_face_review_submitted_at);
         tvSelfieStatus = findViewById(R.id.tv_face_review_selfie_status);
@@ -80,7 +83,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         tvLiveness = findViewById(R.id.tv_face_review_liveness);
         tvSpoof = findViewById(R.id.tv_face_review_spoof);
         tvDeepfake = findViewById(R.id.tv_face_review_deepfake);
-        tvNeedsReview = findViewById(R.id.tv_face_review_needs_review);\n        tvApiMessage = findViewById(R.id.tv_face_review_api_message);
+        tvNeedsReview = findViewById(R.id.tv_face_review_needs_review);
+        tvApiMessage = findViewById(R.id.tv_face_review_api_message);
         tvApiWarning = findViewById(R.id.tv_face_review_api_warning);
         ivSelfie = findViewById(R.id.iv_face_review_selfie);
         videoView = findViewById(R.id.vv_face_review_video);
@@ -97,7 +101,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
 
     private void setInitialState() {
         setText(tvApplicationId, "Đang tải hồ sơ...");
-        setText(tvApplicant, "Đang tải khách hàng...");\n        setText(tvAccountEmail, "Email tài khoản: ...");
+        setText(tvApplicant, "Đang tải khách hàng...");
+        setText(tvAccountEmail, "Email tài khoản: ...");
         setText(tvStatus, "Đang tải trạng thái...");
         setText(tvSubmittedAt, "Thời gian gửi: ...");
         setText(tvSelfieStatus, "Đang tải ảnh selfie...");
@@ -106,7 +111,8 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         setText(tvLiveness, "Face Liveness: ...");
         setText(tvSpoof, "Spoof probability: ...");
         setText(tvDeepfake, "Deepfake: ...");
-        setText(tvNeedsReview, "Yêu cầu xem xét thủ công: ...");\n        setText(tvApiMessage, "Thông điệp API: ...");
+        setText(tvNeedsReview, "Yêu cầu xem xét thủ công: ...");
+        setText(tvApiMessage, "Thông điệp API: ...");
         setText(tvApiWarning, "Cảnh báo API: ...");
         findViewById(R.id.btn_face_review_approve).setEnabled(false);
         findViewById(R.id.btn_face_review_reject).setEnabled(false);
@@ -177,7 +183,11 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                             spoofProbability));
                 }
 
-                Boolean needsReview = kyc.getBoolean("needsOfficerReview");\n                setText(tvNeedsReview, "Nhà cung cấp yêu cầu xem xét thủ công: " +\n                        (needsReview == null ? "Không trả về" : needsReview ? "CÓ" : "Không"));\n\n                Boolean deepfake = kyc.getBoolean("isDeepfake");
+                Boolean needsReview = kyc.getBoolean("needsOfficerReview");
+                setText(tvNeedsReview, "Nhà cung cấp yêu cầu xem xét thủ công: " +
+                        (needsReview == null ? "Không trả về" : needsReview ? "CÓ" : "Không"));
+
+                Boolean deepfake = kyc.getBoolean("isDeepfake");
                 setText(tvDeepfake, deepfake == null
                         ? "Deepfake: Nhà cung cấp không trả về"
                         : "Deepfake: " + (deepfake ? "Có cảnh báo" : "Không phát hiện"));
@@ -187,7 +197,11 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                 setText(tvApiWarning, "Cảnh báo API: " +
                         safeString(kyc.getString("providerWarning"), "Không có"));
 
-                boolean faceOnly = "FACE_ONLY".equalsIgnoreCase(kyc.getString("type"));\n                boolean pending = "PENDING".equalsIgnoreCase(status) && faceOnly;\n                if (!faceOnly) {\n                    setText(tvStatus, "Hồ sơ cũ không thuộc luồng FACE_ONLY mới. Khách hàng cần gửi lại hồ sơ.");\n                }
+                boolean faceOnly = "FACE_ONLY".equalsIgnoreCase(kyc.getString("type"));
+                boolean pending = "PENDING".equalsIgnoreCase(status) && faceOnly;
+                if (!faceOnly) {
+                    setText(tvStatus, "Hồ sơ cũ không thuộc luồng FACE_ONLY mới. Khách hàng cần gửi lại hồ sơ.");
+                }
                 findViewById(R.id.btn_face_review_approve).setEnabled(pending);
                 findViewById(R.id.btn_face_review_reject).setEnabled(pending);
 
