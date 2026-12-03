@@ -23,6 +23,7 @@ public class FaceFirestoreRepository {
 
     public static final String COLLECTION = "biometric_faces";
     public static final int MAX_BASE64_CHARS = 400 * 1024;
+    private static final int MAX_JPEG_BYTES = 300 * 1024;
 
     private final FirebaseFirestore firestore = FirebaseFirestore.getInstance();
 
@@ -44,7 +45,7 @@ public class FaceFirestoreRepository {
                 || face.faceBase64.length() > MAX_BASE64_CHARS
                 || face.width < 1 || face.width > 200
                 || face.height < 1 || face.height > 200
-                || face.jpegSizeBytes <= 0
+                || face.jpegSizeBytes <= 0 || face.jpegSizeBytes > MAX_JPEG_BYTES
                 || face.sha256 == null || !face.sha256.matches("^[a-f0-9]{64}$")) {
             onFailure.onFailure(new IllegalArgumentException(
                     "Dữ liệu khuôn mặt không hợp lệ hoặc vượt giới hạn."
