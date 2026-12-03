@@ -1330,106 +1330,88 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Compact face image profile. Customers can write only their own
-    // bounded JPEG/Base64 record; Officers can read one record for review.
-    // The KYC callable copies an immutable snapshot into kyc/{uid}.
-    match /biometric_faces/{uid} {
-      // Only the owner can read the mutable profile record. Officers read the
-      // immutable face snapshot from kyc/{uid} after submission.
-      allow get: if self(uid);
-      allow list: if false;
-      allow create, update: if self(uid)
+    // Face image KYC stays inside Firestore: no Storage, callable function or provider.
+    function validBiometricSubmission(uid) {
+      let data = request.resource.data;
+      return data.keys().hasAll([
+          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+          'sha256', 'mimeType', 'schemaVersion', 'consentAccepted',
+          'consentVersion', 'kycStatus', 'submittedAt', 'updatedAt',
+          'reviewedBy', 'reviewedAt', 'reviewNote'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
+          'sha256', 'mimeType', 'schemaVersion', 'consentAccepted',
+          'consentVersion', 'kycStatus', 'submittedAt', 'updatedAt',
+          'reviewedBy', 'reviewedAt', 'reviewNote'
+        ])
+        && data.userId == uid
+        && data.faceBase64 is string
+        && data.faceBase64.size() > 0
+        && data.faceBase64.size() <= 409600
+        && data.width is int && data.width >= 1 && data.width <= 200
+        && data.height is int && data.height >= 1 && data.height <= 200
+        && data.jpegSizeBytes is int
+        && data.jpegSizeBytes > 0 && data.jpegSizeBytes <= 307200
+        && data.sha256 is string && data.sha256.size() == 64
+        && data.mimeType == 'image/jpeg'
+        && data.schemaVersion == 1
+        && data.consentAccepted == true
+        && data.consentVersion is string
+        && data.consentVersion.size() >= 1
+        && data.consentVersion.size() <= 80
+        && data.kycStatus == 'PENDING_REVIEW'
+        && data.submittedAt == request.time
+        && data.updatedAt == request.time
+        && data.reviewedBy == null
+        && data.reviewedAt == null
+        && data.reviewNote == '';
+    }
+
+    function validOfficerBiometricDecision() {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return officer()
+        && resource.data.kycStatus == 'PENDING_REVIEW'
+        && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
+        && changedKeys.hasAll(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote'])
+        && changedKeys.hasOnly(['kycStatus', 'reviewedBy', 'reviewedAt', 'reviewNote'])
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reviewNote is string
+        && request.resource.data.reviewNote.size() <= 500
+        && (request.resource.data.kycStatus == 'APPROVED'
+          || request.resource.data.reviewNote.trim().size() >= 5);
+    }
+
+    function validCustomerBiometricResubmission(uid) {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      return self(uid)
         && activeUser()
         && currentUser().role == 'CUSTOMER'
-        && request.resource.data.keys().hasAll([
-          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
-          'sha256', 'mimeType', 'schemaVersion', 'updatedAt'
+        && resource.data.kycStatus == 'REJECTED'
+        && changedKeys.hasOnly([
+          'faceBase64', 'width', 'height', 'jpegSizeBytes', 'sha256',
+          'mimeType', 'schemaVersion', 'consentAccepted', 'consentVersion',
+          'kycStatus', 'submittedAt', 'updatedAt', 'reviewedBy',
+          'reviewedAt', 'reviewNote'
         ])
-        && request.resource.data.keys().hasOnly([
-          'userId', 'faceBase64', 'width', 'height', 'jpegSizeBytes',
-          'sha256', 'mimeType', 'schemaVersion', 'updatedAt'
-        ])
-        && request.resource.data.userId == uid
-        && request.resource.data.faceBase64 is string
-        && request.resource.data.faceBase64.size() > 0
-        && request.resource.data.faceBase64.size() <= 409600
-        && request.resource.data.width is int
-        && request.resource.data.width >= 1
-        && request.resource.data.width <= 200
-        && request.resource.data.height is int
-        && request.resource.data.height >= 1
-        && request.resource.data.height <= 200
-        && request.resource.data.jpegSizeBytes is int
-        && request.resource.data.jpegSizeBytes > 0
-        && request.resource.data.jpegSizeBytes <= 307200
-        && request.resource.data.sha256 is string
-        && request.resource.data.sha256.size() == 64
-        && request.resource.data.mimeType == 'image/jpeg'
-        && request.resource.data.schemaVersion == 1
-        && request.resource.data.updatedAt == request.time;
+        && validBiometricSubmission(uid);
+    }
+
+    match /biometric_faces/{uid} {
+      // Owner reads their own KYC record. Active officers can list/review records.
+      allow get: if self(uid) || officer();
+      allow list: if officer();
+      allow create: if self(uid)
+        && activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && validBiometricSubmission(uid);
+      allow update: if validOfficerBiometricDecision()
+        || validCustomerBiometricResubmission(uid);
       allow delete: if false;
     }
 
-    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
-    match /otp/{otpId} {
-      allow read, write: if false;
-    }
-
-    match /loan_installments/{installmentId} {
-      allow get, list: if officer() || ownsAccount(resource.data.accountId);
-      allow create, update, delete: if false;
-    }
-
-    match /rates/{rateId} {
-      allow get, list: if activeUser();
-      allow update: if validSavingRateUpdate(rateId);
-      allow create, delete: if false;
-    }
-
-    match /service_catalog/{serviceId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /utility_catalog/{itemId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /branches/{branchId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /banks/{bankCode} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /config/{configId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /audit_logs/{logId} {
-      allow get, list: if officer();
-      allow create: if validSavingRateAuditCreate(logId);
-      allow update, delete: if false;
-    }
-
-    // Deny everything not explicitly included above.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-)
-        && request.resource.data.mimeType == 'image/jpeg'
-        && request.resource.data.schemaVersion == 1
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-    }
-
+    // Legacy KYC documents remain read-only for compatibility with older screens.
     match /kyc/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
