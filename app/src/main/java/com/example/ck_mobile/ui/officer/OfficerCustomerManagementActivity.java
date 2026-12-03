@@ -8,7 +8,7 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
+import android.widget.Toast;\nimport android.widget.Button;\nimport android.widget.EditText;\nimport android.app.AlertDialog;\nimport android.text.InputType;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -18,7 +18,7 @@ import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;
+import com.google.android.material.card.MaterialCardView;\nimport com.google.firebase.functions.FirebaseFunctions;\n\nimport java.util.HashMap;\nimport java.util.Map;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -180,6 +180,71 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
 
         card.addView(content);
         return card;
+    }
+
+
+    private void showEditDialog(BankDataRepository.CustomerRecord customer) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText name = dialogField(form, "Họ và tên", customer.fullName, InputType.TYPE_CLASS_TEXT);
+        EditText email = dialogField(form, "Email", customer.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        EditText phone = dialogField(form, "Số điện thoại", customer.phone, InputType.TYPE_CLASS_PHONE);
+        EditText address = dialogField(form, "Địa chỉ", customer.address, InputType.TYPE_CLASS_TEXT);
+        new AlertDialog.Builder(this).setTitle("Cập nhật khách hàng").setView(form)
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Lưu", (dialog, which) -> {
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("uid", customer.uid);
+                    data.put("fullName", name.getText().toString().trim());
+                    data.put("email", email.getText().toString().trim());
+                    data.put("phone", phone.getText().toString().trim());
+                    data.put("address", address.getText().toString().trim());
+                    FirebaseFunctions.getInstance("asia-southeast1").getHttpsCallable("updateOfficerCustomer")
+                            .call(data).addOnSuccessListener(result -> {
+                                Toast.makeText(this, "Đã cập nhật hồ sơ khách hàng.", Toast.LENGTH_SHORT).show();
+                                loadCustomers();
+                            }).addOnFailureListener(error ->
+                                    Toast.makeText(this, "Cập nhật thất bại: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                }).show();
+    }
+
+    private void showStatusDialog(BankDataRepository.CustomerRecord customer) {
+        boolean locking = !"LOCKED".equalsIgnoreCase(customer.status);
+        EditText reason = new EditText(this);
+        reason.setHint(locking ? "Lý do khóa (ít nhất 5 ký tự)" : "Lý do mở khóa (ít nhất 5 ký tự)");
+        reason.setMinLines(2);
+        new AlertDialog.Builder(this)
+                .setTitle(locking ? "Khóa khách hàng?" : "Mở khóa khách hàng?")
+                .setMessage(locking ? "Khách hàng sẽ không thể đăng nhập cho đến khi được mở khóa." : "Khôi phục quyền đăng nhập cho khách hàng.")
+                .setView(reason)
+                .setNegativeButton("Hủy", null)
+                .setPositiveButton("Xác nhận", (dialog, which) -> {
+                    String note = reason.getText().toString().trim();
+                    if (note.length() < 5) {
+                        Toast.makeText(this, "Vui lòng nhập lý do tối thiểu 5 ký tự.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Map<String, Object> data = new HashMap<>();
+                    data.put("uid", customer.uid);
+                    data.put("status", locking ? "LOCKED" : "ACTIVE");
+                    data.put("reason", note);
+                    FirebaseFunctions.getInstance("asia-southeast1").getHttpsCallable("setOfficerCustomerStatus")
+                            .call(data).addOnSuccessListener(result -> {
+                                Toast.makeText(this, locking ? "Đã khóa khách hàng." : "Đã mở khóa khách hàng.", Toast.LENGTH_SHORT).show();
+                                loadCustomers();
+                            }).addOnFailureListener(error ->
+                                    Toast.makeText(this, "Thao tác thất bại: " + error.getMessage(), Toast.LENGTH_LONG).show());
+                }).show();
+    }
+
+    private EditText dialogField(LinearLayout parent, String hint, String value, int type) {
+        EditText field = new EditText(this);
+        field.setHint(hint);
+        field.setText(value == null ? "" : value);
+        field.setInputType(type);
+        parent.addView(field);
+        return field;
     }
 
     private void addDetail(LinearLayout parent, String value) {
