@@ -1334,7 +1334,9 @@ service cloud.firestore {
     // bounded JPEG/Base64 record; Officers can read one record for review.
     // The KYC callable copies an immutable snapshot into kyc/{uid}.
     match /biometric_faces/{uid} {
-      allow get: if self(uid) || officer();
+      // Only the owner can read the mutable profile record. Officers read the
+      // immutable face snapshot from kyc/{uid} after submission.
+      allow get: if self(uid);
       allow list: if false;
       allow create, update: if self(uid)
         && activeUser()
