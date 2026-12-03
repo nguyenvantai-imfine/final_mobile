@@ -65,12 +65,12 @@ export const createOfficerCustomerProfile = onCall({ region: REGION }, async (re
   const isDemo = profile.email.endsWith("@tdtbank.demo");
 
   await db.runTransaction(async (tx) => {
-    const [existingUser, existingPhone, existingAccount] = await Promise.all([
-      tx.get(userRef), tx.get(phoneLookupRef), tx.get(accountRef)
+    const [existingUser, existingPhone, existingAccount, existingAccountLookup] = await Promise.all([
+      tx.get(userRef), tx.get(phoneLookupRef), tx.get(accountRef), tx.get(accountLookupRef)
     ]);
     if (existingUser.exists) throw new HttpsError("already-exists", "UID khách hàng đã tồn tại.");
     if (existingPhone.exists) throw new HttpsError("already-exists", "Số điện thoại đã được sử dụng.");
-    if (existingAccount.exists) throw new HttpsError("already-exists", "Không tạo được số tài khoản, vui lòng thử lại.");
+    if (existingAccount.exists || existingAccountLookup.exists) throw new HttpsError("already-exists", "Không tạo được số tài khoản, vui lòng thử lại.");
 
     tx.create(userRef, {
       fullName: profile.fullName, email: profile.email, phone: profile.phone,
@@ -182,6 +182,11 @@ export const setOfficerCustomerStatus = onCall({ region: REGION }, async (reques
         tx.set(db.collection("login_lookup").doc("phone_" + phone), {
           uid, email, role: "CUSTOMER", status, identifierType: "PHONE", normalizedValue: phone, isDemo: true
         });
+        if (typeof accountNumber === "string" && accountNumber) {
+          tx.set(db.collection("login_lookup").doc("acc_" + accountNumber), {
+            uid, email, role: "CUSTOMER", status, identifierType: "ACCOUNT", normalizedValue: accountNumber, isDemo: true
+          });
+        }
       }
       const log = audit(actorUid, status === "LOCKED" ? "LOCK_CUSTOMER" : "UNLOCK_CUSTOMER", uid,
         reason, { status: beforeStatus }, { status, reason, accountNumber: accountNumber || "" });
