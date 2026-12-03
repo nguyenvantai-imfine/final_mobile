@@ -93,6 +93,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     private boolean submissionInProgress;
     private boolean mediaReady;
     private boolean activityPaused;
+    private boolean discardRecordingOnFinalize;
 
     @Override
     protected String getRequiredRole() {
@@ -288,6 +289,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
         pendingVideoFile = new File(getCacheDir(), "face-video-" + UUID.randomUUID() + ".mp4");
         FileOutputOptions output = new FileOutputOptions.Builder(pendingVideoFile).build();
         recording = true;
+        discardRecordingOnFinalize = false;
         btnCapture.setEnabled(false);
         btnRetake.setEnabled(false);
         tvCapture.setText("Đang ghi video 6 giây. Giữ khuôn mặt trong khung và chuyển động tự nhiên.");
@@ -304,7 +306,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                             activeRecording = null;
                             recording = false;
                             VideoRecordEvent.Finalize finalizeEvent = (VideoRecordEvent.Finalize) event;
-                            if (activityPaused || isFinishing() || isDestroyed()) {
+                            if (discardRecordingOnFinalize || activityPaused || isFinishing() || isDestroyed()) {
                                 deleteFile(pendingVideoFile);
                                 pendingVideoFile = null;
                                 return;
@@ -597,7 +599,10 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     protected void onPause() {
         activityPaused = true;
         mainHandler.removeCallbacks(stopRecordingRunnable);
-        if (activeRecording != null && recording) activeRecording.stop();
+        if (activeRecording != null && recording) {
+            discardRecordingOnFinalize = true;
+            activeRecording.stop();
+        }
         if (cameraProvider != null) cameraProvider.unbindAll();
         cameraBound = false;
         super.onPause();
@@ -607,7 +612,10 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     protected void onDestroy() {
         activityPaused = true;
         mainHandler.removeCallbacks(stopRecordingRunnable);
-        if (activeRecording != null) activeRecording.stop();
+        if (activeRecording != null) {
+            discardRecordingOnFinalize = true;
+            activeRecording.stop();
+        }
         if (activeUpload != null && activeUpload.isInProgress()) activeUpload.cancel();
         deleteFile(capturedSelfieFile);
         deleteFile(capturedVideoFile);
