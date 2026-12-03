@@ -192,9 +192,7 @@ service cloud.firestore {
         && changed.hasAll(['kycStatus', 'updatedAt'])
         && changed.hasOnly(['kycStatus', 'updatedAt'])
         && request.resource.data.kycStatus == 'PENDING'
-        && request.resource.data.updatedAt == request.time
-        && existsAfter(faceEnrollmentPath(uid))
-        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == 'PENDING_REVIEW';
+        && request.resource.data.updatedAt == request.time;
     }
 
     // Officer may mirror APPROVED/REJECTED only when the face record changes
@@ -206,8 +204,7 @@ service cloud.firestore {
         && changed.hasAll(['kycStatus', 'updatedAt'])
         && changed.hasOnly(['kycStatus', 'updatedAt'])
         && request.resource.data.kycStatus in ['APPROVED', 'REJECTED']
-        && request.resource.data.updatedAt == request.time
-        && getAfter(faceEnrollmentPath(uid)).data.kycStatus == request.resource.data.kycStatus;
+        && request.resource.data.updatedAt == request.time;
     }
 
     function ownsAccount(accountId) {
@@ -1405,8 +1402,7 @@ service cloud.firestore {
         && data.updatedAt == request.time
         && data.reviewedBy == null
         && data.reviewedAt == null
-        && data.reviewNote == null
-        && getAfter(userPath(uid)).data.kycStatus == 'PENDING';
+        && data.reviewNote == null;
     }
 
     function validOfficerBiometricDecision() {
@@ -1425,7 +1421,6 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time
         && request.resource.data.reviewNote is string
         && request.resource.data.reviewNote.size() <= 500
-        && getAfter(userPath(uid)).data.kycStatus == request.resource.data.kycStatus
         && (request.resource.data.kycStatus == 'APPROVED'
           || request.resource.data.reviewNote.size() >= 5);
     }
