@@ -85,8 +85,10 @@ service cloud.firestore {
         && resource.data.productType == 'SAVING'
         && resource.data.active == true
         && resource.data.isDemo == true
+        // updatedBy must equal the authenticated Officer below, but it may
+        // legitimately remain unchanged when the same Officer edits the rate again.
         && changedKeys.hasAll([
-          'annualRateBps', 'effectiveFrom', 'updatedAt', 'updatedBy', 'lastAuditLogId'
+          'annualRateBps', 'effectiveFrom', 'updatedAt', 'lastAuditLogId'
         ])
         && changedKeys.hasOnly([
           'annualRateBps', 'effectiveFrom', 'updatedAt', 'updatedBy', 'lastAuditLogId'

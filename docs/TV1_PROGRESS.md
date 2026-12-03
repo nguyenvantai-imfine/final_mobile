@@ -4021,3 +4021,10 @@ Deploy firestore.rules only after the Emulator suite passes and the Project Owne
 - T30 explicitly covers approved, absent, pending-review and rejected enrollment states for high-value transactions. T31 also checks the inclusive threshold against interbank amount plus fee. T41 covers Customer own-read/no-list, Officer list/read, paired approval mirror, Customer self-approval denial, pending enrollment create, image immutability, consent validation and resubmission after rejection.
 - Obsolete FPT/video `submitCustomerFaceKyc` and callable `reviewCustomerKyc` tests are not present in the Rules suite. Remaining Functions payload tests cover the separate legacy `registerCustomerKyc` Officer flow, which is still retained.
 - **Not yet executed after this correction:** Firestore Emulator suite. The prior run stopped at Rules compilation and did not exercise assertions. Do not mark the Rules suite as passing until `npm test` completes locally.
+
+### T28 saving-rate Rules compatibility fix — 2026-12-03
+
+- The first full Emulator run compiled Rules and passed 76/77 tests. The single failure was the existing T28 Officer saving-rate update test.
+- Root cause: the update rule required `updatedBy` to appear in affectedKeys, but the fixture's current `updatedBy` was already the same Officer UID. Repeating an update by the same Officer therefore failed even though the value was valid.
+- Corrected the Rules contract: `annualRateBps`, `effectiveFrom`, `updatedAt` and `lastAuditLogId` must change; `updatedBy` may remain unchanged but must still equal the authenticated Officer UID and match the paired rate audit record.
+- Re-run the full Firestore Emulator suite on the next commit before treating the suite as passing.
