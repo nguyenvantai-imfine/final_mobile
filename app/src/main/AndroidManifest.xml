@@ -53,6 +53,7 @@
         <activity android:name=".ui.customer.MortgageDetailActivity" android:exported="false" />
         <activity android:name=".ui.customer.MortgageScheduleActivity" android:exported="false" />
         <activity android:name=".ui.customer.CustomerEkycFaceActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerFaceKycActivity" android:exported="false" />
 
         <activity android:name=".ui.customer.CustomerUtilitiesActivity" android:exported="false" />
         <activity android:name=".ui.customer.UtilityBillPaymentActivity" android:exported="false" />
