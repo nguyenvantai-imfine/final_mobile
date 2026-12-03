@@ -66,6 +66,11 @@ beforeEach(async () => {
         email: "bob@tdtbank.demo", phone: "0900000002", address: "2 Bob Street",
         accountNumber: "100000000002", kycStatus: "PENDING", defaultAccountId: "bob-checking"
       }],
+      ["users/carol", {
+        role: "CUSTOMER", status: "ACTIVE", fullName: "Carol Customer",
+        email: "carol@tdtbank.demo", phone: "0900000005", address: "5 Carol Street",
+        accountNumber: "100000000005", kycStatus: "NONE"
+      }],
       ["users/officer", {
         role: "OFFICER", status: "ACTIVE", fullName: "Officer Demo",
         email: "officer@tdtbank.demo", phone: "0900000003", address: "3 Officer Street",
@@ -943,6 +948,32 @@ describe("Customer ownership and least privilege", () => {
 });
 
 describe("Direct Firestore face KYC", () => {
+  it("allows an active Customer to create only a pending Firestore face record", async () => {
+    const db = customerDb("carol");
+    const payload = {
+      userId: "carol",
+      faceBase64: "compact-base64-jpeg",
+      width: 200,
+      height: 200,
+      jpegSizeBytes: 25000,
+      sha256: "c".repeat(64),
+      mimeType: "image/jpeg",
+      schemaVersion: 1,
+      consentAccepted: true,
+      consentVersion: "FACE_IMAGE_REVIEW_V1_2026-12",
+      kycStatus: "PENDING_REVIEW",
+      submittedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+      reviewedBy: null,
+      reviewedAt: null,
+      reviewNote: ""
+    };
+    await assertSucceeds(setDoc(doc(db, "biometric_faces/carol"), payload));
+    await assertFails(updateDoc(doc(db, "biometric_faces/carol"), {
+      kycStatus: "APPROVED"
+    }));
+  });
+
   it("allows customers to read only their own biometric face document", async () => {
     const alice = customerDb("alice");
     await assertSucceeds(getDoc(doc(alice, "biometric_faces/alice")));
