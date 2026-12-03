@@ -25,7 +25,7 @@ service firebase.storage {
     // KYC images are stored as files; Firestore stores only the Storage path.
     match /kyc/{uid}/{fileName} {
       allow read: if activeUser() && (request.auth.uid == uid || officer());
-      allow create, update: if activeUser()
+      allow create: if activeUser()
         && (request.auth.uid == uid || officer())
         && request.resource != null
         && (
