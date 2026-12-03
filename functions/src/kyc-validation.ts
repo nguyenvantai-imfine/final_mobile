@@ -52,8 +52,8 @@ export interface SubmitCustomerFaceKycInput {
 }
 
 const CONSENT_VERSION_PATTERN = /^FACE_ONLY_V1_[0-9]{4}-[0-9]{2}$/;
-const SELFIE_FILE_PATTERN = /^selfie-[A-Za-z0-9_-]{1,80}\\.jpg$/;
-const VIDEO_FILE_PATTERN = /^video-[A-Za-z0-9_-]{1,80}\\.mp4$/;
+const SELFIE_FILE_PATTERN = /^selfie-[A-Za-z0-9_-]{1,80}\.jpg$/;
+const VIDEO_FILE_PATTERN = /^video-[A-Za-z0-9_-]{1,80}\.mp4$/;
 
 /**
  * Customer submits only their own Firebase Storage object paths.
