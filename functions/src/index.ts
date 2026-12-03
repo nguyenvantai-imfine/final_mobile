@@ -137,3 +137,10 @@ export {
   registerCashOtpFailure,
   executeCashTransaction
 } from "./cashTransactions";
+
+
+export {
+  createOfficerCustomerProfile,
+  updateOfficerCustomer,
+  setOfficerCustomerStatus
+} from "./customerManagement";
