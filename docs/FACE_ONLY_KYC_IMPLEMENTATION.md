@@ -5,9 +5,10 @@
 This flow implements the agreed option B:
 
 - The authenticated Customer records a short selfie video and one selfie image.
-- The video is sent server-to-server to FPT AI Reader Liveness v3.
-- The selfie and video are stored in private Firebase Storage for Officer review.
-- The provider's liveness result is supporting evidence only. An Officer makes the final decision manually.
+- Android processes the selfie on-device: EXIF rotation, ML face detection, largest-face crop, 12% padding, resize and JPEG compression.
+- The compact cropped JPEG is stored as Base64 in `biometric_faces/{uid}` in Cloud Firestore. The callable validates the stored JPEG and snapshots it into `kyc/{uid}.faceBase64` at submission time.
+- Only the video is stored in private Firebase Storage and sent server-to-server to FPT AI Reader Liveness v3.
+- The Firestore face snapshot and provider liveness result are supporting evidence only. An Officer makes the final decision manually.
 - No CCCD capture, OCR, NFC, ID-to-face matching, or reference portrait comparison is included.
 
 The Firebase Authentication UID is the canonical customer identifier. The customer's email is displayed as an account contact value only; Gmail is not used as an identity proof.
@@ -153,7 +154,8 @@ The new `kyc/{uid}` document includes:
 - `provider`, `providerEndpoint`, `providerCode`, `providerMessage`, `providerWarning`
 - `livenessStatus`: `PASSED` or `FAILED`
 - `isLive`, `spoofProbability`, `isDeepfake`, `needsOfficerReview` when supplied
-- `selfiePath`, `videoPath`
+- `faceBase64`, `faceWidth`, `faceHeight`, `faceMimeType`, `faceJpegSizeBytes`, `faceImageSha256`, `faceEvidenceSource`
+- `videoPath` (video remains in private Firebase Storage; new submissions do not write a selfie image to Storage)
 - `consent.accepted`, `consent.version`, `consent.purposes`, `consent.acceptedAt`
 - `status` / `reviewStatus`, `reviewedBy`, `reviewedAt`, `reviewNote`
 
@@ -161,7 +163,9 @@ The provider's `spoof_prob` is a spoof probability, not an identity-confidence s
 
 ## Important deployment and privacy notes
 
-- Firebase Storage objects are private; Officer access is enforced by Storage Rules. Do not create public download links for KYC media.
+- New face-image evidence is stored in Firestore as a compact Base64 JPEG; the backend copies a snapshot into the server-managed KYC document so a later profile-image update cannot silently change evidence under review.
+- New video evidence remains in private Firebase Storage; Officer access is enforced by Storage Rules. Do not create public download links for KYC media.
+- Existing KYC records that contain `selfiePath` continue to use the legacy Storage image path in the Officer screen.
 - Customer and Officer clients cannot write KYC documents or approval states directly.
 - A failed liveness result does not auto-reject the application; it remains pending for manual Officer review. An Officer who approves a failed result must provide an explicit override reason.
 - The current implementation stores consent version/time, but does not define automated media retention/deletion. Before using real customer data, the project owner must approve a retention schedule, deletion workflow, FPT data-processing terms and data-transfer arrangement.
