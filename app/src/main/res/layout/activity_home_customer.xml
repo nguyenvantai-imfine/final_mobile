@@ -75,9 +75,12 @@
                             android:textStyle="bold" />
 
                         <LinearLayout
+                            android:id="@+id/badge_ekyc_status"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:clickable="true"
+                            android:focusable="true"
                             android:background="@drawable/bg_badge_security"
                             android:backgroundTint="#2E9E5B"
                             android:gravity="center_vertical"
