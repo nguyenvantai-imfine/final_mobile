@@ -67,3 +67,27 @@ jobs:
           grep -q "firebase-seed/.env" .gitignore
           test ! -f firebase-seed/serviceAccountKey.json
           test ! -f firebase-seed/.env
+
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36 platform
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Assemble Android debug APK and run unit tests
+        run: ./gradlew --no-daemon --no-configuration-cache :app:assembleDebug :app:testDebugUnitTest
