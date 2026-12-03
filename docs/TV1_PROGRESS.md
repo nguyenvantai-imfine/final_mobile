@@ -4032,18 +4032,79 @@ Deploy firestore.rules only after the Emulator suite passes and the Project Owne
 
 ---
 
-## T41 implementation correction — Firestore-only face KYC (2026-12-03)
+## T42 — Android Firebase live Cloud Firestore connection (2026-12-03)
 
-This feature branch's implementation supersedes earlier T41 notes that retained the legacy Officer-assisted Storage registration path.
+### Owner direction
 
-- Removed FPT AI face-liveness callable implementation/exports and the FPT payload validator/tests.
-- Removed Firebase Storage from the Firebase project emulator/config, Android dependencies and the retired Officer-assisted registration Activity/layout. `storage.rules` is deleted in this branch.
-- Customer enrollment now captures one still selfie, uses the existing ML Kit FaceImageProcessor (EXIF rotation, largest-face detection, bounded crop, resize/JPEG/Base64 and size checks), and saves `biometric_faces/{uid}` in Cloud Firestore.
-- Officer review decodes the Firestore Base64 image and updates review fields directly. Both face-document status and the non-authoritative `users/{uid}.kycStatus` display mirror are updated in a WriteBatch.
-- Firestore Rules enforce Customer own-record submission/resubmission, Officer review field restrictions, and require the canonical biometric record to be `APPROVED` for high-value transaction writes.
-- The new transaction screen check requires an approved face record before opening the existing local face challenge.
-- Non-eKYC callable functions remain where unrelated Customer profile/Officer management screens still use them. No eKYC flow calls Cloud Functions or Storage.
+- Use the real Cloud Firestore database hosted by Firebase project `ebank-final` as the application's data source.
+- Do not use Firestore Emulator as an application backend or as a substitute for the live Firebase dataset.
+- Do not populate or mutate the live database for testing without explicit approval.
 
-**Capability boundary:** no verified MobileFaceNet/TFLite model is present. No face embedding is generated or compared. The transaction camera screen still runs the existing local blink/head-turn challenge, after checking Officer approval; it does not match the live face against the enrolled Base64 photo. This is a coursework/demo gate only, not production-grade biometric authentication.
+### Source changes committed to `feature/tv1-phase-1`
 
-**Validation status at merge preparation:** Firestore Emulator tests for the face-only KYC suite pass after removing cyclic `getAfter()` dependencies. The separate T28 saving-rate/audit test required the latest upstream Rule fix and is included from the current target branch. Android Gradle build and device camera tests are pending the dedicated `Face KYC Android build` workflow. No Firebase Rules deployment, Storage operation, Cloud Function deployment, real biometric write or billing change was performed.
+- Reworked `TdtBankApplication` to verify the Firebase project's configured ID is exactly `ebank-final`, then initialize Firebase Auth and Cloud Firestore using the default Firebase SDK configuration from `app/google-services.json`.
+- Removed all Android app code that calls Firebase `useEmulator()`; the app has no Emulator host, port or redirect branch.
+- Removed `useFirebaseEmulators` from root `gradle.properties` and removed its parser and BuildConfig flag from `app/build.gradle.kts`.
+- Set cleartext HTTP traffic to false for both debug and release builds; app requests use Firebase SDK's configured secure backend endpoints.
+- Updated `LoginActivity` to log the underlying Cloud Firestore exception and distinguish `PERMISSION_DENIED`, `UNAVAILABLE` and other Firestore error codes for both `login_lookup/{lookupId}` and `users/{uid}` reads.
+- Removed root and nested Firebase Emulator configuration files, removed the GitHub Actions workflow that launched the Firestore Emulator, removed Emulator test scripts from `firestore-tests/package.json`, and archived the old isolated test harness README. The historical test source remains in the repository but is not run by the Android app or CI.
+
+### Critical login data contract
+
+- Email login uses Firebase Authentication, then reads `users/{uid}` from live Cloud Firestore. Current Rules source grants a user `get` access to their own profile.
+- Phone/account-number login first reads `login_lookup/{phone_<normalizedPhone>}` or `login_lookup/{acc_<normalizedAccount>}` before Authentication. Existing repository Rules and seed schema intentionally allow only demo aliases: `isDemo=true`, status `ACTIVE` or `LOCKED`, and email under `@tdtbank.demo`.
+- Do not loosen unauthenticated lookup Rules to expose real customer phone/account-to-email mappings. Supporting non-demo customer identifiers requires a trusted backend resolver or a different secure Firebase Authentication design.
+- The checked-in `firestore.rules` file may differ from the live Rules currently deployed in Firebase Console. This change does not deploy Rules, create users, modify Firestore documents, reset passwords, or run live-data tests.
+
+### Validation status
+
+- [CODE VERIFIED] `app/google-services.json` identifies project `ebank-final` and package `com.example.ck_mobile`.
+- [CODE VERIFIED] Android app no longer has an Emulator selection flag or `useEmulator()` calls in its Application/Gradle configuration.
+- [NOT RUN] Android Gradle assemble/unit tests and on-device login against live Firebase were not run in this editing session.
+- [UNVERIFIED] The live Firebase project's deployed Firestore Rules and the exact fields/values in its `login_lookup` documents could not be inspected from GitHub.
+- [UNVERIFIED] Successful sign-in against live Firebase is not claimed until the Owner tests with an existing account after pulling the branch and verifies the live Rules.
+
+### Owner verification
+
+From repository root:
+
+```bash
+git pull origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Then install the freshly built APK and test sign-in using an existing Firebase Authentication account. For phone/account aliases, inspect the corresponding live `login_lookup` document in Firebase Console and confirm it follows the demo-only fields required by the checked-in Rules. If the app reports `PERMISSION_DENIED`, compare the Rules deployed in Firebase Console with repository `firestore.rules`; do not open access to real identifiers as a workaround.
+
+### Commits
+
+- `cbc0188bdac0937e6784135cb379a6242770a90b` — live Firebase initialization and project-ID guard.
+- `72be631de430040e4bc888e4378b215a6013e46a` — removed Android Emulator build switch.
+- `e2a5fb99dee7002672916f52874a7c3b7696aa38` — removed Emulator Gradle property.
+- `3fef0389227204349fbcb0f34479d9097eeced24` — improved Firestore login diagnostics.
+- `cf38241d7b351f13d600e7d26a5a17e1a200cfa5` — removed root Emulator configuration.
+- `b24dc5909314345dabcbd48148fad34a38ee4396` — disabled Emulator test scripts.
+- `74edd44f9d7d0c8b1323dae8d1a50d0826f9085b` — documented live validation policy.
+- `14c5f60da0c40420f00dae58f4fa9b2bf6839ee5` — removed Emulator CI workflow.
+- `fa5b00f95523b3824aad2a8b90cba94c85c5039f` — removed nested Emulator config.
+
+
+---
+
+## T41 — Face-only eKYC on live Firebase Cloud Firestore (2026-12-03)
+
+- Replaced the Customer eKYC flow with a single still selfie. CameraX no longer records video; on-device ML Kit detects/crops the face and the processor creates a compact JPEG/Base64 payload.
+- Customer writes `biometric_faces/{uid}` with consent metadata and `PENDING_REVIEW`; `users/{uid}.kycStatus = PENDING` is mirrored in the same Firestore batch.
+- Officer directly loads the Base64 image from Cloud Firestore and records `APPROVED`/`REJECTED` plus reviewer metadata, atomically mirroring the Customer status.
+- Removed FPT AI eKYC, Firebase Storage usage/config/dependency, CameraX Video dependency and old eKYC Cloud Function implementation. Unrelated non-eKYC callable functions remain where other app screens still depend on them.
+- The feature branch keeps the current TV1 Firestore Rules (including paired user/face status writes and the approved-face check for high-value transactions) and the matching T41 test source for archival reference.
+- No verified MobileFaceNet/TFLite model or face embedding comparison is present. The transaction camera step remains a local demo blink/head-turn challenge and is not production-grade biometric identity authentication.
+
+### Live Firebase connection and safety
+
+- The application uses the real Firebase project `ebank-final` from `app/google-services.json`, validates that project ID at Application startup and initializes Auth/Cloud Firestore via Firebase SDK default cloud endpoints.
+- Android Emulator routing flags/hosts are removed. Root `firebase.json` contains no Emulator or Storage configuration.
+- Follow the Project Owner's T42 policy: do not run Firestore Emulator or old `npm test` rules fixtures; they use isolated synthetic data and are not the active live database. Never run rules-disabled test setup against production.
+- Checked-in `firestore.rules` remains source-only until the Project Owner reviews and explicitly deploys it to `ebank-final`. No Rules/Functions deployment, live Firestore write, data seed or customer biometric mutation was done by this branch.
+- Android build/JVM unit CI is separate from live Firestore access; a passing build does not prove live Rules are deployed or a real Firestore read/write has succeeded.

@@ -1,51 +1,36 @@
-# TDT Bank Firestore Rules tests
+# Firestore Rules test harness — archived
 
-These tests run only against the local Firestore Emulator. They use the isolated project ID `demo-tdt-bank` and do not deploy Rules or connect to the configured Firebase project `ebank-final`.
+> **Owner decision (2026-12-03): Do not use Firestore Emulator for this project workflow.**
+> The active app dataset is stored in the real Firebase project `ebank-final`. The Emulator has an isolated empty dataset and must not be treated as a substitute for the live Cloud Firestore data.
 
-## Requirements
+This directory is retained only as historical source for earlier isolated Rules test cases. It is not part of Android app execution or live Firebase verification.
 
-- Node.js 22 or later
-- npm
-- Internet access on the first run to install npm packages and let Firebase CLI download the Firestore Emulator if it is not cached
+## Current validation policy
 
-## Run
+- Android app: connect to the real Firebase project configured by `app/google-services.json`.
+- Live data source: Cloud Firestore in project `ebank-final`.
+- Do not run `firebase emulators:start`, `firebase emulators:exec`, `npm test` or the old utility test command for this project.
+- The automated Emulator workflow has been removed and the package no longer exposes Emulator test scripts.
+- Never point automated test fixtures at the live Firestore database. Existing user/account/ledger records must not be altered by test setup.
 
-From Git Bash or a terminal:
+## Live Firestore rules
+
+The checked-in `../firestore.rules` file is source code only. It does not become active in Firebase until explicitly deployed to project `ebank-final`. Before deployment, review the complete Rules file and confirm every existing app flow remains allowed.
+
+From the repository root, after authenticating the Firebase CLI and confirming the selected project:
 
 ```bash
-cd firestore-tests
-npm install
-npm test
+firebase projects:list
+firebase deploy --only firestore:rules --project ebank-final
 ```
 
-To run only electricity/water/Internet bills and all five T39 utility checkout categories:
+This command changes the live project's Firestore Security Rules. Do not execute it without reviewing the Rules diff and confirming that the deployment is intended.
 
-```bash
-npm run test:utilities
-```
+## Login data contract
 
-The test commands start the Firestore Emulator, load the repository's `../firestore.rules`, run the Node.js test suite, and stop the emulator when the tests finish.
+The current Android login flow supports:
+- Email + password: Firebase Authentication sign-in, followed by a direct read of `users/{uid}` from live Cloud Firestore.
+- Phone/account number + password: first reads `login_lookup/{phone_<normalizedPhone>}` or `login_lookup/{acc_<normalizedAccount>}`, then signs in using the mapped email.
 
-## Coverage
+The repository's current `login_lookup` Rules exception and seed schema are **demo-only**: a lookup document must have `isDemo=true`, a status of `ACTIVE` or `LOCKED`, and an email in the `@tdtbank.demo` domain. Do not weaken this rule to expose real customer email/phone/account mappings publicly. Supporting real customer identifiers requires a trusted server-side resolver or a different secure authentication design.
 
-- Unauthenticated reads and the deliberately narrow demo-only `login_lookup` exception
-- Customer self-profile updates limited to fullName/address, with validation and explicit denials for phone, email, accountNumber, role, status, KYC, account links and financial fields
-- Root-collection ownership isolation
-- Customer reads for accounts, transactions and loan installments
-- Locked-customer restrictions
-- Customer reference-data reads and chat-message append constraints
-- Denial of client writes to accounts, transactions, OTP, KYC, rates and audit logs
-- T38's narrow atomic demo BILL payment exception: EVNHCMC, SAWACO, TDT Net Internet, tuition and television invoice ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
-- T39 TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE purchases: Firestore catalog price/provider verification, category-specific order details, atomic paid order + Checking debit + immutable ledger, and denial of price tampering, insufficient balance, catalog-detail tampering, unpaired orders and cross-customer account writes
-- Officer read permissions and denial of privileged client-side writes
-- T41 face enrollment: Customer-only own-document reads, Officer pending-profile reads/listing, consent metadata, Customer self-approval denial, Officer-only review-field updates, atomic users.kycStatus mirroring, rejected-profile resubmission, and high-value transaction denial without an APPROVED face enrollment
-- Demo-only account lookup
-
-The tests seed synthetic data into the local Emulator using the test library's rules-disabled setup. No live Firestore records are read, changed or deleted.
-
-A passing suite validates the checked-in Rules against these test cases. It does not prove that the same Rules are deployed to Firebase production, nor does it test a separate backend using Admin SDK credentials (Admin SDK bypasses Firestore client Rules).
-
-
-## Configuration note
-
-The isolated `firestore-tests/firebase.json` config sets only the local Emulator host/port. The test runner reads the repository-root `../firestore.rules` in `firestore.rules.test.js` and passes its contents to `initializeTestEnvironment`. Do not add `../firestore.rules` or `../firestore.indexes.json` to the nested Firebase CLI config: Firebase CLI rejects project files outside the nested `firestore-tests` project directory.
