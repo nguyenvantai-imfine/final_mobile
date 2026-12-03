@@ -177,16 +177,30 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         addDetail(content, "eKYC: " + statusLabel(customer.kycStatus));
 
         MaterialButton registerEkyc = new MaterialButton(this);
-        registerEkyc.setText("Hỗ trợ đăng ký eKYC");
+        registerEkyc.setText("Hướng dẫn khách hàng gửi Face Liveness");
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         actionParams.topMargin = dp(10);
         content.addView(registerEkyc, actionParams);
         registerEkyc.setOnClickListener(v -> {
-            Intent intent = new Intent(this, OfficerEkycRegistrationActivity.class);
-            intent.putExtra(OfficerEkycRegistrationActivity.EXTRA_CUSTOMER_UID, customer.uid);
-            intent.putExtra(OfficerEkycRegistrationActivity.EXTRA_CUSTOMER_NAME, customer.fullName);
-            startActivity(intent);
+            boolean pending = "PENDING".equalsIgnoreCase(customer.kycStatus);
+            AlertDialog.Builder guide = new AlertDialog.Builder(this)
+                    .setTitle("Quy trình xác thực khuôn mặt")
+                    .setMessage(
+                            "Khách hàng cần tự đăng nhập vào tài khoản của mình, mở Trang chủ TDT Bank, " +
+                            "chạm vào trạng thái eKYC và đồng ý xử lý dữ liệu khuôn mặt. Ứng dụng sẽ ghi " +
+                            "video selfie và chụp ảnh, sau đó gửi video đến Face Liveness API. " +
+                            "Bank Officer chỉ xem bằng chứng và xét duyệt; không chụp ảnh thay khách hàng."
+                    )
+                    .setNegativeButton("Đóng", null);
+            if (pending) {
+                guide.setPositiveButton("Mở hồ sơ chờ duyệt", (dialog, which) -> {
+                    Intent intent = new Intent(this, OfficerEkycReviewActivity.class);
+                    intent.putExtra(OfficerEkycReviewActivity.EXTRA_CUSTOMER_UID, customer.uid);
+                    startActivity(intent);
+                });
+            }
+            guide.show();
         });
 
         LinearLayout actions = new LinearLayout(this);
