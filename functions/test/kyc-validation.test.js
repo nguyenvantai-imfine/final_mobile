@@ -70,9 +70,8 @@ const {
 
 const faceUid = "customerUid_01";
 
-test("accepts a customer face-only submission bound to the authenticated UID", () => {
+test("accepts a customer face-only submission with a video path bound to the authenticated UID", () => {
   const input = {
-    selfiePath: `kyc/${faceUid}/selfie-a1b2c3.jpg`,
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
     consentVersion: "FACE_ONLY_V1_2026-12",
     consentAccepted: true
@@ -80,31 +79,37 @@ test("accepts a customer face-only submission bound to the authenticated UID", (
   assert.deepEqual(validateCustomerFaceKycPayload(input, faceUid), input);
 });
 
-test("rejects media paths belonging to another customer", () => {
+test("rejects a video path belonging to another customer", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
-    selfiePath: "kyc/anotherCustomer/selfie-a1b2c3.jpg",
-    videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
+    videoPath: "kyc/anotherCustomer/video-a1b2c3.mp4",
     consentVersion: "FACE_ONLY_V1_2026-12",
     consentAccepted: true
-  }, faceUid), /INVALID_SELFIE_PATH/);
+  }, faceUid), /INVALID_VIDEO_PATH/);
 });
 
 test("requires affirmative consent", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
-    selfiePath: `kyc/${faceUid}/selfie-a1b2c3.jpg`,
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
     consentVersion: "FACE_ONLY_V1_2026-12",
     consentAccepted: false
   }, faceUid), /CONSENT_REQUIRED/);
 });
 
-test("rejects unsupported face media extensions", () => {
+test("rejects unsupported video media extensions", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
-    selfiePath: `kyc/${faceUid}/selfie-a1b2c3.png`,
+    videoPath: `kyc/${faceUid}/video-a1b2c3.jpg`,
+    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentAccepted: true
+  }, faceUid), /INVALID_VIDEO_PATH/);
+});
+
+test("rejects unexpected selfie Storage paths because face images live in Firestore", () => {
+  assert.throws(() => validateCustomerFaceKycPayload({
+    selfiePath: `kyc/${faceUid}/selfie-a1b2c3.jpg`,
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
     consentVersion: "FACE_ONLY_V1_2026-12",
     consentAccepted: true
-  }, faceUid), /INVALID_SELFIE_PATH/);
+  }, faceUid), /INVALID_ARGUMENT/);
 });
 
 test("requires a reason for rejecting a KYC record", () => {
