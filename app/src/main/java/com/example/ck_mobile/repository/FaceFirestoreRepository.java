@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.WriteBatch;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +32,7 @@ public class FaceFirestoreRepository {
     public static final String STATUS_PENDING_REVIEW = "PENDING_REVIEW";
     public static final String STATUS_APPROVED = "APPROVED";
     public static final String STATUS_REJECTED = "REJECTED";
+    public static final String CONSENT_VERSION = "FACE_ONLY_V3_2026-12";
     public static final int MAX_BASE64_CHARS = 400 * 1024;
     private static final int MAX_JPEG_BYTES = 300 * 1024;
 
@@ -51,8 +53,7 @@ public class FaceFirestoreRepository {
             return;
         }
 
-        if (!isValidFace(face) || consentVersion.trim().isEmpty()
-                || consentVersion.length() > 80) {
+        if (!isValidFace(face) || !CONSENT_VERSION.equals(consentVersion)) {
             onFailure.onFailure(new IllegalArgumentException(
                     "Dữ liệu khuôn mặt hoặc phiên bản đồng ý không hợp lệ."
             ));
@@ -70,17 +71,24 @@ public class FaceFirestoreRepository {
         data.put("schemaVersion", 1);
         data.put("consentAccepted", true);
         data.put("consentVersion", consentVersion);
+        data.put("consentAcceptedAt", FieldValue.serverTimestamp());
         data.put("kycStatus", STATUS_PENDING_REVIEW);
         data.put("submittedAt", FieldValue.serverTimestamp());
         data.put("updatedAt", FieldValue.serverTimestamp());
         data.put("reviewedBy", null);
         data.put("reviewedAt", null);
-        data.put("reviewNote", "");
+        data.put("reviewNote", null);
 
-        firestore.collection(COLLECTION)
-                .document(uid)
-                .set(data)
-                .addOnSuccessListener(onSuccess)
+        // Keep the denormalized user status synchronized in the same atomic write.
+        WriteBatch batch = firestore.batch();
+        batch.set(firestore.collection(COLLECTION).document(uid), data);
+        batch.update(
+                firestore.collection("users").document(uid),
+                "kycStatus", "PENDING",
+                "updatedAt", FieldValue.serverTimestamp()
+        );
+        batch.commit()
+                .addOnSuccessListener(unused -> onSuccess.onSuccess(null))
                 .addOnFailureListener(onFailure);
     }
 
