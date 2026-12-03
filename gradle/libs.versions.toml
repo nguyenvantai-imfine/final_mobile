@@ -1,4 +1,4 @@
-[versions]
+ [versions]
 agp = "9.3.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
@@ -25,8 +25,7 @@ camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycle", versi
 camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "cameraX" }
 camera-video = { group = "androidx.camera", name = "camera-video", version.ref = "cameraX" }
 mlkit-face-detection = { group = "com.google.mlkit", name = "face-detection", version.ref = "mlkitFaceDetection" }
-exif-interface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifInterface" }
+exifInterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifInterface" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-
