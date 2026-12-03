@@ -1,43 +1,61 @@
 package com.example.ck_mobile.ui.officer;
 
+import android.net.Uri;
 import android.os.Bundle;
-import android.view.View;
+import android.widget.ImageView;
+import android.widget.MediaController;
 import android.widget.TextView;
+import android.widget.VideoView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.app.AlertDialog;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentSnapshot;
-import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.functions.FirebaseFunctions;
+import com.google.firebase.storage.FirebaseStorage;
 
+import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class OfficerEkycReviewActivity extends BaseSecureActivity {
     public static final String EXTRA_CUSTOMER_UID = "extra_customer_uid";
+    private static final String FUNCTIONS_REGION = "asia-southeast1";
 
     private BankDataRepository repository;
-    private FirebaseFirestore db;
     private String customerUid;
+    private String livenessStatus = "UNKNOWN";
+
     private TextView tvApplicationId;
     private TextView tvApplicant;
-    private TextView tvType;
     private TextView tvStatus;
-    private TextView tvFrontImage;
-    private TextView tvBackImage;
-    private TextView tvCccdNumber;
-    private TextView tvFingerprint;
+    private TextView tvSubmittedAt;
+    private TextView tvSelfieStatus;
+    private TextView tvVideoStatus;
+    private TextView tvProvider;
     private TextView tvLiveness;
-    private TextView tvAiMatch;
-    private TextView tvAiNote;
-    private TextView tvOcrStatus;
+    private TextView tvSpoof;
+    private TextView tvDeepfake;
+    private TextView tvApiMessage;
+    private TextView tvApiWarning;
+    private ImageView ivSelfie;
+    private VideoView videoView;
+    private TextInputEditText etReviewNote;
+    private File localSelfieFile;
+    private File localVideoFile;
+    private boolean decisionInProgress;
 
     @Override
     protected String getRequiredRole() {
@@ -47,49 +65,51 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_customer_transactions_ekyc);
+        setContentView(R.layout.activity_officer_ekyc_face_review);
+        AuthSessionHelper.applySystemBarInsets(findViewById(android.R.id.content));
         repository = new BankDataRepository();
-        db = FirebaseFirestore.getInstance();
         customerUid = getIntent().getStringExtra(EXTRA_CUSTOMER_UID);
 
-        tvApplicationId = findViewById(R.id.tv_ekyc_application_id);
-        tvApplicant = findViewById(R.id.tv_ekyc_applicant);
-        tvType = findViewById(R.id.tv_ekyc_type);
-        tvStatus = findViewById(R.id.tv_ekyc_status);
-        tvFrontImage = findViewById(R.id.tv_ekyc_front_image_status);
-        tvBackImage = findViewById(R.id.tv_ekyc_back_image_status);
-        tvCccdNumber = findViewById(R.id.tv_ekyc_cccd_number);
-        tvFingerprint = findViewById(R.id.tv_ekyc_fingerprint);
-        tvLiveness = findViewById(R.id.tv_ekyc_liveness);
-        tvAiMatch = findViewById(R.id.tv_ekyc_ai_match);
-        tvAiNote = findViewById(R.id.tv_ekyc_ai_note);
-        tvOcrStatus = findViewById(R.id.tv_ekyc_ocr_status);
+        tvApplicationId = findViewById(R.id.tv_face_review_application_id);
+        tvApplicant = findViewById(R.id.tv_face_review_applicant);
+        tvStatus = findViewById(R.id.tv_face_review_status);
+        tvSubmittedAt = findViewById(R.id.tv_face_review_submitted_at);
+        tvSelfieStatus = findViewById(R.id.tv_face_review_selfie_status);
+        tvVideoStatus = findViewById(R.id.tv_face_review_video_status);
+        tvProvider = findViewById(R.id.tv_face_review_provider);
+        tvLiveness = findViewById(R.id.tv_face_review_liveness);
+        tvSpoof = findViewById(R.id.tv_face_review_spoof);
+        tvDeepfake = findViewById(R.id.tv_face_review_deepfake);
+        tvApiMessage = findViewById(R.id.tv_face_review_api_message);
+        tvApiWarning = findViewById(R.id.tv_face_review_api_warning);
+        ivSelfie = findViewById(R.id.iv_face_review_selfie);
+        videoView = findViewById(R.id.vv_face_review_video);
+        etReviewNote = findViewById(R.id.et_face_review_note);
 
-        View sectionTransactions = findViewById(R.id.section_tx);
-        View sectionEkyc = findViewById(R.id.section_ekyc);
-        if (sectionTransactions != null) sectionTransactions.setVisibility(View.GONE);
-        if (sectionEkyc != null) sectionEkyc.setVisibility(View.VISIBLE);
+        findViewById(R.id.btn_face_review_back).setOnClickListener(v -> finish());
+        findViewById(R.id.btn_face_review_approve).setOnClickListener(v -> confirmDecision("APPROVED"));
+        findViewById(R.id.btn_face_review_reject).setOnClickListener(v -> confirmDecision("REJECTED"));
 
-        setText(tvApplicationId, "Đang tải hồ sơ...");
-        setText(tvApplicant, "Đang tải...");
-        setText(tvType, "eKYC cá nhân");
-        setText(tvStatus, "Đang tải trạng thái...");
-        setText(tvFrontImage, "Chưa có ảnh trong Firestore");
-        setText(tvBackImage, "Chưa có ảnh trong Firestore");
-        setText(tvCccdNumber, "Không có dữ liệu CCCD");
-        setText(tvFingerprint, "Không có dữ liệu vân tay");
-        setText(tvLiveness, "Chưa có dữ liệu kiểm tra sống");
-        setText(tvAiMatch, "Chưa có kết quả AI");
-        setText(tvAiNote, "Không có dữ liệu phân tích AI trong Firestore");
-        setText(tvOcrStatus, "Chưa có kết quả OCR");
-
+        setInitialState();
         OfficerNavigation.bind(this);
-        View approve = findViewById(R.id.btn_approve_application);
-        View reject = findViewById(R.id.btn_reject_application);
-        if (approve != null) approve.setOnClickListener(v -> approveEkyc());
-        if (reject != null) reject.setOnClickListener(v -> rejectEkyc());
-
         loadSelectedCustomer();
+    }
+
+    private void setInitialState() {
+        setText(tvApplicationId, "Đang tải hồ sơ...");
+        setText(tvApplicant, "Đang tải khách hàng...");
+        setText(tvStatus, "Đang tải trạng thái...");
+        setText(tvSubmittedAt, "Thời gian gửi: ...");
+        setText(tvSelfieStatus, "Đang tải ảnh selfie...");
+        setText(tvVideoStatus, "Đang tải video...");
+        setText(tvProvider, "Nhà cung cấp: ...");
+        setText(tvLiveness, "Face Liveness: ...");
+        setText(tvSpoof, "Spoof probability: ...");
+        setText(tvDeepfake, "Deepfake: ...");
+        setText(tvApiMessage, "Thông điệp API: ...");
+        setText(tvApiWarning, "Cảnh báo API: ...");
+        findViewById(R.id.btn_face_review_approve).setEnabled(false);
+        findViewById(R.id.btn_face_review_reject).setEnabled(false);
     }
 
     private void loadSelectedCustomer() {
@@ -107,13 +127,14 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                         return;
                     }
                 }
-                setText(tvStatus, "Không có hồ sơ eKYC chờ duyệt");
-                setText(tvApplicant, "Danh sách hiện không có hồ sơ đang chờ.");
+                setText(tvStatus, "Không có hồ sơ xác thực khuôn mặt đang chờ duyệt.");
+                setText(tvApplicant, "Danh sách hiện không có hồ sơ PENDING.");
             }
 
             @Override
             public void onError(String message) {
                 Toast.makeText(OfficerEkycReviewActivity.this, message, Toast.LENGTH_LONG).show();
+                setText(tvStatus, "Không tải được danh sách hồ sơ.");
             }
         });
     }
@@ -123,47 +144,192 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
             @Override
             public void onSuccess(DocumentSnapshot profile, DocumentSnapshot kyc) {
                 if (isFinishing() || isDestroyed()) return;
+                if (profile == null || !profile.exists()) {
+                    setText(tvStatus, "Không tìm thấy hồ sơ khách hàng.");
+                    return;
+                }
+
                 String name = profile.getString("fullName");
-                String status = kyc != null && kyc.exists()
-                        ? kyc.getString("status") : profile.getString("kycStatus");
                 setText(tvApplicationId, "Mã hồ sơ: " + uid.substring(Math.max(0, uid.length() - 8)));
                 setText(tvApplicant, name);
-                setText(tvStatus, statusLabel(status));
-                setText(tvType, "Xác thực danh tính cá nhân");
-                if (kyc != null && kyc.exists()) {
-                    Boolean liveness = kyc.getBoolean("livenessPassed");
-                    setText(tvLiveness, liveness == null ? "Chưa có dữ liệu"
-                            : liveness ? "Đã ghi nhận kiểm tra sống" : "Chưa đạt kiểm tra sống");
-                    String note = kyc.getString("note");
-                    setText(tvAiNote, note == null || note.trim().isEmpty()
-                            ? "Không có ghi chú bổ sung trong Firestore" : note);
-                    Object createdAt = kyc.get("createdAt");
-                    setText(findViewById(R.id.tv_ekyc_time_ago), formatDate(createdAt));
+                if (kyc == null || !kyc.exists()) {
+                    setText(tvStatus, "Khách hàng chưa có hồ sơ eKYC.");
+                    return;
                 }
+
+                String status = kyc.getString("status");
+                livenessStatus = safeString(kyc.getString("livenessStatus"), "LEGACY");
+                setText(tvStatus, statusLabel(status));
+                setText(tvSubmittedAt, "Thời gian gửi: " + formatDate(kyc.get("submittedAt") != null
+                        ? kyc.get("submittedAt") : kyc.get("createdAt")));
+                setText(tvProvider, "Nhà cung cấp: " +
+                        safeString(kyc.getString("provider"), "Chưa có dữ liệu"));
+                setText(tvLiveness, "Face Liveness: " + livenessLabel(livenessStatus));
+
+                Double spoofProbability = kyc.getDouble("spoofProbability");
+                if (spoofProbability == null) {
+                    setText(tvSpoof, "Spoof probability: Nhà cung cấp không trả về");
+                } else {
+                    setText(tvSpoof, String.format(Locale.US,
+                            "Spoof probability: %.4f (xác suất giả mạo, không phải điểm danh tính)",
+                            spoofProbability));
+                }
+
+                Boolean deepfake = kyc.getBoolean("isDeepfake");
+                setText(tvDeepfake, deepfake == null
+                        ? "Deepfake: Nhà cung cấp không trả về"
+                        : "Deepfake: " + (deepfake ? "Có cảnh báo" : "Không phát hiện"));
+
+                setText(tvApiMessage, "Thông điệp API: " +
+                        safeString(kyc.getString("providerMessage"), "Không có"));
+                setText(tvApiWarning, "Cảnh báo API: " +
+                        safeString(kyc.getString("providerWarning"), "Không có"));
+
+                boolean pending = "PENDING".equalsIgnoreCase(status);
+                findViewById(R.id.btn_face_review_approve).setEnabled(pending);
+                findViewById(R.id.btn_face_review_reject).setEnabled(pending);
+
+                loadPrivateMedia(kyc.getString("selfiePath"), kyc.getString("videoPath"));
             }
 
             @Override
             public void onError(String message) {
                 if (!isFinishing() && !isDestroyed()) {
-                    setText(tvStatus, "Không thể tải hồ sơ eKYC");
+                    setText(tvStatus, "Không thể tải hồ sơ eKYC.");
                     Toast.makeText(OfficerEkycReviewActivity.this, message, Toast.LENGTH_LONG).show();
                 }
             }
         });
     }
 
+    private void loadPrivateMedia(@Nullable String selfiePath, @Nullable String videoPath) {
+        if (selfiePath == null || selfiePath.trim().isEmpty()) {
+            setText(tvSelfieStatus, "Hồ sơ cũ không có đường dẫn ảnh selfie.");
+        } else {
+            localSelfieFile = new File(getCacheDir(), "officer-kyc-selfie-" + customerUid + ".jpg");
+            FirebaseStorage.getInstance().getReference().child(selfiePath)
+                    .getFile(localSelfieFile)
+                    .addOnSuccessListener(task -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(
+                                localSelfieFile.getAbsolutePath());
+                        if (bitmap == null) {
+                            setText(tvSelfieStatus, "Không giải mã được ảnh selfie.");
+                        } else {
+                            ivSelfie.setImageBitmap(bitmap);
+                            setText(tvSelfieStatus, "Đã tải ảnh selfie từ vùng lưu trữ riêng tư.");
+                        }
+                    })
+                    .addOnFailureListener(error ->
+                            setText(tvSelfieStatus, "Không tải được ảnh selfie: " + safeMessage(error)));
+        }
+
+        if (videoPath == null || videoPath.trim().isEmpty()) {
+            setText(tvVideoStatus, "Hồ sơ cũ không có video Face Liveness.");
+        } else {
+            localVideoFile = new File(getCacheDir(), "officer-kyc-video-" + customerUid + ".mp4");
+            FirebaseStorage.getInstance().getReference().child(videoPath)
+                    .getFile(localVideoFile)
+                    .addOnSuccessListener(task -> {
+                        if (isFinishing() || isDestroyed()) return;
+                        videoView.setVideoURI(Uri.fromFile(localVideoFile));
+                        MediaController controller = new MediaController(this);
+                        controller.setAnchorView(videoView);
+                        videoView.setMediaController(controller);
+                        setText(tvVideoStatus, "Video đã tải. Nhấn Play để xem bằng chứng khách hàng gửi.");
+                    })
+                    .addOnFailureListener(error ->
+                            setText(tvVideoStatus, "Không tải được video: " + safeMessage(error)));
+        }
+    }
+
+    private void confirmDecision(String decision) {
+        if (decisionInProgress || customerUid == null || customerUid.trim().isEmpty()) return;
+        String note = etReviewNote.getText() == null
+                ? "" : etReviewNote.getText().toString().trim();
+
+        if ("REJECTED".equals(decision) && note.length() < 5) {
+            etReviewNote.setError("Vui lòng nhập lý do từ chối ít nhất 5 ký tự.");
+            etReviewNote.requestFocus();
+            return;
+        }
+        if ("APPROVED".equals(decision) && "FAILED".equalsIgnoreCase(livenessStatus)
+                && note.length() < 10) {
+            etReviewNote.setError("Kết quả Liveness không đạt. Cần ghi rõ lý do phê duyệt ngoại lệ (ít nhất 10 ký tự).");
+            etReviewNote.requestFocus();
+            return;
+        }
+
+        String title = "APPROVED".equals(decision) ? "Phê duyệt hồ sơ?" : "Từ chối hồ sơ?";
+        String message = "APPROVED".equals(decision)
+                ? "Bạn xác nhận phê duyệt hồ sơ xác thực khuôn mặt này?"
+                : "Bạn xác nhận từ chối hồ sơ? Lý do sẽ được lưu vào nhật ký kiểm toán.";
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setNegativeButton("Quay lại", null)
+                .setPositiveButton("Xác nhận", (dialog, which) -> sendReviewDecision(decision, note))
+                .show();
+    }
+
+    private void sendReviewDecision(String decision, String note) {
+        decisionInProgress = true;
+        findViewById(R.id.btn_face_review_approve).setEnabled(false);
+        findViewById(R.id.btn_face_review_reject).setEnabled(false);
+
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("customerUid", customerUid);
+        payload.put("decision", decision);
+        payload.put("note", note);
+
+        FirebaseFunctions.getInstance(FUNCTIONS_REGION)
+                .getHttpsCallable("reviewCustomerKyc")
+                .call(payload)
+                .addOnSuccessListener(result -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    Toast.makeText(this,
+                            "Đã " + ("APPROVED".equals(decision) ? "phê duyệt" : "từ chối") +
+                                    " hồ sơ xác thực khuôn mặt.",
+                            Toast.LENGTH_LONG).show();
+                    finish();
+                })
+                .addOnFailureListener(error -> {
+                    decisionInProgress = false;
+                    findViewById(R.id.btn_face_review_approve).setEnabled(true);
+                    findViewById(R.id.btn_face_review_reject).setEnabled(true);
+                    Toast.makeText(this, "Không lưu được quyết định: " + safeMessage(error),
+                            Toast.LENGTH_LONG).show();
+                });
+    }
+
+    private String livenessLabel(String status) {
+        if ("PASSED".equalsIgnoreCase(status)) return "PASSED – API nhận diện người thật";
+        if ("FAILED".equalsIgnoreCase(status)) return "FAILED – cần Officer xem xét thận trọng";
+        if ("UNAVAILABLE".equalsIgnoreCase(status)) return "Không có kết quả từ nhà cung cấp";
+        return "Không có kết quả (hồ sơ cũ)";
+    }
+
     private String statusLabel(String status) {
-        if ("PENDING".equalsIgnoreCase(status)) return "Đang chờ duyệt";
-        if ("APPROVED".equalsIgnoreCase(status)) return "Đã duyệt";
-        if ("REJECTED".equalsIgnoreCase(status)) return "Đã từ chối";
-        return "Chưa có hồ sơ eKYC";
+        if ("PENDING".equalsIgnoreCase(status)) return "ĐANG CHỜ OFFICER XÉT DUYỆT";
+        if ("APPROVED".equalsIgnoreCase(status)) return "ĐÃ PHÊ DUYỆT";
+        if ("REJECTED".equalsIgnoreCase(status)) return "ĐÃ TỪ CHỐI";
+        return "TRẠNG THÁI: " + safeString(status, "KHÔNG RÕ");
     }
 
     private String formatDate(Object value) {
         Date date = value instanceof Timestamp ? ((Timestamp) value).toDate()
                 : value instanceof Date ? (Date) value : null;
-        return date == null ? "Thời gian chưa cập nhật"
+        return date == null ? "Chưa cập nhật"
                 : new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("vi", "VN")).format(date);
+    }
+
+    private String safeString(String value, String fallback) {
+        return value == null || value.trim().isEmpty() ? fallback : value.trim();
+    }
+
+    private String safeMessage(Exception error) {
+        String message = error == null ? null : error.getLocalizedMessage();
+        return message == null || message.trim().isEmpty() ? "Vui lòng thử lại." : message;
     }
 
     private void setText(TextView view, String value) {
@@ -171,37 +337,13 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                 ? "Chưa cập nhật" : value);
     }
 
-    private void approveEkyc() {
-        if (customerUid == null) {
-            Toast.makeText(this, "Không có khách hàng để duyệt", Toast.LENGTH_SHORT).show();
-            return;
+    @Override
+    protected void onDestroy() {
+        if (videoView != null) {
+            videoView.stopPlayback();
         }
-        db.collection("users")
-                .document(customerUid)
-                .update("kycStatus", "APPROVED")
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đã duyệt hồ sơ eKYC", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Lỗi duyệt: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
-    }
-
-    private void rejectEkyc() {
-        if (customerUid == null) {
-            Toast.makeText(this, "Không có khách hàng để từ chối", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        db.collection("users")
-                .document(customerUid)
-                .update("kycStatus", "REJECTED")
-                .addOnSuccessListener(aVoid -> {
-                    Toast.makeText(this, "Đã từ chối hồ sơ eKYC", Toast.LENGTH_SHORT).show();
-                    finish();
-                })
-                .addOnFailureListener(e -> {
-                    Toast.makeText(this, "Lỗi từ chối: " + e.getMessage(), Toast.LENGTH_SHORT).show();
-                });
+        if (localSelfieFile != null && localSelfieFile.exists()) localSelfieFile.delete();
+        if (localVideoFile != null && localVideoFile.exists()) localVideoFile.delete();
+        super.onDestroy();
     }
 }
