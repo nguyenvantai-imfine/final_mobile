@@ -108,6 +108,10 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
   const uid = typeof request.data?.uid === "string" ? request.data.uid.trim() : "";
   if (!uid) throw new HttpsError("invalid-argument", "Thiếu UID khách hàng.");
   const profile = validateProfile(request.data, false);
+  const authUser = await getAuth().getUser(uid).catch(() => null);
+  if (!authUser || authUser.email?.toLowerCase() !== profile.email) {
+    throw new HttpsError("failed-precondition", "Email Firebase Authentication không khớp hồ sơ khách hàng.");
+  }
   const userRef = db.collection("users").doc(uid);
   const auditRef = db.collection("audit_logs").doc();
 
