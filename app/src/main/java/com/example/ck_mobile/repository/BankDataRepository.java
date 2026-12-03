@@ -135,7 +135,7 @@ public class BankDataRepository {
                         callback.onError("Không tìm thấy hồ sơ người dùng trên Firestore.");
                         return;
                     }
-                    db.collection("kyc").document(uid).get()
+                    db.collection("biometric_faces").document(uid).get()
                             .addOnSuccessListener(kyc -> callback.onSuccess(user, kyc))
                             .addOnFailureListener(error ->
                                     callback.onError("Không thể tải trạng thái eKYC: " + message(error)));
@@ -144,7 +144,7 @@ public class BankDataRepository {
                         callback.onError("Không thể tải hồ sơ: " + message(error)));
     }
 
-    /** Officer-only: returns actual CUSTOMER users joined with their root accounts and KYC docs. */
+    /** Officer-only: returns actual CUSTOMER users joined with root accounts and biometric face review status. */
     public void getCustomers(CustomersCallback callback) {
         db.collection("users")
                 .whereEqualTo("role", "CUSTOMER")
@@ -153,7 +153,7 @@ public class BankDataRepository {
                     db.collection("accounts")
                             .get()
                             .addOnSuccessListener(accounts -> {
-                                db.collection("kyc")
+                                db.collection("biometric_faces")
                                         .get()
                                         .addOnSuccessListener(kycs -> {
                                             Map<String, Integer> counts = new HashMap<>();
@@ -173,7 +173,7 @@ public class BankDataRepository {
 
                                             Map<String, String> kycStatuses = new HashMap<>();
                                             for (DocumentSnapshot kyc : kycs.getDocuments()) {
-                                                String status = kyc.getString("status");
+                                                String status = kyc.getString("kycStatus");
                                                 if (status != null) {
                                                     kycStatuses.put(kyc.getId(), status);
                                                 }
@@ -451,7 +451,7 @@ public class BankDataRepository {
         return list;
     }
 
-    /** Aggregates dashboard KPIs from users, accounts, KYC and rates; never uses UI sample constants. */
+    /** Aggregates dashboard KPIs from users, accounts, biometric face reviews and rates. */
     public void getOfficerDashboard(DashboardCallback callback) {
         getCustomers(new CustomersCallback() {
             @Override
@@ -466,7 +466,8 @@ public class BankDataRepository {
                                 for (CustomerRecord customer : customers) {
                                     if ("ACTIVE".equalsIgnoreCase(customer.status)) data.activeCustomerCount++;
                                     if ("LOCKED".equalsIgnoreCase(customer.status)) data.lockedCustomerCount++;
-                                    if ("PENDING".equalsIgnoreCase(customer.kycStatus)) {
+                                    if ("PENDING_REVIEW".equalsIgnoreCase(customer.kycStatus)
+                                            || "PENDING".equalsIgnoreCase(customer.kycStatus)) {
                                         data.pendingKycCount++;
                                         if (data.pendingCustomers.size() < 3) data.pendingCustomers.add(customer);
                                     }
