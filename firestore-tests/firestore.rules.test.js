@@ -172,6 +172,25 @@ beforeEach(async () => {
       }],
       ["kyc/alice", { status: "PENDING" }],
       ["kyc/bob", { status: "APPROVED" }],
+      ["biometric_faces/alice", {
+        userId: "alice", faceBase64: "valid-placeholder-base64", width: 200,
+        height: 200, jpegSizeBytes: 25000, sha256: "a".repeat(64),
+        mimeType: "image/jpeg", schemaVersion: 1, consentAccepted: true,
+        consentVersion: "FACE_IMAGE_REVIEW_V1_2026-12",
+        kycStatus: "APPROVED", submittedAt: new Date("2026-12-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-12-01T00:00:00.000Z"),
+        reviewedBy: "officer", reviewedAt: new Date("2026-12-01T00:00:00.000Z"),
+        reviewNote: ""
+      }],
+      ["biometric_faces/bob", {
+        userId: "bob", faceBase64: "valid-placeholder-base64", width: 200,
+        height: 200, jpegSizeBytes: 25000, sha256: "b".repeat(64),
+        mimeType: "image/jpeg", schemaVersion: 1, consentAccepted: true,
+        consentVersion: "FACE_IMAGE_REVIEW_V1_2026-12",
+        kycStatus: "PENDING_REVIEW", submittedAt: new Date("2026-12-02T00:00:00.000Z"),
+        updatedAt: new Date("2026-12-02T00:00:00.000Z"),
+        reviewedBy: null, reviewedAt: null, reviewNote: ""
+      }],
       ["otp/otp-alice", { codeHash: "not-for-client" }],
       ["rates/rate-12", {
         rateId: "rate-12", productType: "SAVING", termMonths: 12,
@@ -919,6 +938,83 @@ describe("Customer ownership and least privilege", () => {
     await assertFails(getDocs(collection(db, "rates")));
     await assertFails(setDoc(doc(db, "users/locked/chat_messages/blocked"), {
       id: "blocked", text: "Must be denied", fromUser: true
+    }));
+  });
+});
+
+describe("Direct Firestore face KYC", () => {
+  it("allows customers to read only their own biometric face document", async () => {
+    const alice = customerDb("alice");
+    await assertSucceeds(getDoc(doc(alice, "biometric_faces/alice")));
+    await assertFails(getDoc(doc(alice, "biometric_faces/bob")));
+    await assertFails(getDocs(collection(alice, "biometric_faces")));
+  });
+
+  it("allows an Officer to list and read face submissions", async () => {
+    const db = officerDb();
+    const pending = await assertSucceeds(getDocs(query(
+      collection(db, "biometric_faces"),
+      where("kycStatus", "==", "PENDING_REVIEW")
+    )));
+    assert.equal(pending.size, 1);
+    await assertSucceeds(getDoc(doc(db, "biometric_faces/bob")));
+  });
+
+  it("allows an Officer to approve a pending record without editing the face evidence", async () => {
+    const db = officerDb();
+    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "Đã kiểm tra ảnh"
+    }));
+    const updated = await assertSucceeds(getDoc(doc(db, "biometric_faces/bob")));
+    assert.equal(updated.get("kycStatus"), "APPROVED");
+    assert.equal(updated.get("faceBase64"), "valid-placeholder-base64");
+  });
+
+  it("allows an Officer to reject only with a meaningful review note", async () => {
+    const db = officerDb();
+    await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
+      kycStatus: "REJECTED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "bad"
+    }));
+    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
+      kycStatus: "REJECTED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "Ảnh không rõ khuôn mặt"
+    }));
+  });
+
+  it("denies customers changing their face after submission and denies customer approval", async () => {
+    const db = customerDb("alice");
+    await assertFails(updateDoc(doc(db, "biometric_faces/alice"), {
+      faceBase64: "tampered"
+    }));
+    await assertFails(updateDoc(doc(db, "biometric_faces/alice"), {
+      kycStatus: "APPROVED"
+    }));
+  });
+
+  it("denies Officer edits to face image data and decisions on non-pending records", async () => {
+    const db = officerDb();
+    await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
+      faceBase64: "tampered"
+    }));
+    await assertSucceeds(updateDoc(doc(db, "biometric_faces/bob"), {
+      kycStatus: "APPROVED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: ""
+    }));
+    await assertFails(updateDoc(doc(db, "biometric_faces/bob"), {
+      kycStatus: "REJECTED",
+      reviewedBy: "officer",
+      reviewedAt: serverTimestamp(),
+      reviewNote: "Một quyết định thứ hai"
     }));
   });
 });
@@ -1678,6 +1774,16 @@ describe("T30 high-value transaction face-check gate", () => {
   it("allows a high-value cash transaction with its face-check result recorded", async () => {
     const db = customerDb("alice");
     await assertSucceeds(cashDepositBatch(db, true, "t30-cash-face-ok").commit());
+  });
+
+  it("denies high-value transactions when the customer's face KYC is not approved", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await updateDoc(doc(context.firestore(), "biometric_faces/alice"), {
+        kycStatus: "PENDING_REVIEW"
+      });
+    });
+    const db = customerDb("alice");
+    await assertFails(cashDepositBatch(db, true, "t30-cash-face-kyc-pending").commit());
   });
 
   it("denies a high-value cash transaction if OTP is incorrectly marked as required after face verification", async () => {
