@@ -299,9 +299,10 @@ function validateFaceEvidenceSnapshot(
   const width = data.width;
   const height = data.height;
   const jpegSizeBytes = data.jpegSizeBytes;
-  if (!Number.isInteger(width) || !Number.isInteger(height) ||
-      (width as number) < 1 || (width as number) > 200 ||
-      (height as number) < 1 || (height as number) > 200 ||
+  if (typeof width !== "number" || !Number.isInteger(width) ||
+      typeof height !== "number" || !Number.isInteger(height) ||
+      width < 1 || width > 200 ||
+      height < 1 || height > 200 ||
       jpegSizeBytes !== jpegBytes.length) {
     throw invalid();
   }
