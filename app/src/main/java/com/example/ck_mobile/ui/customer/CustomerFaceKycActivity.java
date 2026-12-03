@@ -250,8 +250,8 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
                 Recorder recorder = new Recorder.Builder()
                         .setQualitySelector(QualitySelector.from(
-                                Quality.FHD,
-                                FallbackStrategy.lowerQualityOrHigherThan(Quality.FHD)
+                                Quality.HD,
+                                FallbackStrategy.higherQualityThan(Quality.HD)
                         ))
                         .build();
                 videoCapture = VideoCapture.withOutput(recorder);
@@ -357,7 +357,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                     MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
             int longSide = Math.max(width, height);
             int shortSide = Math.min(width, height);
-            return duration >= 5000L && duration <= 10000L
+            return duration >= 5000L && duration <= 7000L
                     && longSide >= 1280 && shortSide >= 720;
         } catch (Exception error) {
             return false;
