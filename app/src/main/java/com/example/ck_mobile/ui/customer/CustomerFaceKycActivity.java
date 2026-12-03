@@ -548,8 +548,12 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                         faceFirestoreRepository.loadOwnFace(
                                 user.getUid(),
                                 bitmap -> {
-                                    if (!isFinishing() && !isDestroyed() && bitmap != null) {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    if (bitmap != null) {
                                         ivCroppedFace.setImageBitmap(bitmap);
+                                        tvStatus.setText("Đã tải lại ảnh khuôn mặt từ Firestore thành công.");
+                                    } else {
+                                        tvStatus.setText("Ảnh đã ghi nhưng dữ liệu trả về rỗng hoặc không giải mã được.");
                                     }
                                 },
                                 readError -> {
