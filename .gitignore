@@ -23,6 +23,7 @@ firebase-seed/node_modules/
 node_modules/
 functions/node_modules/
 functions/lib/
+functions/.secret.local
 **/serviceAccountKey*.json
 **/*-firebase-adminsdk-*.json
 **/.env
