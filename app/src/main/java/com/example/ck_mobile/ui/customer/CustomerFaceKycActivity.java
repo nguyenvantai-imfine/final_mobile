@@ -48,7 +48,7 @@ import java.util.concurrent.Executors;
  */
 public class CustomerFaceKycActivity extends BaseSecureActivity {
 
-    private static final String CONSENT_VERSION = "FACE_IMAGE_REVIEW_V1_2026-12";
+    private static final String CONSENT_VERSION = FaceFirestoreRepository.CONSENT_VERSION;
     private static final long MAX_SELFIE_BYTES = 5L * 1024L * 1024L;
 
     private FrameLayout cameraFrame;
