@@ -38,6 +38,7 @@ The test commands start the Firestore Emulator, load the repository's `../firest
 - T38's narrow atomic demo BILL payment exception: EVNHCMC, SAWACO, TDT Net Internet, tuition and television invoice ownership, amount matching, paired Checking debit, immutable ledger, and duplicate/other-owner denial
 - T39 TOPUP, FLIGHT, HOTEL, MOVIE, SHOP, GIFT and INSURANCE purchases: Firestore catalog price/provider verification, category-specific order details, atomic paid order + Checking debit + immutable ledger, and denial of price tampering, insufficient balance, catalog-detail tampering, unpaired orders and cross-customer account writes
 - Officer read permissions and denial of privileged client-side writes
+- T41 face enrollment: Customer-only own-document reads, Officer pending-profile reads/listing, consent metadata, Customer self-approval denial, Officer-only review-field updates, atomic users.kycStatus mirroring, rejected-profile resubmission, and high-value transaction denial without an APPROVED face enrollment
 - Demo-only account lookup
 
 The tests seed synthetic data into the local Emulator using the test library's rules-disabled setup. No live Firestore records are read, changed or deleted.

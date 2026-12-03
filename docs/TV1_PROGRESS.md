@@ -4011,3 +4011,13 @@ Deploy firestore.rules only after the Emulator suite passes and the Project Owne
 - Firestore Rules were edited in source only; they have not been deployed to the Firebase project.
 - The Firebase Emulator flag is disabled by default; use the actual configured Firebase project for manual testing.
 
+
+### T41 Rules test follow-up — 2026-12-03
+
+- Removed an orphaned legacy Rules fragment that had been appended after the final closing braces of the Firestore Rules service. This caused the Emulator compiler's `Unexpected ')'` parse error and cancelled the whole test suite at initialization.
+- Restored the read-only `kyc/{uid}` match inside the service block for the separate legacy Officer-assisted KYC record path; client writes remain denied.
+- Split biometric enrollment/review assertions into a dedicated T41 suite rather than leaving them mixed into the T30 transaction-gate suite.
+- Kept T26/T31/T28/T38/T39 because they test unrelated banking flows and remain in scope.
+- T30 explicitly covers approved, absent, pending-review and rejected enrollment states for high-value transactions. T31 also checks the inclusive threshold against interbank amount plus fee. T41 covers Customer own-read/no-list, Officer list/read, paired approval mirror, Customer self-approval denial, pending enrollment create, image immutability, consent validation and resubmission after rejection.
+- Obsolete FPT/video `submitCustomerFaceKyc` and callable `reviewCustomerKyc` tests are not present in the Rules suite. Remaining Functions payload tests cover the separate legacy `registerCustomerKyc` Officer flow, which is still retained.
+- **Not yet executed after this correction:** Firestore Emulator suite. The prior run stopped at Rules compilation and did not exercise assertions. Do not mark the Rules suite as passing until `npm test` completes locally.

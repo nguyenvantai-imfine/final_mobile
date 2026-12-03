@@ -1458,66 +1458,8 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // OTP verifier state is server-only. Never expose plaintext OTP or codeHash to clients.
-    match /otp/{otpId} {
-      allow read, write: if false;
-    }
-
-    match /loan_installments/{installmentId} {
-      allow get, list: if officer() || ownsAccount(resource.data.accountId);
-      allow create, update, delete: if false;
-    }
-
-    match /rates/{rateId} {
-      allow get, list: if activeUser();
-      allow update: if validSavingRateUpdate(rateId);
-      allow create, delete: if false;
-    }
-
-    match /service_catalog/{serviceId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /utility_catalog/{itemId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /branches/{branchId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /banks/{bankCode} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /config/{configId} {
-      allow get, list: if activeUser();
-      allow create, update, delete: if false;
-    }
-
-    match /audit_logs/{logId} {
-      allow get, list: if officer();
-      allow create: if validSavingRateAuditCreate(logId);
-      allow update, delete: if false;
-    }
-
-    // Deny everything not explicitly included above.
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-)
-        && request.resource.data.mimeType == 'image/jpeg'
-        && request.resource.data.schemaVersion == 1
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
-    }
-
+    // Legacy Officer-assisted KYC records remain read-only to Android clients.
+    // Face-only Customer enrollment/review uses biometric_faces/{uid} instead.
     match /kyc/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
