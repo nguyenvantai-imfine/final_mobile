@@ -9,8 +9,6 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
-import android.widget.Button;
-import android.widget.EditText;
 import android.app.AlertDialog;
 import android.text.InputType;
 
@@ -25,10 +23,9 @@ import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.functions.FirebaseFunctions;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
-
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -129,6 +126,12 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
     private void renderCustomers(String rawQuery) {
         if (resultsContainer == null) return;
         resultsContainer.removeAllViews();
+        MaterialButton createButton = new MaterialButton(this);
+        createButton.setText("＋  Tạo khách hàng mới");
+        LinearLayout.LayoutParams createParams = new LinearLayout.LayoutParams(-1, dp(48));
+        createParams.bottomMargin = dp(12);
+        resultsContainer.addView(createButton, createParams);
+        createButton.setOnClickListener(v -> startActivity(new Intent(this, OfficerCreateCustomerActivity.class)));
         String query = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
         int visible = 0;
         for (BankDataRepository.CustomerRecord customer : allCustomers) {
@@ -186,6 +189,19 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
             startActivity(intent);
         });
 
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        MaterialButton edit = new MaterialButton(this);
+        edit.setText("Sửa");
+        MaterialButton lock = new MaterialButton(this);
+        lock.setText("LOCKED".equalsIgnoreCase(customer.status) ? "Mở khóa" : "Khóa");
+        LinearLayout.LayoutParams action = new LinearLayout.LayoutParams(0, dp(44), 1);
+        action.setMargins(dp(3), dp(8), dp(3), 0);
+        actions.addView(edit, action);
+        actions.addView(lock, action);
+        content.addView(actions);
+        edit.setOnClickListener(v -> showEditDialog(customer));
+        lock.setOnClickListener(v -> showStatusDialog(customer));
         card.addView(content);
         return card;
     }
