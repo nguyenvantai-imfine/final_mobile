@@ -20,7 +20,7 @@ const MAX_VIDEO_BYTES = 10 * 1024 * 1024;
 const MAX_FACE_BASE64_CHARS = 400 * 1024;
 const MAX_FACE_JPEG_BYTES = 300 * 1024;
 const FPT_AI_API_KEY = defineSecret("FPT_AI_API_KEY");
-const FACE_KYC_CONSENT_VERSION = "FACE_ONLY_V1_2026-12";
+const FACE_KYC_CONSENT_VERSION = "FACE_ONLY_V2_2026-12";
 
 function validateActiveOfficer(data: Record<string, unknown> | undefined): boolean {
   return !!data && data.role === "OFFICER" && data.status === "ACTIVE";
