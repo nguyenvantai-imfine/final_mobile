@@ -17,14 +17,13 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.WriteBatch;
 
 import android.widget.TextView;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 /**
  * Officer review for Base64 face-image KYC records.
@@ -221,14 +220,21 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         decisionInProgress = true;
         updateDecisionButtons();
 
-        Map<String, Object> update = new HashMap<>();
-        update.put("kycStatus", decision);
-        update.put("reviewedBy", FirebaseAuth.getInstance().getCurrentUser().getUid());
-        update.put("reviewedAt", FieldValue.serverTimestamp());
-        update.put("reviewNote", note);
-
-        firestore.collection(FaceFirestoreRepository.COLLECTION).document(customerUid)
-                .update(update)
+        WriteBatch batch = firestore.batch();
+        batch.update(
+                firestore.collection(FaceFirestoreRepository.COLLECTION).document(customerUid),
+                "kycStatus", decision,
+                "reviewedBy", FirebaseAuth.getInstance().getCurrentUser().getUid(),
+                "reviewedAt", FieldValue.serverTimestamp(),
+                "reviewNote", note,
+                "updatedAt", FieldValue.serverTimestamp()
+        );
+        batch.update(
+                firestore.collection("users").document(customerUid),
+                "kycStatus", decision,
+                "updatedAt", FieldValue.serverTimestamp()
+        );
+        batch.commit()
                 .addOnSuccessListener(this, unused -> {
                     if (isFinishing() || isDestroyed()) return;
                     currentStatus = decision;
