@@ -146,17 +146,30 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                 .addOnSuccessListener(document -> {
                     if (isFinishing() || isDestroyed()) return;
                     String status = document.exists() ? document.getString("status") : null;
-                    if ("PENDING".equalsIgnoreCase(status) || "APPROVED".equalsIgnoreCase(status)) {
-                        String message = "PENDING".equalsIgnoreCase(status)
-                                ? "Hồ sơ của bạn đang chờ Bank Officer xét duyệt."
-                                : "Hồ sơ xác thực khuôn mặt của bạn đã được duyệt.";
+                    String type = document.exists() ? document.getString("type") : null;
+                    boolean faceOnly = "FACE_ONLY".equalsIgnoreCase(type);
+                    if ("PENDING".equalsIgnoreCase(status) && faceOnly) {
                         new MaterialAlertDialogBuilder(this)
                                 .setTitle("Trạng thái xác thực khuôn mặt")
-                                .setMessage(message)
+                                .setMessage("Hồ sơ Face Liveness của bạn đang chờ Bank Officer xét duyệt.")
                                 .setPositiveButton("Đóng", (dialog, which) -> finish())
                                 .setCancelable(false)
                                 .show();
                         return;
+                    }
+                    if ("APPROVED".equalsIgnoreCase(status)) {
+                        new MaterialAlertDialogBuilder(this)
+                                .setTitle("Trạng thái xác thực khuôn mặt")
+                                .setMessage("Hồ sơ xác thực khuôn mặt của bạn đã được duyệt.")
+                                .setPositiveButton("Đóng", (dialog, which) -> finish())
+                                .setCancelable(false)
+                                .show();
+                        return;
+                    }
+                    if ("PENDING".equalsIgnoreCase(status) && !faceOnly) {
+                        Toast.makeText(this,
+                                "Hồ sơ cũ đang chờ sẽ được thay bằng hồ sơ Face Liveness mới.",
+                                Toast.LENGTH_LONG).show();
                     }
                     showConsentDialog();
                 })
