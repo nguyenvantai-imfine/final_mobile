@@ -334,11 +334,13 @@ function mapKycReviewPayloadError(error: unknown): HttpsError {
 /**
  * Customer-originated face-only KYC.
  *
- * The client uploads its own selfie/video to private Firebase Storage first.
- * This callable checks the owner and object metadata, sends only the video to
- * FPT AI Liveness (no CCCD image / no face-match part), and creates a pending
- * review record. The provider result is evidence for an Officer, not an
- * automatic identity approval.
+ * The client stores a compact cropped JPEG/Base64 record in biometric_faces/{uid}
+ * and uploads only its liveness video to private Firebase Storage. This callable
+ * validates the Firestore image, snapshots it into the KYC record, validates the
+ * video object, sends only the video to FPT AI Liveness (no CCCD image / no
+ * face-match part), and creates a pending review record. The provider result
+ * and the user-submitted face image are evidence for Officer review, not proof
+ * of identity or an automatic identity approval.
  */
 export const submitCustomerFaceKyc = onCall(
   { region: REGION, secrets: [FPT_AI_API_KEY], timeoutSeconds: 120, memory: "1GiB" },
