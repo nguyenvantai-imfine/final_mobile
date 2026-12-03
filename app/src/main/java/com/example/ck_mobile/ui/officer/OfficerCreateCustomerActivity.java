@@ -12,6 +12,7 @@ import android.widget.Toast;
 
 import androidx.annotation.Nullable;
 
+import com.example.ck_mobile.BuildConfig;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.firebase.FirebaseApp;
@@ -92,8 +93,16 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
         if (submitting) return;
         String name = value(fullName), mail = value(email).toLowerCase(), mobile = AuthSessionHelper.normalizePhone(value(phone));
         String addr = value(address), pass = value(password);
-        if (name.length() < 2 || mail.isEmpty() || mobile.isEmpty() || addr.length() < 5 || pass.length() < 8) {
+        if (name.length() < 2 || addr.length() < 5 || pass.length() < 8) {
             Toast.makeText(this, "Vui lòng kiểm tra đầy đủ thông tin; mật khẩu tối thiểu 8 ký tự.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(mail).matches()) {
+            Toast.makeText(this, "Email không hợp lệ.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!mobile.matches("^0\\d{9,10}$")) {
+            Toast.makeText(this, "Số điện thoại Việt Nam không hợp lệ.", Toast.LENGTH_LONG).show();
             return;
         }
         submitting = true;
@@ -112,6 +121,10 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
         }
         final FirebaseApp secondaryApp = secondary;
         FirebaseAuth secondaryAuth = FirebaseAuth.getInstance(secondaryApp);
+        if (BuildConfig.USE_FIREBASE_EMULATORS) {
+            // The secondary app does not inherit TdtBankApplication's emulator setup.
+            try { secondaryAuth.useEmulator("10.0.2.2", 9099); } catch (Exception ignored) {}
+        }
         secondaryAuth.createUserWithEmailAndPassword(mail, pass)
                 .addOnSuccessListener(result -> {
                     if (result.getUser() == null) {
@@ -133,11 +146,17 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
                                 Toast.makeText(this, "Đã tạo khách hàng và tài khoản thanh toán.", Toast.LENGTH_LONG).show();
                                 finish();
                             })
-                            .addOnFailureListener(error -> secondaryAuth.getCurrentUser().delete()
-                                    .addOnCompleteListener(ignored -> {
-                                        cleanup(secondaryApp, secondaryAuth);
-                                        finishWithError("Không thể lưu hồ sơ: " + error.getMessage());
-                                    }));
+                            .addOnFailureListener(error -> {
+                                if (secondaryAuth.getCurrentUser() == null) {
+                                    cleanup(secondaryApp, secondaryAuth);
+                                    finishWithError("Không thể lưu hồ sơ: " + error.getMessage());
+                                    return;
+                                }
+                                secondaryAuth.getCurrentUser().delete().addOnCompleteListener(ignored -> {
+                                    cleanup(secondaryApp, secondaryAuth);
+                                    finishWithError("Không thể lưu hồ sơ: " + error.getMessage());
+                                });
+                            });
                 })
                 .addOnFailureListener(error -> {
                     cleanup(secondaryApp, secondaryAuth);
