@@ -93,23 +93,6 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         findViewById(R.id.btn_face_review_approve).setEnabled(false);
         findViewById(R.id.btn_face_review_reject).setEnabled(false);
 
-        // The previous layout included video and FPT result widgets. Hide them
-        // defensively until the compact still-image-only layout is applied.
-        int[] legacyIds = {
-                R.id.vv_face_review_video,
-                R.id.tv_face_review_video_status,
-                R.id.tv_face_review_provider,
-                R.id.tv_face_review_liveness,
-                R.id.tv_face_review_spoof,
-                R.id.tv_face_review_deepfake,
-                R.id.tv_face_review_needs_review,
-                R.id.tv_face_review_api_message,
-                R.id.tv_face_review_api_warning
-        };
-        for (int id : legacyIds) {
-            android.view.View legacy = findViewById(id);
-            if (legacy != null) legacy.setVisibility(android.view.View.GONE);
-        }
     }
 
     private void loadSelectedCustomer() {
