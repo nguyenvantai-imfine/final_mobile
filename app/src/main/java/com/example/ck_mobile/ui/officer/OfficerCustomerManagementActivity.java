@@ -8,7 +8,11 @@ import android.view.View;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;\nimport android.widget.Button;\nimport android.widget.EditText;\nimport android.app.AlertDialog;\nimport android.text.InputType;
+import android.widget.Toast;
+import android.widget.Button;
+import android.widget.EditText;
+import android.app.AlertDialog;
+import android.text.InputType;
 
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
@@ -18,7 +22,11 @@ import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.card.MaterialCardView;\nimport com.google.firebase.functions.FirebaseFunctions;\n\nimport java.util.HashMap;\nimport java.util.Map;
+import com.google.android.material.card.MaterialCardView;
+import com.google.firebase.functions.FirebaseFunctions;
+
+import java.util.HashMap;
+import java.util.Map;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -188,7 +196,8 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(20), dp(8), dp(20), 0);
         EditText name = dialogField(form, "Họ và tên", customer.fullName, InputType.TYPE_CLASS_TEXT);
-        EditText email = dialogField(form, "Email (không thể thay đổi tại màn hình này)", customer.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);\n        email.setEnabled(false);
+        EditText email = dialogField(form, "Email (không thể thay đổi tại màn hình này)", customer.email, InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        email.setEnabled(false);
         EditText phone = dialogField(form, "Số điện thoại", customer.phone, InputType.TYPE_CLASS_PHONE);
         EditText address = dialogField(form, "Địa chỉ", customer.address, InputType.TYPE_CLASS_TEXT);
         new AlertDialog.Builder(this).setTitle("Cập nhật khách hàng").setView(form)
