@@ -92,6 +92,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     private boolean videoUploaded;
     private boolean submissionInProgress;
     private boolean mediaReady;
+    private boolean activityPaused;
 
     @Override
     protected String getRequiredRole() {
@@ -265,7 +266,9 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                         videoCapture
                 );
                 cameraBound = true;
-                btnCapture.setEnabled(true);
+                btnCapture.setEnabled(!mediaReady && !submissionInProgress);
+                btnRetake.setEnabled(!submissionInProgress);
+                btnSubmit.setEnabled(mediaReady && !submissionInProgress);
                 tvStatus.setText("Camera trước đã sẵn sàng. Giữ khuôn mặt rõ nét trong khung hình.");
             } catch (Exception error) {
                 tvStatus.setText("Không thể mở camera trước. Vui lòng kiểm tra thiết bị và quyền camera.");
@@ -301,6 +304,11 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                             activeRecording = null;
                             recording = false;
                             VideoRecordEvent.Finalize finalizeEvent = (VideoRecordEvent.Finalize) event;
+                            if (activityPaused || isFinishing() || isDestroyed()) {
+                                deleteFile(pendingVideoFile);
+                                pendingVideoFile = null;
+                                return;
+                            }
                             if (finalizeEvent.hasError()) {
                                 deleteFile(pendingVideoFile);
                                 pendingVideoFile = null;
@@ -318,7 +326,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
                                 capturedVideoFile = null;
                                 btnCapture.setEnabled(true);
                                 btnRetake.setEnabled(true);
-                                tvStatus.setText("Video chưa đạt yêu cầu 720p, 5–10 giây hoặc vượt quá 10 MiB.");
+                                tvStatus.setText("Video chưa đạt yêu cầu HD 720p, khoảng 5–6 giây hoặc vượt quá 10 MiB.");
                                 return;
                             }
                             captureSelfie();
@@ -581,11 +589,13 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        activityPaused = false;
         if (consentAccepted && !cameraBound && !isFinishing()) startCamera();
     }
 
     @Override
     protected void onPause() {
+        activityPaused = true;
         mainHandler.removeCallbacks(stopRecordingRunnable);
         if (activeRecording != null && recording) activeRecording.stop();
         if (cameraProvider != null) cameraProvider.unbindAll();
@@ -595,6 +605,7 @@ public class CustomerFaceKycActivity extends BaseSecureActivity {
 
     @Override
     protected void onDestroy() {
+        activityPaused = true;
         mainHandler.removeCallbacks(stopRecordingRunnable);
         if (activeRecording != null) activeRecording.stop();
         if (activeUpload != null && activeUpload.isInProgress()) activeUpload.cancel();
