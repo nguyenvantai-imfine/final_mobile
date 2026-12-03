@@ -3,15 +3,6 @@ plugins {
     id("com.google.gms.google-services")
 }
 
-val emulatorProperty = providers.gradleProperty("useFirebaseEmulators").orNull?.trim()
-val useFirebaseEmulators = when (emulatorProperty?.lowercase()) {
-    "true" -> true
-    "false", null -> false
-    else -> throw GradleException(
-        "useFirebaseEmulators must be true or false; received '$emulatorProperty'"
-    )
-}
-
 android {
     namespace = "com.example.ck_mobile"
     compileSdk = 36
@@ -24,13 +15,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("boolean", "USE_FIREBASE_EMULATORS", useFirebaseEmulators.toString())
     }
 
     buildTypes {
         debug {
-            // Permit local HTTP endpoints only in the explicitly opted-in Emulator build.
-            manifestPlaceholders["allowCleartextTraffic"] = useFirebaseEmulators.toString()
+            // The app connects only to Firebase services; no local HTTP Emulator endpoints.
+            manifestPlaceholders["allowCleartextTraffic"] = "false"
         }
         release {
             manifestPlaceholders["allowCleartextTraffic"] = "false"
