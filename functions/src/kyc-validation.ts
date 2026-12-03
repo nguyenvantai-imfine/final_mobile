@@ -50,7 +50,7 @@ export interface SubmitCustomerFaceKycInput {
   consentAccepted: true;
 }
 
-const CONSENT_VERSION_PATTERN = /^FACE_ONLY_V1_[0-9]{4}-[0-9]{2}$/;
+const CONSENT_VERSION_PATTERN = /^FACE_ONLY_V2_[0-9]{4}-[0-9]{2}$/;
 const VIDEO_FILE_PATTERN = /^video-[A-Za-z0-9_-]{1,80}\.mp4$/;
 
 /**
