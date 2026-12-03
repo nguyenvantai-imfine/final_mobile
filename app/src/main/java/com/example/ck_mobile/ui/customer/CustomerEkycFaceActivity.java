@@ -94,6 +94,10 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                             challengeState.getStage()
                     );
                     Toast.makeText(this, "Cần quyền Camera để quét khuôn mặt.", Toast.LENGTH_LONG).show();
+                    if (transactionAuthorizationMode) {
+                        setResult(RESULT_CANCELED);
+                        finish();
+                    }
                 }
             });
 
