@@ -73,7 +73,7 @@ const faceUid = "customerUid_01";
 test("accepts a customer face-only submission with a video path bound to the authenticated UID", () => {
   const input = {
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
-    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentVersion: "FACE_ONLY_V2_2026-12",
     consentAccepted: true
   };
   assert.deepEqual(validateCustomerFaceKycPayload(input, faceUid), input);
@@ -82,7 +82,7 @@ test("accepts a customer face-only submission with a video path bound to the aut
 test("rejects a video path belonging to another customer", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
     videoPath: "kyc/anotherCustomer/video-a1b2c3.mp4",
-    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentVersion: "FACE_ONLY_V2_2026-12",
     consentAccepted: true
   }, faceUid), /INVALID_VIDEO_PATH/);
 });
@@ -90,7 +90,7 @@ test("rejects a video path belonging to another customer", () => {
 test("requires affirmative consent", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
-    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentVersion: "FACE_ONLY_V2_2026-12",
     consentAccepted: false
   }, faceUid), /CONSENT_REQUIRED/);
 });
@@ -98,7 +98,7 @@ test("requires affirmative consent", () => {
 test("rejects unsupported video media extensions", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
     videoPath: `kyc/${faceUid}/video-a1b2c3.jpg`,
-    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentVersion: "FACE_ONLY_V2_2026-12",
     consentAccepted: true
   }, faceUid), /INVALID_VIDEO_PATH/);
 });
@@ -107,7 +107,7 @@ test("rejects unexpected selfie Storage paths because face images live in Firest
   assert.throws(() => validateCustomerFaceKycPayload({
     selfiePath: `kyc/${faceUid}/selfie-a1b2c3.jpg`,
     videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
-    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentVersion: "FACE_ONLY_V2_2026-12",
     consentAccepted: true
   }, faceUid), /INVALID_ARGUMENT/);
 });
