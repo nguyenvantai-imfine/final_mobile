@@ -28,6 +28,15 @@
 
 See [T39 Utility Module Handoff](T39_UTILITY_MODULE_HANDOFF.md) for implementation details, seed/test commands, limitations and acceptance gates. See [TV1 Progress Log](TV1_PROGRESS.md) for chronological implementation history.
 
+## Face-only eKYC — current implementation
+
+See [Face-only KYC Implementation](FACE_ONLY_KYC_IMPLEMENTATION.md) for the agreed Customer selfie/video capture flow, FPT AI Liveness v3 backend integration, private Firebase Storage layout, Officer manual review, consent version, secret configuration and deployment commands.
+
+- Customer submits one selfie image and a 5–6 second front-camera video after consent. The authenticated Firebase UID is the account key; email is stored only as contact information.
+- Backend sends only the video to FPT AI Liveness. The result is evidence for Officer review, not automatic identity verification.
+- Officer must load the selfie and play the video before Approve/Reject; the decision is written by the trusted callable with an audit log.
+- Firebase Functions secret and Storage Rules deployment are still required. Android build, Firebase deployment, real API request and device acceptance have not yet been verified.
+
 ## Authoritative baselines
 
 - Design and screen references: `docs/android-ui/`
