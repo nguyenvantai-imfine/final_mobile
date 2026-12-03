@@ -33,3 +33,8 @@ See [T39 Utility Module Handoff](T39_UTILITY_MODULE_HANDOFF.md) for implementati
 - Design and screen references: `docs/android-ui/`
 - Canonical Firestore schema: `ERD_TDT_BANK_COMPLETE.md`
 - Branch and workflow policy: `PROJECT_COMPLETION_ROADMAP.md`
+
+
+## SHOP catalogue recovery
+
+See [SHOP Catalogue Diagnostic and Seed Handoff](SHOP_CATALOG_HANDOFF.md). From `firebase-seed/`, run `npm run shop-catalog:check` to inspect the live demo project's SHOP records without writing. Review `npm run shop-catalog:dry`, then run `npm run shop-catalog:apply` to create only missing products. The seed defines twelve demo SHOP products and does not modify account balances or transaction records.
