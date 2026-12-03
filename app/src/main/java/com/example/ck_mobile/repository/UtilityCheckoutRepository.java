@@ -112,15 +112,17 @@ public class UtilityCheckoutRepository {
             return;
         }
 
+        final String requestedCategory = category.trim().toUpperCase(java.util.Locale.ROOT);
         db.collection("utility_catalog")
-                .whereEqualTo("active", true)
+                .whereEqualTo("category", requestedCategory)
                 .get()
                 .addOnSuccessListener(snapshot -> {
                     List<UtilityItem> result = new ArrayList<>();
                     if (snapshot != null) {
                         for (DocumentSnapshot document : snapshot.getDocuments()) {
-                            if (!Boolean.TRUE.equals(document.getBoolean("isDemo"))
-                                    || !category.equalsIgnoreCase(document.getString("category"))) {
+                            if (!Boolean.TRUE.equals(document.getBoolean("active"))
+                                    || !Boolean.TRUE.equals(document.getBoolean("isDemo"))
+                                    || !requestedCategory.equalsIgnoreCase(document.getString("category"))) {
                                 continue;
                             }
                             UtilityItem item = mapItem(document);
@@ -130,11 +132,9 @@ public class UtilityCheckoutRepository {
                     Collections.sort(result, Comparator
                             .comparingInt((UtilityItem item) -> item.displayOrder)
                             .thenComparing(item -> item.title.toLowerCase(java.util.Locale.ROOT)));
-                    if (result.isEmpty()) {
-                        callback.onError("Hiện chưa có lựa chọn đang hoạt động cho tiện ích này.");
-                    } else {
-                        callback.onSuccess(result);
-                    }
+                    // An empty category is valid data state, not a Firestore read failure.
+                    // The screen can now show a useful "catalogue is empty" message.
+                    callback.onSuccess(result);
                 })
                 .addOnFailureListener(error -> callback.onError(readableError(error)));
     }
