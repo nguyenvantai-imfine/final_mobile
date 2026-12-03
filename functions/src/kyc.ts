@@ -311,6 +311,17 @@ export const submitCustomerFaceKyc = onCall(
 
     const existingStatus = String(currentKyc.get("status") || "").toUpperCase();
     if (currentKyc.exists && existingStatus === "PENDING") {
+      if (currentKyc.get("selfiePath") === input.selfiePath &&
+          currentKyc.get("videoPath") === input.videoPath) {
+        return {
+          success: true,
+          idempotent: true,
+          customerUid,
+          status: "PENDING",
+          livenessStatus: currentKyc.get("livenessStatus") || "UNKNOWN",
+          providerCode: currentKyc.get("providerCode") || ""
+        };
+      }
       throw new HttpsError("already-exists", "Bạn đã có hồ sơ xác thực khuôn mặt đang chờ Officer xét duyệt.");
     }
     if (currentKyc.exists && existingStatus === "APPROVED") {
@@ -426,6 +437,17 @@ export const submitCustomerFaceKyc = onCall(
 
         const latestStatus = String(freshKyc.get("status") || "").toUpperCase();
         if (freshKyc.exists && latestStatus === "PENDING") {
+          if (freshKyc.get("selfiePath") === input.selfiePath &&
+              freshKyc.get("videoPath") === input.videoPath) {
+            return {
+              success: true,
+              idempotent: true,
+              customerUid,
+              status: "PENDING",
+              livenessStatus: freshKyc.get("livenessStatus") || "UNKNOWN",
+              providerCode: freshKyc.get("providerCode") || ""
+            };
+          }
           throw new HttpsError("already-exists", "Bạn đã có hồ sơ đang chờ xét duyệt.");
         }
         if (freshKyc.exists && latestStatus === "APPROVED") {
