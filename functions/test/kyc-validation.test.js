@@ -103,6 +103,14 @@ test("rejects unsupported video media extensions", () => {
   }, faceUid), /INVALID_VIDEO_PATH/);
 });
 
+test("rejects the previous face consent version after the image storage change", () => {
+  assert.throws(() => validateCustomerFaceKycPayload({
+    videoPath: `kyc/${faceUid}/video-a1b2c3.mp4`,
+    consentVersion: "FACE_ONLY_V1_2026-12",
+    consentAccepted: true
+  }, faceUid), /INVALID_CONSENT_VERSION/);
+});
+
 test("rejects unexpected selfie Storage paths because face images live in Firestore", () => {
   assert.throws(() => validateCustomerFaceKycPayload({
     selfiePath: `kyc/${faceUid}/selfie-a1b2c3.jpg`,
