@@ -126,7 +126,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Ảnh selfie"
+                    android:text="Ảnh khuôn mặt (Firestore Base64)"
                     android:textColor="@color/tdt_text_primary"
                     android:textStyle="bold" />
 
@@ -274,7 +274,7 @@
             android:layout_marginTop="12dp"
             android:padding="12dp"
             android:background="@drawable/bg_banner_card"
-            android:text="Kết quả Face Liveness chỉ đánh giá dấu hiệu người thật trong video. Không có đối chiếu ảnh tham chiếu nên Officer cần tự xem ảnh/video và chịu trách nhiệm về quyết định xét duyệt."
+            android:text="Ảnh khuôn mặt được đọc từ snapshot Base64 trong Firestore; hồ sơ cũ có thể vẫn dùng ảnh Storage. Kết quả Face Liveness chỉ đánh giá dấu hiệu người thật trong video, không phải đối chiếu danh tính. Officer cần tự xem bằng chứng trước khi xét duyệt."
             android:textColor="@color/tdt_text_secondary"
             android:textSize="12sp" />
 
