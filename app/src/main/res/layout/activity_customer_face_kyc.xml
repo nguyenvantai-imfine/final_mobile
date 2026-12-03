@@ -108,6 +108,25 @@
                 </FrameLayout>
 
                 <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="Ảnh khuôn mặt đã cắt (xem trước)"
+                    android:textColor="@color/tdt_text_primary"
+                    android:textStyle="bold"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:id="@+id/iv_face_kyc_crop_preview"
+                    android:layout_width="160dp"
+                    android:layout_height="160dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:background="@color/tdt_surface_container"
+                    android:contentDescription="Ảnh khuôn mặt đã cắt"
+                    android:scaleType="fitCenter" />
+
+                <TextView
                     android:id="@+id/tv_face_kyc_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
