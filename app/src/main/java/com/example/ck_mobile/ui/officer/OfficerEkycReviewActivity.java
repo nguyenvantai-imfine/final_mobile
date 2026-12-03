@@ -58,6 +58,9 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
     private File localSelfieFile;
     private File localVideoFile;
     private boolean decisionInProgress;
+    private boolean reviewDocumentPending;
+    private boolean selfieLoaded;
+    private boolean videoLoaded;
 
     @Override
     protected String getRequiredRole() {
@@ -88,6 +91,18 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         tvApiWarning = findViewById(R.id.tv_face_review_api_warning);
         ivSelfie = findViewById(R.id.iv_face_review_selfie);
         videoView = findViewById(R.id.vv_face_review_video);
+        videoView.setOnPreparedListener(player -> {
+            if (isFinishing() || isDestroyed()) return;
+            videoLoaded = true;
+            setText(tvVideoStatus, "Video đã sẵn sàng. Phát video để xem bằng chứng khách hàng gửi.");
+            updateDecisionButtons();
+        });
+        videoView.setOnErrorListener((player, what, extra) -> {
+            videoLoaded = false;
+            setText(tvVideoStatus, "Không phát được video. Officer chưa thể xét duyệt hồ sơ này.");
+            updateDecisionButtons();
+            return true;
+        });
         etReviewNote = findViewById(R.id.et_face_review_note);
 
         findViewById(R.id.btn_face_review_back).setOnClickListener(v -> finish());
@@ -198,13 +213,14 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                         safeString(kyc.getString("providerWarning"), "Không có"));
 
                 boolean faceOnly = "FACE_ONLY".equalsIgnoreCase(kyc.getString("type"));
-                boolean pending = "PENDING".equalsIgnoreCase(status) && faceOnly;
+                reviewDocumentPending = "PENDING".equalsIgnoreCase(status) && faceOnly;
+                selfieLoaded = false;
+                videoLoaded = false;
                 if (!faceOnly) {
                     setText(tvStatus, "Hồ sơ cũ không thuộc luồng FACE_ONLY mới. Khách hàng cần gửi lại hồ sơ.");
                 }
-                findViewById(R.id.btn_face_review_approve).setEnabled(pending);
-                findViewById(R.id.btn_face_review_reject).setEnabled(pending);
 
+                updateDecisionButtons();
                 loadPrivateMedia(kyc.getString("selfiePath"), kyc.getString("videoPath"));
             }
 
@@ -233,7 +249,9 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                             setText(tvSelfieStatus, "Không giải mã được ảnh selfie.");
                         } else {
                             ivSelfie.setImageBitmap(bitmap);
+                            selfieLoaded = true;
                             setText(tvSelfieStatus, "Đã tải ảnh selfie từ vùng lưu trữ riêng tư.");
+                            updateDecisionButtons();
                         }
                     })
                     .addOnFailureListener(error ->
@@ -248,19 +266,26 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                     .getFile(localVideoFile)
                     .addOnSuccessListener(task -> {
                         if (isFinishing() || isDestroyed()) return;
-                        videoView.setVideoURI(Uri.fromFile(localVideoFile));
                         MediaController controller = new MediaController(this);
                         controller.setAnchorView(videoView);
                         videoView.setMediaController(controller);
-                        setText(tvVideoStatus, "Video đã tải. Nhấn Play để xem bằng chứng khách hàng gửi.");
+                        videoView.setVideoURI(Uri.fromFile(localVideoFile));
+                        setText(tvVideoStatus, "Đang chuẩn bị phát video...");
                     })
                     .addOnFailureListener(error ->
                             setText(tvVideoStatus, "Không tải được video: " + safeMessage(error)));
         }
     }
 
+    private void updateDecisionButtons() {
+        boolean enabled = reviewDocumentPending && selfieLoaded && videoLoaded && !decisionInProgress;
+        findViewById(R.id.btn_face_review_approve).setEnabled(enabled);
+        findViewById(R.id.btn_face_review_reject).setEnabled(enabled);
+    }
+
     private void confirmDecision(String decision) {
-        if (decisionInProgress || customerUid == null || customerUid.trim().isEmpty()) return;
+        if (!reviewDocumentPending || !selfieLoaded || !videoLoaded
+                || decisionInProgress || customerUid == null || customerUid.trim().isEmpty()) return;
         String note = etReviewNote.getText() == null
                 ? "" : etReviewNote.getText().toString().trim();
 
@@ -290,8 +315,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
 
     private void sendReviewDecision(String decision, String note) {
         decisionInProgress = true;
-        findViewById(R.id.btn_face_review_approve).setEnabled(false);
-        findViewById(R.id.btn_face_review_reject).setEnabled(false);
+        updateDecisionButtons();
 
         Map<String, Object> payload = new HashMap<>();
         payload.put("customerUid", customerUid);
@@ -311,8 +335,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
                 })
                 .addOnFailureListener(error -> {
                     decisionInProgress = false;
-                    findViewById(R.id.btn_face_review_approve).setEnabled(true);
-                    findViewById(R.id.btn_face_review_reject).setEnabled(true);
+                    updateDecisionButtons();
                     Toast.makeText(this, "Không lưu được quyết định: " + safeMessage(error),
                             Toast.LENGTH_LONG).show();
                 });
