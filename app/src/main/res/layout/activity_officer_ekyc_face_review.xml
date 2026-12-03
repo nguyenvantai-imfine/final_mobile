@@ -71,6 +71,15 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tv_face_review_account_email"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="Email tài khoản: ..."
+                    android:textColor="@color/tdt_text_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
                     android:id="@+id/tv_face_review_status"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
