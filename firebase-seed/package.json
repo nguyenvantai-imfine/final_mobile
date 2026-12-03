@@ -20,7 +20,10 @@
     "booking-catalog:dry": "node seed-booking-catalog.js",
     "booking-catalog:apply": "node seed-booking-catalog.js --apply",
     "flight-catalog:dry": "node seed-flight-catalog.js",
-    "flight-catalog:apply": "node seed-flight-catalog.js --apply"
+    "flight-catalog:apply": "node seed-flight-catalog.js --apply",
+    "shop-catalog:check": "node seed-shop-catalog.js --check",
+    "shop-catalog:dry": "node seed-shop-catalog.js",
+    "shop-catalog:apply": "node seed-shop-catalog.js --apply"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0"
