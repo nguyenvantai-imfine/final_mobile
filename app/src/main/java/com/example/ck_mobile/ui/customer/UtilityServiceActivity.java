@@ -205,7 +205,8 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                         || "MOVIE".equals(category)) && topUpProviders.isEmpty()) {
                     setStatus("Chưa có danh mục đặt chỗ phù hợp. Kiểm tra catalogue và seed dữ liệu.");
                 } else if ("SHOP".equals(category) && catalogItems.isEmpty()) {
-                    setStatus("Chưa có sản phẩm đang kinh doanh.");
+                    descriptionView.setText("Danh mục mua sắm hiện chưa có sản phẩm hợp lệ.");
+                    setStatus("Chưa có sản phẩm SHOP active/demo trong utility_catalog. Hãy chạy shop-catalog:check và shop-catalog:apply.");
                 } else {
                     setStatus("Đã tải " + catalogItems.size()
                             + " lựa chọn từ Firestore.");
@@ -227,12 +228,15 @@ public class UtilityServiceActivity extends BaseSecureActivity {
                     setStatus(message);
                 }
                 updatePaymentState();
-                Toast.makeText(UtilityServiceActivity.this,
-                        ("TOPUP".equals(category) || "FLIGHT".equals(category)
-                                || "HOTEL".equals(category) || "MOVIE".equals(category) || "SHOP".equals(category))
-                                ? "Danh mục tiện ích chưa sẵn sàng. Kiểm tra utility_catalog trên Firestore."
-                                : message,
-                        Toast.LENGTH_LONG).show();
+                String errorDetail = message == null || message.trim().isEmpty()
+                        ? "Không rõ nguyên nhân." : message.trim();
+                String toastMessage = "SHOP".equals(category)
+                        ? "Không đọc được danh mục SHOP: " + errorDetail
+                        : (("TOPUP".equals(category) || "FLIGHT".equals(category)
+                                || "HOTEL".equals(category) || "MOVIE".equals(category))
+                                ? "Không đọc được danh mục tiện ích: " + errorDetail
+                                : errorDetail);
+                Toast.makeText(UtilityServiceActivity.this, toastMessage, Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -465,8 +469,17 @@ public class UtilityServiceActivity extends BaseSecureActivity {
         if (shopProductsContainer != null) {
             shopProductsContainer.setVisibility(View.VISIBLE);
             shopProductsContainer.removeAllViews();
-            for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
-                shopProductsContainer.addView(createShopProductCard(item));
+            if (catalogItems.isEmpty()) {
+                TextView emptyState = new TextView(this);
+                emptyState.setText("Chưa có sản phẩm mua sắm. Hãy kiểm tra utility_catalog trên Firebase bằng lệnh shop-catalog:check, sau đó bổ sung dữ liệu bằng shop-catalog:apply.");
+                emptyState.setTextSize(14f);
+                emptyState.setTextColor(getColor(R.color.tdt_text_secondary));
+                emptyState.setPadding(dp(8), dp(18), dp(8), dp(18));
+                shopProductsContainer.addView(emptyState);
+            } else {
+                for (UtilityCheckoutRepository.UtilityItem item : catalogItems) {
+                    shopProductsContainer.addView(createShopProductCard(item));
+                }
             }
         }
         updatePaymentState();
