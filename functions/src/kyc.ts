@@ -337,7 +337,8 @@ export const submitCustomerFaceKyc = onCall(
     if (currentKyc.exists && existingStatus === "APPROVED") {
       throw new HttpsError("failed-precondition", "Hồ sơ xác thực khuôn mặt của bạn đã được duyệt.");
     }
-    if (currentKyc.exists && existingStatus !== "REJECTED") {
+    if (currentKyc.exists && existingStatus !== "REJECTED" &&
+        !(existingStatus === "PENDING" && existingType !== "FACE_ONLY")) {
       throw new HttpsError("failed-precondition", "Trạng thái hồ sơ hiện tại không cho phép gửi lại.");
     }
 
@@ -464,7 +465,8 @@ export const submitCustomerFaceKyc = onCall(
         if (freshKyc.exists && latestStatus === "APPROVED") {
           throw new HttpsError("failed-precondition", "Hồ sơ của bạn đã được duyệt.");
         }
-        if (freshKyc.exists && latestStatus !== "REJECTED") {
+        if (freshKyc.exists && latestStatus !== "REJECTED" &&
+            !(latestStatus === "PENDING" && latestType !== "FACE_ONLY")) {
           throw new HttpsError("failed-precondition", "Trạng thái hồ sơ không cho phép gửi lại.");
         }
 
