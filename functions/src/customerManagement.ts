@@ -54,6 +54,10 @@ export const createOfficerCustomerProfile = onCall({ region: REGION }, async (re
   const uid = typeof request.data?.uid === "string" ? request.data.uid.trim() : "";
   if (!uid) throw new HttpsError("invalid-argument", "Thiếu UID khách hàng.");
   const profile = validateProfile(request.data, true);
+  const authUser = await getAuth().getUser(uid).catch(() => null);
+  if (!authUser || authUser.email?.toLowerCase() !== profile.email) {
+    throw new HttpsError("failed-precondition", "Email Firebase Authentication không khớp hồ sơ khách hàng.");
+  }
   const userRef = db.collection("users").doc(uid);
   const accountNumber = Array.from({ length: 12 }, () => randomInt(0, 10)).join("");
   const accountId = "acc_" + accountNumber;
@@ -120,6 +124,7 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
     const oldPhone = typeof before.phone === "string" ? before.phone : "";
     const oldPhoneRef = oldPhone ? db.collection("login_lookup").doc("phone_" + oldPhone) : null;
     const phoneSnap = await tx.get(newPhoneRef);
+    const oldPhoneSnap = oldPhoneRef && oldPhone !== profile.phone ? await tx.get(oldPhoneRef) : null;
     if (phoneSnap.exists && phoneSnap.get("uid") !== uid) {
       throw new HttpsError("already-exists", "Số điện thoại đã được sử dụng.");
     }
@@ -132,9 +137,8 @@ export const updateOfficerCustomer = onCall({ region: REGION }, async (request) 
         uid, email: profile.email, role: "CUSTOMER", status: before.status || "ACTIVE",
         identifierType: "PHONE", normalizedValue: profile.phone, isDemo: true
       });
-      if (oldPhoneRef && oldPhone !== profile.phone) {
-        const oldSnap = await tx.get(oldPhoneRef);
-        if (oldSnap.exists && oldSnap.get("uid") === uid) tx.delete(oldPhoneRef);
+      if (oldPhoneRef && oldPhone !== profile.phone && oldPhoneSnap?.exists && oldPhoneSnap.get("uid") === uid) {
+        tx.delete(oldPhoneRef);
       }
     }
     const log = audit(actorUid, "UPDATE_CUSTOMER", uid, "Officer updated customer profile.",
