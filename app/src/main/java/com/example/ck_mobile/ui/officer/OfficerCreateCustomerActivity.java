@@ -120,11 +120,9 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
             return;
         }
         final FirebaseApp secondaryApp = secondary;
+        // The secondary Firebase app uses the live project configuration.
+        // Do not redirect this Auth instance to a local Emulator.
         FirebaseAuth secondaryAuth = FirebaseAuth.getInstance(secondaryApp);
-        if (BuildConfig.USE_FIREBASE_EMULATORS) {
-            // The secondary app does not inherit TdtBankApplication's emulator setup.
-            try { secondaryAuth.useEmulator("10.0.2.2", 9099); } catch (Exception ignored) {}
-        }
         secondaryAuth.createUserWithEmailAndPassword(mail, pass)
                 .addOnSuccessListener(result -> {
                     if (result.getUser() == null) {
