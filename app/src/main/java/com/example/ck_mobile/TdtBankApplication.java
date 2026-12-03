@@ -5,7 +5,6 @@ import android.app.Application;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.functions.FirebaseFunctions;
-import com.google.firebase.storage.FirebaseStorage;
 
 /**
  * Configures Firebase Emulator endpoints only for an explicitly opted-in
@@ -25,11 +24,9 @@ public final class TdtBankApplication extends Application {
             return;
         }
 
-        // Configure every Firebase service used by the T33 Phase 2 flow
-        // before an Activity obtains an SDK instance or makes a request.
+        // Configure Firebase services used by the opted-in local debug build.
         FirebaseAuth.getInstance().useEmulator(EMULATOR_HOST, 9099);
         FirebaseFirestore.getInstance().useEmulator(EMULATOR_HOST, 8080);
         FirebaseFunctions.getInstance(FUNCTIONS_REGION).useEmulator(EMULATOR_HOST, 5001);
-        FirebaseStorage.getInstance().useEmulator(EMULATOR_HOST, 9199);
     }
 }
