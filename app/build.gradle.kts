@@ -3,15 +3,14 @@ plugins {
     id("com.google.gms.google-services")
 }
 
-val useFirebaseEmulators = providers.gradleProperty("useFirebaseEmulators")
-    .map { value ->
-        when (value.lowercase()) {
-            "true" -> true
-            "false" -> false
-            else -> throw GradleException("useFirebaseEmulators must be true or false")
-        }
-    }
-    .getOrElse(false)
+val emulatorProperty = providers.gradleProperty("useFirebaseEmulators").orNull?.trim()
+val useFirebaseEmulators = when (emulatorProperty?.lowercase()) {
+    "true" -> true
+    "false", null -> false
+    else -> throw GradleException(
+        "useFirebaseEmulators must be true or false; received '$emulatorProperty'"
+    )
+}
 
 android {
     namespace = "com.example.ck_mobile"
