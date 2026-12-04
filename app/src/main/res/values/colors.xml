@@ -47,6 +47,7 @@
     <!-- Functional & Semantic Tokens -->
     <color name="tdt_brand_primary">#A50064</color>
     <color name="tdt_brand_primary_pressed">#850050</color>
+    <color name="tdt_brand_dark">#4A002C</color>
     <color name="tdt_accent_active">#D82D8B</color>
     <color name="tdt_soft_highlight">#FCE4F1</color>
     <color name="tdt_neutral_bg">#F5F5F7</color>
@@ -91,4 +92,62 @@
     <color name="on_error_container">#410002</color>
 
     <color name="secondary_container">#FE4EA9</color>
+
+    <!-- Semantic Status & Badge Accents -->
+    <color name="tdt_emerald_light">#ECFDF5</color>
+    <color name="tdt_emerald_text">#047857</color>
+    <color name="tdt_emerald_accent">#6EE7B7</color>
+    <color name="tdt_amber_light">#FFFBEB</color>
+    <color name="tdt_amber_text">#B45309</color>
+    <color name="tdt_state_error">#BA1A1A</color>
+    <color name="tdt_amber">#F5A623</color>
+    <color name="tdt_amber_dark">#B45309</color>
+    <color name="tdt_camera_bg">#121316</color>
+    <!-- Transaction History & Detail Accents -->
+    <color name="tdt_orange_light">#FEF0E6</color>
+    <color name="tdt_orange_light2">#FFF3E0</color>
+    <color name="tdt_orange_text">#E65100</color>
+    <color name="tdt_income_bg">#E8F8EE</color>
+    <color name="tdt_income_label">#1A6137</color>
+    <color name="tdt_expense_label">#6B003F</color>
+    <color name="tdt_primary_fixed_pink">#FFD9E5</color>
+    <color name="tdt_on_primary_alpha15">#26FFFFFF</color>
+    <color name="tdt_on_primary_alpha20">#33FFFFFF</color>
+    <!-- Semantic aliases required by Stitch screen drawables -->
+    <color name="tdt_primary_fixed_dim">@color/tdt_primary_fixed_pink</color>
+    <color name="tdt_brand_primary_container">@color/tdt_primary_container</color>
+    <color name="tdt_atm_24_7_bg">@color/tdt_emerald_light</color>
+    <color name="tdt_success_bg">@color/tdt_income_bg</color>
+    <color name="tdt_location_blue">@color/secondary</color>
+    <color name="tdt_atm_24_7_dot">@color/tdt_success</color>
+    <color name="tdt_open_green">@color/tdt_success</color>
+    <color name="tdt_warning_container">@color/tdt_amber_light</color>
+    <color name="tdt_map_bg">@color/tdt_surface_container_low</color>
+    <!-- Semantic aliases for remaining Stitch screens -->
+    <color name="tdt_atm_24_7_text">@color/tdt_emerald_text</color>
+    <color name="tdt_atm_dark">@color/tdt_brand_dark</color>
+    <color name="tdt_atm_cyan">@color/tdt_tertiary_fixed</color>
+    <color name="bottom_nav_color">@color/tdt_text_secondary</color>
+    <color name="tdt_on_secondary_fixed_variant">@color/tdt_on_secondary_container</color>
+    <color name="tdt_scrim">@color/tdt_inverse_surface</color>
+
+    <!-- Semantic tokens referenced by map, status, promo and utility drawables -->
+    <color name="tdt_map_nav_bg">@color/tdt_map_bg</color>
+    <color name="tdt_open_bg">@color/tdt_emerald_light</color>
+    <color name="tdt_success_container">@color/tdt_income_bg</color>
+    <color name="tdt_promo_end">@color/tdt_accent_active</color>
+    <color name="tdt_warning_bg">@color/tdt_amber_light</color>
+    <color name="tdt_utility_electric_bg">#FFF3E0</color>
+    <color name="tdt_utility_flight_bg">#E3F2FD</color>
+    <color name="tdt_utility_gift_bg">#FCE4EC</color>
+    <color name="tdt_utility_hotel_bg">#EDE7F6</color>
+    <color name="tdt_utility_insurance_bg">#E0F2F1</color>
+    <color name="tdt_utility_internet_bg">#E1F5FE</color>
+    <color name="tdt_utility_movie_bg">#F3E5F5</color>
+    <color name="tdt_utility_phone_bg">#E8EAF6</color>
+    <color name="tdt_utility_shopping_bg">#FBE9E7</color>
+    <color name="tdt_utility_tuition_bg">#E8F5E9</color>
+    <color name="tdt_utility_tv_bg">#ECEFF1</color>
+    <color name="tdt_utility_water_bg">#E0F7FA</color>
+
 </resources>

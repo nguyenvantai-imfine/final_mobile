@@ -26,6 +26,22 @@
         <item name="shapeAppearance">@style/ShapeAppearance.TDT.Small</item>
     </style>
 
+    <style name="Widget.TDT.Button.Secondary" parent="Widget.Material3.Button">
+        <item name="android:layout_height">48dp</item>
+        <item name="backgroundTint">@color/tdt_primary_container</item>
+        <item name="android:textColor">@color/tdt_on_primary_container</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.TDT.Small</item>
+    </style>
+
+    <style name="Widget.TDT.Button.Primary.Small" parent="Widget.TDT.Button.Primary">
+        <item name="android:layout_height">32dp</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+    </style>
+
     <style name="Widget.TDT.Button.Outlined" parent="Widget.Material3.Button.OutlinedButton">
         <item name="android:layout_height">48dp</item>
         <item name="strokeColor">@color/tdt_brand_primary</item>

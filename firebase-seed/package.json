@@ -8,7 +8,22 @@
   },
   "scripts": {
     "seed:dry": "node seed.js",
-    "seed:apply": "node seed.js --apply"
+    "seed:apply": "node seed.js --apply",
+    "payment-demo:dry": "node seed-payment-providers.js",
+    "payment-demo:apply": "node seed-payment-providers.js --apply",
+    "utility-bills:dry": "node seed-utility-bills.js",
+    "utility-bills:apply": "node seed-utility-bills.js --apply",
+    "utility-services:dry": "node seed-utility-services.js",
+    "utility-services:apply": "node seed-utility-services.js --apply",
+    "topup-catalog:dry": "node seed-topup-catalog.js",
+    "topup-catalog:apply": "node seed-topup-catalog.js --apply",
+    "booking-catalog:dry": "node seed-booking-catalog.js",
+    "booking-catalog:apply": "node seed-booking-catalog.js --apply",
+    "flight-catalog:dry": "node seed-flight-catalog.js",
+    "flight-catalog:apply": "node seed-flight-catalog.js --apply",
+    "shop-catalog:check": "node seed-shop-catalog.js --check",
+    "shop-catalog:dry": "node seed-shop-catalog.js",
+    "shop-catalog:apply": "node seed-shop-catalog.js --apply"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0"

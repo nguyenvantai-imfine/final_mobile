@@ -2,118 +2,149 @@
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/splash_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/bg_splash_gradient"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="32dp"
-    tools:context=".ui.auth.SplashActivity">
+    android:clipChildren="false"
+    android:clipToPadding="false">
+
+    <!-- Ambient Security Geometric Pattern -->
+    <ImageView
+        android:id="@+id/iv_security_pattern"
+        android:layout_width="450dp"
+        android:layout_height="450dp"
+        android:alpha="0.04"
+        android:importantForAccessibility="no"
+        android:rotation="-12"
+        android:scaleX="1.25"
+        android:scaleY="1.25"
+        android:src="@drawable/bg_security_pattern"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Soft Ambient Glow behind Brand Identity -->
+    <View
+        android:id="@+id/view_ambient_glow"
+        android:layout_width="288dp"
+        android:layout_height="288dp"
+        android:background="@drawable/bg_brand_glow"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/layout_center_identity"
+        app:layout_constraintEnd_toEndOf="@id/layout_center_identity"
+        app:layout_constraintStart_toStartOf="@id/layout_center_identity"
+        app:layout_constraintTop_toTopOf="@id/layout_center_identity" />
 
     <!-- Center Identity Core -->
     <LinearLayout
         android:id="@+id/layout_center_identity"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:gravity="center"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        app:layout_constraintBottom_toTopOf="@id/layout_bottom_status"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        app:layout_constraintBottom_toTopOf="@id/layout_bottom_section"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.45">
 
-        <!-- 96x96dp Shield Logo Container + Verified Badge -->
+        <!-- 96x96px Shield Logo with Brand Aura & Verified Badge -->
         <FrameLayout
-            android:layout_width="108dp"
-            android:layout_height="108dp"
-            android:layout_marginBottom="20dp">
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_marginBottom="24dp"
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
+            <!-- Card Container -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/card_splash_logo"
                 android:layout_width="96dp"
                 android:layout_height="96dp"
-                android:layout_gravity="center"
-                app:cardBackgroundColor="@color/surface_container_lowest"
+                app:cardBackgroundColor="@color/tdt_neutral_surface"
                 app:cardCornerRadius="26dp"
-                app:cardElevation="10dp"
+                app:cardElevation="8dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
-                    android:id="@+id/iv_splash_shield"
+                    android:id="@+id/iv_logo_shield"
                     android:layout_width="64dp"
                     android:layout_height="64dp"
                     android:layout_gravity="center"
-                    android:contentDescription="TDT Bank Shield Logo"
-                    android:src="@drawable/ic_tdt_shield_logo" />
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_tdt_logo_shield" />
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Verified Security Sparkle Badge -->
-            <com.google.android.material.card.MaterialCardView
+            <!-- Verified Security Badge (Top-Right) -->
+            <FrameLayout
                 android:layout_width="28dp"
                 android:layout_height="28dp"
                 android:layout_gravity="top|end"
-                android:layout_marginTop="2dp"
-                android:layout_marginEnd="2dp"
-                app:cardBackgroundColor="@color/secondary_container"
-                app:cardCornerRadius="14dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="0dp">
+                android:layout_marginTop="-4dp"
+                android:layout_marginEnd="-4dp"
+                android:background="@drawable/bg_badge_verified"
+                android:elevation="10dp">
 
                 <ImageView
                     android:layout_width="16dp"
                     android:layout_height="16dp"
                     android:layout_gravity="center"
-                    android:contentDescription="Verified Security"
-                    android:src="@android:drawable/ic_secure"
-                    app:tint="@color/on_primary" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_verified_user" />
+            </FrameLayout>
         </FrameLayout>
 
-        <!-- Brand Typography Header -->
+        <!-- Brand Name -->
         <TextView
-            android:id="@+id/tv_splash_brand"
+            android:id="@+id/tv_brand_name"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:letterSpacing="0.22"
             android:text="TDT BANK"
-            android:textColor="@color/surface_container_lowest"
+            android:textColor="@color/tdt_neutral_surface"
             android:textSize="28sp"
             android:textStyle="bold" />
 
         <!-- Slogan -->
         <TextView
-            android:id="@+id/tv_splash_slogan"
+            android:id="@+id/tv_slogan"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Ngân hàng số thế hệ mới"
+            android:text="@string/splash_slogan"
             android:textColor="#D9FFFFFF"
             android:textSize="14sp" />
 
         <!-- Trust & Cryptographic Security Badge -->
         <LinearLayout
+            android:id="@+id/layout_security_badge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
-            android:background="@drawable/bg_pill_translucent_white"
+            android:background="@drawable/bg_badge_security"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="6dp">
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:contentDescription="Lock Icon"
-                android:src="@android:drawable/ic_lock_lock"
-                app:tint="#E6FFFFFF" />
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_lock" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:letterSpacing="0.04"
-                android:text="PCI-DSS LEVEL 1 • FIDO2"
+                android:letterSpacing="0.08"
+                android:text="@string/splash_security_badge"
                 android:textColor="#E6FFFFFF"
                 android:textSize="11sp"
                 android:textStyle="bold" />
@@ -122,27 +153,27 @@
 
     <!-- Bottom Interactive Connection Bar & Metadata -->
     <LinearLayout
-        android:id="@+id/layout_bottom_status"
+        android:id="@+id/layout_bottom_section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:paddingBottom="8dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="28dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Minimalist Progress Bar -->
+        <!-- Minimalist Glow Progress Bar -->
         <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/progress_splash"
+            android:id="@+id/splash_progress"
             android:layout_width="180dp"
-            android:layout_height="wrap_content"
+            android:layout_height="4dp"
             android:max="100"
             android:progress="72"
-            app:indicatorColor="@color/surface_container_lowest"
+            app:indicatorColor="@android:color/white"
             app:trackColor="#33FFFFFF"
-            app:trackCornerRadius="999dp"
-            app:trackThickness="4dp" />
+            app:trackCornerRadius="2dp" />
 
         <!-- Dynamic Status Feedback -->
         <LinearLayout
@@ -154,40 +185,47 @@
             android:orientation="horizontal">
 
             <View
-                android:id="@+id/dot_splash_status"
+                android:id="@+id/view_status_dot"
                 android:layout_width="6dp"
                 android:layout_height="6dp"
-                android:background="@drawable/bg_pill_translucent_white"
-                android:backgroundTint="@color/secondary_fixed" />
+                android:background="@drawable/bg_status_dot" />
 
             <TextView
-                android:id="@+id/tv_splash_status"
+                android:id="@+id/splash_status_text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="Đang khởi tạo kết nối an toàn..."
+                android:fontFamily="sans-serif-medium"
+                android:text="@string/splash_status_initializing"
                 android:textColor="#CCFFFFFF"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Versioning & Legal Authority -->
-        <TextView
+        <!-- Versioning & Legal -->
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:alpha="0.6"
-            android:text="Phiên bản v1.0.0 (TDTU Build)"
-            android:textColor="@color/surface_container_lowest"
-            android:textSize="11sp" />
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:alpha="0.6"
-            android:text="© 2026 TDT Bank. All rights reserved."
-            android:textColor="@color/surface_container_lowest"
-            android:textSize="11sp" />
+            <TextView
+                android:id="@+id/tv_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/splash_version"
+                android:textColor="@android:color/white"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tv_copyright"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/splash_copyright"
+                android:textColor="@android:color/white"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

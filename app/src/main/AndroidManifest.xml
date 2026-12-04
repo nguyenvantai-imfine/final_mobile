@@ -5,8 +5,13 @@
     <!-- Quyền truy cập mạng cho Firebase Auth & Firestore -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
 
     <application
+        android:name=".TdtBankApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -15,34 +20,59 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.TDTBankSovereign"
+        android:usesCleartextTraffic="${allowCleartextTraffic}"
         tools:targetApi="31">
 
-        <!-- Màn hình khởi động chính của dự án (Splash + Router kiểm tra phiên) -->
-        <activity
-            android:name=".MainActivity"
-            android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- Màn hình Đăng nhập -->
-        <activity
-            android:name=".ui.auth.LoginActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.auth.OnboardingActivity" android:exported="false" />
+        <activity android:name=".ui.auth.LoginActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.CustomerMainActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerMainActivity" android:exported="false" />
 
-        <!-- Màn hình chính Khách hàng (ROLE: CUSTOMER) -->
-        <activity
-            android:name=".ui.customer.CustomerMainActivity"
-            android:exported="false" />
+        <service android:name=".utils.SessionWatchService" android:exported="false" />
 
-        <!-- Màn hình chính Nhân viên (ROLE: OFFICER) -->
-        <activity
-            android:name=".ui.officer.OfficerMainActivity"
-            android:exported="false" />
+        <activity android:name=".ui.customer.CashTransactionActivity" android:exported="false" />
+        <activity android:name=".ui.customer.PaymentGatewayActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CashTransactionOtpActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CashTransactionReceiptActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InternalTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.TransferConfirmationActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InternalTransferReceiptActivity" android:exported="false" />
+        <activity android:name=".ui.customer.InterbankTransferActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.TransactionResultActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerAccountsActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CheckingDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.TransactionHistoryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.SavingDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.SavingRequestActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.MortgageDetailActivity" android:exported="false" />
+        <activity android:name=".ui.customer.MortgageScheduleActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerEkycFaceActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerFaceKycActivity" android:exported="false" />
 
+        <activity android:name=".ui.customer.CustomerUtilitiesActivity" android:exported="false" />
+        <activity android:name=".ui.customer.UtilityBillPaymentActivity" android:exported="false" />
+        <activity android:name=".ui.customer.UtilityServiceActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.ShoppingCartActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.CustomerBranchMapActivity" android:exported="false" />
+        <activity android:name=".ui.customer.CustomerProfileActivity" android:exported="false" />
+        <activity android:name=".ui.customer.EditProfileActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.ChangePasswordActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.customer.AiChatbotActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
+        <activity android:name=".ui.officer.OfficerCustomerManagementActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerCreateCustomerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.officer.OfficerSavingRequestsActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerOpenAccountActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />
+        <activity android:name=".ui.officer.OfficerEkycRegistrationActivity" android:exported="false" />
     </application>
-
 </manifest>

@@ -1,103 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root_home_customer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/tdt_neutral_bg">
-
-    <!-- Top App Bar -->
-    <com.google.android.material.appbar.AppBarLayout
-        android:id="@+id/appbar_customer_home"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/tdt_neutral_surface"
-        app:elevation="4dp">
-
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:paddingHorizontal="16dp">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageView
-                    android:id="@+id/iv_header_logo"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:contentDescription="TDT Bank Shield Logo"
-                    android:src="@drawable/ic_tdt_shield_logo" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:letterSpacing="0.06"
-                        android:text="TDT BANK"
-                        android:textColor="@color/tdt_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Trang Chủ"
-                        android:textColor="@color/tdt_text_primary"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <ImageButton
-                    android:id="@+id/btn_top_notifications"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="Thông báo"
-                    android:src="@android:drawable/ic_popup_reminder"
-                    app:tint="@color/tdt_text_secondary" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_top_avatar"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="8dp"
-                    app:cardBackgroundColor="@color/tdt_primary_fixed"
-                    app:cardCornerRadius="17dp"
-                    app:cardElevation="0dp"
-                    app:strokeColor="@color/tdt_primary_fixed"
-                    app:strokeWidth="2dp">
-
-                    <ImageView
-                        android:id="@+id/iv_top_avatar"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:contentDescription="Ảnh đại diện"
-                        android:scaleType="centerCrop"
-                        android:src="@android:drawable/sym_def_app_icon" />
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-        </RelativeLayout>
-    </com.google.android.material.appbar.AppBarLayout>
 
     <!-- Scrollable Main Content -->
     <androidx.core.widget.NestedScrollView
@@ -105,140 +13,145 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="88dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:fillViewport="true"
+        android:paddingBottom="96dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="14dp"
-            android:paddingBottom="16dp">
+            android:orientation="vertical">
 
-            <!-- Hero Card: Greeting + eKYC + Balance + 4 Quick Actions -->
-            <LinearLayout
-                android:id="@+id/layout_customer_hero"
+            <!-- Top Curved Header with Brand Gradient -->
+            <RelativeLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_hero_card_gradient"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:background="@drawable/bg_header_gradient_curved"
+                android:paddingStart="16dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="48dp">
 
-                <!-- Profile Greeting Row -->
-                <RelativeLayout
-                    android:layout_width="match_parent"
+                <!-- User Profile & eKYC Verified Badge -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp">
+                    android:layout_alignParentStart="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:id="@+id/card_top_avatar"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:background="@drawable/bg_circle_primary"
+                        android:backgroundTint="#4DFFFFFF"
+                        android:padding="2dp">
+
+                        <ImageView
+                            android:id="@+id/iv_top_avatar"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:importantForAccessibility="no"
+                            android:scaleType="centerCrop"
+                            android:src="@drawable/ic_person"
+                            app:tint="@color/tdt_on_primary" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_alignParentStart="true"
-                        android:layout_centerVertical="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:layout_marginStart="12dp"
+                        android:orientation="vertical">
 
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            app:cardBackgroundColor="@color/tdt_surface_container_high"
-                            app:cardCornerRadius="24dp"
-                            app:cardElevation="2dp"
-                            app:strokeWidth="0dp">
-
-                            <ImageView
-                                android:id="@+id/iv_customer_avatar"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:contentDescription="Avatar khách hàng"
-                                android:scaleType="centerCrop"
-                                android:src="@android:drawable/sym_def_app_icon" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <LinearLayout
+                        <TextView
+                            android:id="@+id/tv_customer_name"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:orientation="vertical">
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/home_greeting"
+                            android:textColor="@color/tdt_on_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:id="@+id/badge_ekyc_status"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="@drawable/bg_badge_security"
+                            android:backgroundTint="#2E9E5B"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="2dp">
+
+                            <ImageView
+                                android:layout_width="12dp"
+                                android:layout_height="12dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_check_circle_24"
+                                app:tint="@color/tdt_on_primary" />
 
                             <TextView
+                                android:id="@+id/tv_home_kyc_status"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Xin chào,"
-                                android:textColor="#CCFFFFFF"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tv_customer_name"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Nguyễn Văn Tài"
+                                android:layout_marginStart="4dp"
+                                android:text="@string/home_ekyc_verified"
                                 android:textColor="@color/tdt_on_primary"
-                                android:textSize="16sp"
+                                android:textSize="10sp"
                                 android:textStyle="bold" />
-
-                            <LinearLayout
-                                android:id="@+id/badge_ekyc_status"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:background="@drawable/bg_soft_badge_green"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="8dp"
-                                android:paddingVertical="2dp">
-
-                                <TextView
-                                    android:id="@+id/tv_ekyc_badge_text"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="✓ Đã xác thực eKYC"
-                                    android:textColor="@color/tdt_on_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
+                </LinearLayout>
 
-                    <!-- Search & Notification Quick Icons -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true"
-                        android:orientation="horizontal">
+                <!-- Header Actions -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentEnd="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                        <ImageButton
-                            android:id="@+id/btn_hero_search"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@drawable/bg_pill_translucent_white"
-                            android:contentDescription="Tìm kiếm"
-                            android:src="@android:drawable/ic_menu_search"
-                            app:tint="@color/tdt_on_primary" />
+                    <ImageButton
+                        android:id="@+id/btn_hero_search"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Tìm kiếm"
+                        android:src="@drawable/ic_search_24"
+                        app:tint="@color/tdt_on_primary" />
 
-                        <ImageButton
-                            android:id="@+id/btn_hero_notification"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_pill_translucent_white"
-                            android:contentDescription="Thông báo"
-                            android:src="@android:drawable/ic_popup_reminder"
-                            app:tint="@color/tdt_on_primary" />
-                    </LinearLayout>
-                </RelativeLayout>
+                    <ImageButton
+                        android:id="@+id/btn_top_notifications"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Thông báo"
+                        android:src="@drawable/ic_notifications_24"
+                        app:tint="@color/tdt_on_primary" />
+                </LinearLayout>
+            </RelativeLayout>
 
-                <!-- Balance & Fast Actions Nested White Card -->
+            <!-- Balance Card Overlapping Header -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="-32dp"
+                android:paddingHorizontal="16dp">
+
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/card_total_balance"
+                    android:id="@+id/card_balance"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     app:cardBackgroundColor="@color/tdt_neutral_surface"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="4dp"
-                    app:strokeWidth="0dp">
+                    app:strokeColor="@color/tdt_neutral_border"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -250,1211 +163,1274 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content">
 
-                            <TextView
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_alignParentStart="true"
-                                android:layout_centerVertical="true"
-                                android:text="Tổng số dư khả dụng"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
-                            <ImageButton
-                                android:id="@+id/btn_toggle_balance"
-                                android:layout_width="32dp"
-                                android:layout_height="32dp"
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/home_available_balance_label"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="12sp" />
+
+                                <ImageButton
+                                    android:id="@+id/btn_toggle_balance"
+                                    android:layout_width="28dp"
+                                    android:layout_height="28dp"
+                                    android:layout_marginStart="4dp"
+                                    android:background="?attr/selectableItemBackgroundBorderless"
+                                    android:contentDescription="Ẩn hiện số dư"
+                                    android:src="@drawable/ic_visibility"
+                                    app:tint="@color/tdt_text_secondary" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
                                 android:layout_alignParentEnd="true"
-                                android:layout_centerVertical="true"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:contentDescription="Ẩn hiện số dư"
-                                android:src="@android:drawable/ic_menu_view"
-                                app:tint="@color/tdt_on_surface_variant" />
+                                android:background="@drawable/bg_chip_selected"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:text="VND"
+                                android:textColor="@color/tdt_brand_primary"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
                         </RelativeLayout>
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <RelativeLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:gravity="bottom"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="8dp">
 
                             <TextView
                                 android:id="@+id/tv_total_balance"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="45.850.000"
+                                android:layout_alignParentStart="true"
+                                android:text="@string/home_default_balance"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="32sp"
+                                android:textSize="26sp"
                                 android:textStyle="bold" />
 
-                            <TextView
+                            <LinearLayout
+                                android:id="@+id/btn_manage_accounts"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="6dp"
-                                android:layout_marginBottom="4dp"
-                                android:text="đ"
-                                android:textColor="@color/tdt_primary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:layout_marginVertical="14dp"
-                            android:background="@color/tdt_surface_container" />
-
-                        <!-- 4 Quick Actions -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:weightSum="4">
-
-                            <LinearLayout
-                                android:id="@+id/btn_quick_deposit_withdraw"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
                                 android:clickable="true"
                                 android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:background="@drawable/bg_skeleton_pill"
-                                    android:backgroundTint="@color/tdt_tertiary_fixed">
-
-                                    <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_gravity="center"
-                                        android:contentDescription="Nạp/Rút"
-                                        android:src="@android:drawable/stat_sys_upload_done"
-                                        app:tint="@color/tdt_brand_primary" />
-                                </FrameLayout>
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:text="Nạp/Rút"
-                                    android:textColor="@color/tdt_text_primary"
-                                    android:textSize="11sp"
+                                    android:text="Chi tiết"
+                                    android:textColor="@color/tdt_secondary"
+                                    android:textSize="13sp"
                                     android:textStyle="bold" />
+
+                                <ImageView
+                                    android:layout_width="16dp"
+                                    android:layout_height="16dp"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_chevron_right"
+                                    app:tint="@color/tdt_secondary" />
                             </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/btn_quick_transfer"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:background="@drawable/bg_skeleton_pill"
-                                    android:backgroundTint="@color/tdt_tertiary_fixed">
-
-                                    <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_gravity="center"
-                                        android:contentDescription="Chuyển tiền"
-                                        android:src="@android:drawable/ic_menu_send"
-                                        app:tint="@color/tdt_brand_primary" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:text="Chuyển tiền"
-                                    android:textColor="@color/tdt_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/btn_quick_pay_bill"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:background="@drawable/bg_skeleton_pill"
-                                    android:backgroundTint="@color/tdt_tertiary_fixed">
-
-                                    <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_gravity="center"
-                                        android:contentDescription="Thanh toán"
-                                        android:src="@android:drawable/ic_menu_agenda"
-                                        app:tint="@color/tdt_brand_primary" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:text="Thanh toán"
-                                    android:textColor="@color/tdt_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/btn_quick_scan_qr"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical">
-
-                                <FrameLayout
-                                    android:layout_width="48dp"
-                                    android:layout_height="48dp"
-                                    android:background="@drawable/bg_skeleton_pill"
-                                    android:backgroundTint="@color/tdt_tertiary_fixed">
-
-                                    <ImageView
-                                        android:layout_width="22dp"
-                                        android:layout_height="22dp"
-                                        android:layout_gravity="center"
-                                        android:contentDescription="Quét QR"
-                                        android:src="@android:drawable/ic_menu_camera"
-                                        app:tint="@color/tdt_brand_primary" />
-                                </FrameLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="6dp"
-                                    android:text="Quét QR"
-                                    android:textColor="@color/tdt_text_primary"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </LinearLayout>
-                        </LinearLayout>
+                        </RelativeLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
+            </FrameLayout>
 
-            <!-- Section: Tài khoản của tôi (Checking, Saving, Mortgage) -->
-            <RelativeLayout
+            <!-- Quick Actions Grid (4 shortcuts) -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp">
+                android:layout_marginTop="12dp"
+                android:paddingHorizontal="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="Tài khoản của tôi"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btn_manage_accounts"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="Quản lý ›"
-                    android:textColor="@color/tdt_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
-
-                    <!-- Card 1: Checking -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/card_acc_checking"
-                        android:layout_width="268dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        app:cardBackgroundColor="@color/tdt_neutral_surface"
-                        app:cardCornerRadius="16dp"
-                        app:cardElevation="3dp"
-                        app:strokeColor="@color/tdt_neutral_border"
-                        app:strokeWidth="1dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <RelativeLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentStart="true"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <FrameLayout
-                                        android:layout_width="32dp"
-                                        android:layout_height="32dp"
-                                        android:background="@drawable/bg_skeleton_placeholder"
-                                        android:backgroundTint="@color/tdt_tertiary_fixed">
-
-                                        <ImageView
-                                            android:layout_width="18dp"
-                                            android:layout_height="18dp"
-                                            android:layout_gravity="center"
-                                            android:contentDescription="Checking"
-                                            android:src="@android:drawable/ic_menu_myplaces"
-                                            app:tint="@color/tdt_primary" />
-                                    </FrameLayout>
-
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="8dp"
-                                        android:orientation="vertical">
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="Thẻ Checking"
-                                            android:textColor="@color/tdt_text_primary"
-                                            android:textSize="12sp"
-                                            android:textStyle="bold" />
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:fontFamily="monospace"
-                                            android:text="1903 8888 6666"
-                                            android:textColor="@color/tdt_on_surface_variant"
-                                            android:textSize="12sp" />
-                                    </LinearLayout>
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentEnd="true"
-                                    android:background="@drawable/bg_skeleton_pill"
-                                    android:backgroundTint="@color/tdt_surface_container_high"
-                                    android:paddingHorizontal="8dp"
-                                    android:paddingVertical="2dp"
-                                    android:text="Mặc định"
-                                    android:textColor="@color/tdt_on_surface_variant"
-                                    android:textSize="11sp" />
-                            </RelativeLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Số dư"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tv_checking_balance"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="15.850.000 đ"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Card 2: Saving -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/card_acc_saving"
-                        android:layout_width="268dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginEnd="12dp"
-                        app:cardBackgroundColor="@color/tdt_neutral_surface"
-                        app:cardCornerRadius="16dp"
-                        app:cardElevation="3dp"
-                        app:strokeColor="@color/tdt_neutral_border"
-                        app:strokeWidth="1dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <RelativeLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentStart="true"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <FrameLayout
-                                        android:layout_width="32dp"
-                                        android:layout_height="32dp"
-                                        android:background="@drawable/bg_soft_badge_green">
-
-                                        <ImageView
-                                            android:layout_width="18dp"
-                                            android:layout_height="18dp"
-                                            android:layout_gravity="center"
-                                            android:contentDescription="Saving"
-                                            android:src="@android:drawable/ic_menu_save"
-                                            app:tint="@color/tdt_success" />
-                                    </FrameLayout>
-
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="8dp"
-                                        android:orientation="vertical">
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="Tiết kiệm linh hoạt"
-                                            android:textColor="@color/tdt_text_primary"
-                                            android:textSize="12sp"
-                                            android:textStyle="bold" />
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:fontFamily="monospace"
-                                            android:text="1903 9999 1111"
-                                            android:textColor="@color/tdt_on_surface_variant"
-                                            android:textSize="12sp" />
-                                    </LinearLayout>
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentEnd="true"
-                                    android:background="@drawable/bg_soft_badge_green"
-                                    android:paddingHorizontal="8dp"
-                                    android:paddingVertical="2dp"
-                                    android:text="Lãi 5.8%/năm"
-                                    android:textColor="@color/tdt_success"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </RelativeLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Số dư tích lũy"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tv_saving_balance"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="30.000.000 đ"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- Card 3: Mortgage -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/card_acc_mortgage"
-                        android:layout_width="268dp"
-                        android:layout_height="wrap_content"
-                        app:cardBackgroundColor="@color/tdt_neutral_surface"
-                        app:cardCornerRadius="16dp"
-                        app:cardElevation="3dp"
-                        app:strokeColor="@color/tdt_neutral_border"
-                        app:strokeWidth="1dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:padding="14dp">
-
-                            <RelativeLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content">
-
-                                <LinearLayout
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentStart="true"
-                                    android:gravity="center_vertical"
-                                    android:orientation="horizontal">
-
-                                    <FrameLayout
-                                        android:layout_width="32dp"
-                                        android:layout_height="32dp"
-                                        android:background="@drawable/bg_soft_badge_amber">
-
-                                        <ImageView
-                                            android:layout_width="18dp"
-                                            android:layout_height="18dp"
-                                            android:layout_gravity="center"
-                                            android:contentDescription="Mortgage"
-                                            android:src="@android:drawable/ic_menu_compass"
-                                            app:tint="@color/tdt_warning" />
-                                    </FrameLayout>
-
-                                    <LinearLayout
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:layout_marginStart="8dp"
-                                        android:orientation="vertical">
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:text="Vay Mortgage"
-                                            android:textColor="@color/tdt_text_primary"
-                                            android:textSize="12sp"
-                                            android:textStyle="bold" />
-
-                                        <TextView
-                                            android:layout_width="wrap_content"
-                                            android:layout_height="wrap_content"
-                                            android:fontFamily="monospace"
-                                            android:text="LN-492084"
-                                            android:textColor="@color/tdt_on_surface_variant"
-                                            android:textSize="12sp" />
-                                    </LinearLayout>
-                                </LinearLayout>
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_alignParentEnd="true"
-                                    android:background="@drawable/bg_soft_badge_amber"
-                                    android:paddingHorizontal="8dp"
-                                    android:paddingVertical="2dp"
-                                    android:text="Kỳ tới: 05/12/2026"
-                                    android:textColor="@color/tdt_warning"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold" />
-                            </RelativeLayout>
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="12dp"
-                                android:text="Dư nợ hiện tại"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tv_mortgage_debt"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="420.000.000 đ"
-                                android:textColor="@color/tdt_error"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
-            </HorizontalScrollView>
-
-            <!-- Section: Tiện ích nổi bật (8 items) -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="Tiện ích nổi bật"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btn_all_utilities"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="Tất cả tiện ích ›"
-                    android:textColor="@color/tdt_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/tdt_neutral_surface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/tdt_neutral_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    app:cardBackgroundColor="@color/tdt_neutral_surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/tdt_neutral_border"
+                    app:strokeWidth="1dp">
 
-                    <!-- Row 1: Tiền điện, Tiền nước, Nạp ĐT, Vé phim -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:gravity="center"
                         android:orientation="horizontal"
-                        android:weightSum="4">
+                        android:paddingVertical="12dp">
 
+                        <!-- Shortcut 1: Nạp / Rút -->
+                        <LinearLayout
+                            android:id="@+id/btn_quick_deposit_withdraw"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_swap_vert" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/home_action_deposit_withdraw"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Shortcut 2: Chuyển tiền -->
+                        <LinearLayout
+                            android:id="@+id/btn_quick_transfer"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_sync_alt" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/home_action_transfer"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Shortcut 3: Hóa đơn -->
+                        <LinearLayout
+                            android:id="@+id/btn_quick_pay_bill"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_receipt_long" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/home_action_bill"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Shortcut 4: Quét QR -->
+                        <LinearLayout
+                            android:id="@+id/btn_quick_scan_qr"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_qr_code_scanner" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:text="@string/home_action_qr"
+                                android:textColor="@color/tdt_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- SECTION 1: Tài khoản của tôi -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:orientation="vertical">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_accounts_title"
+                            android:textColor="@color/tdt_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                                    android:id="@+id/tv_home_account_count"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:background="@drawable/bg_chip_selected"
+                            android:gravity="center"
+                            android:text="3"
+                            android:textColor="@color/tdt_brand_primary"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btn_all_accounts"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_view_all"
+                            android:textColor="@color/tdt_secondary"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/tdt_secondary" />
+                    </LinearLayout>
+                </RelativeLayout>
+
+                <!-- Horizontal Accounts Slider -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clipToPadding="false"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <!-- Card 1: Checking -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_acc_checking"
+                            android:layout_width="240dp"
+                            android:layout_height="140dp"
+                            app:cardBackgroundColor="@color/tdt_neutral_surface"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="3dp"
+                            app:strokeColor="@color/tdt_neutral_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:padding="14dp">
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:letterSpacing="0.06"
+                                        android:text="CHECKING"
+                                        android:textColor="@color/tdt_brand_primary"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_alignParentEnd="true"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_credit_card_24"
+                                        app:tint="@color/tdt_brand_primary" />
+                                </RelativeLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Số tài khoản"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_home_checking_number"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="1029 384 756"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="bottom">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:text="Khả dụng"
+                                        android:textColor="@color/tdt_text_secondary"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                    android:id="@+id/tv_home_checking_balance"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentEnd="true"
+                                        android:text="15.850.000 đ"
+                                        android:textColor="@color/tdt_text_primary"
+                                        android:textSize="15sp"
+                                        android:textStyle="bold" />
+                                </RelativeLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Card 2: Saving -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_acc_saving"
+                            android:layout_width="240dp"
+                            android:layout_height="140dp"
+                            android:layout_marginStart="12dp"
+                            app:cardBackgroundColor="@color/tdt_neutral_surface"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="3dp"
+                            app:strokeColor="@color/tdt_neutral_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:padding="14dp">
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:letterSpacing="0.06"
+                                        android:text="TIẾT KIỆM (SAVING)"
+                                        android:textColor="@color/tdt_secondary"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_alignParentEnd="true"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_savings_24"
+                                        app:tint="@color/tdt_secondary" />
+                                </RelativeLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Lãi suất sinh lời"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="11sp" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <ImageView
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_trending_up"
+                                        app:tint="@color/tdt_brand_primary" />
+
+                                    <TextView
+                                    android:id="@+id/tv_home_saving_rate"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="4dp"
+                                        android:text="5.8% / năm"
+                                        android:textColor="@color/tdt_brand_primary"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="bottom">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:text="Tiền gửi"
+                                        android:textColor="@color/tdt_text_secondary"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                    android:id="@+id/tv_home_saving_balance"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentEnd="true"
+                                        android:text="30.000.000 đ"
+                                        android:textColor="@color/tdt_brand_primary"
+                                        android:textSize="15sp"
+                                        android:textStyle="bold" />
+                                </RelativeLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Card 3: Mortgage -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_acc_mortgage"
+                            android:layout_width="240dp"
+                            android:layout_height="140dp"
+                            android:layout_marginStart="12dp"
+                            app:cardBackgroundColor="@color/tdt_neutral_surface"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="3dp"
+                            app:strokeColor="@color/tdt_neutral_border"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="vertical"
+                                android:padding="14dp">
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:letterSpacing="0.06"
+                                        android:text="VAY THẾ CHẤP"
+                                        android:textColor="@color/tdt_tertiary"
+                                        android:textSize="11sp"
+                                        android:textStyle="bold" />
+
+                                    <ImageView
+                                        android:layout_width="20dp"
+                                        android:layout_height="20dp"
+                                        android:layout_alignParentEnd="true"
+                                        android:importantForAccessibility="no"
+                                        android:src="@drawable/ic_real_estate_24"
+                                        app:tint="@color/tdt_tertiary" />
+                                </RelativeLayout>
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="8dp"
+                                    android:text="Dư nợ gốc còn lại"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="11sp" />
+
+                                <TextView
+                                    android:id="@+id/tv_home_mortgage_balance"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="420.000.000 đ"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+
+                                <RelativeLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="bottom">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentStart="true"
+                                        android:text="Kỳ trả kế tiếp"
+                                        android:textColor="@color/tdt_text_secondary"
+                                        android:textSize="11sp" />
+
+                                    <TextView
+                                    android:id="@+id/tv_home_mortgage_due"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_alignParentEnd="true"
+                                        android:text="15/11/2023"
+                                        android:textColor="@color/tdt_brand_primary"
+                                        android:textSize="13sp"
+                                        android:textStyle="bold" />
+                                </RelativeLayout>
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <!-- SECTION 2: Tiện ích nổi bật (4x2 Grid) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp">
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:text="@string/home_utilities_title"
+                        android:textColor="@color/tdt_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
+                        android:text="@string/home_utilities_subtitle"
+                        android:textColor="@color/tdt_text_secondary"
+                        android:textSize="12sp" />
+                </RelativeLayout>
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="@color/tdt_neutral_surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/tdt_neutral_border"
+                    app:strokeWidth="1dp">
+
+                    <GridLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:columnCount="4"
+                        android:padding="12dp"
+                        android:rowCount="2">
+
+                        <!-- 1. Điện -->
                         <LinearLayout
                             android:id="@+id/util_electricity"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Tiền điện"
-                                    android:src="@android:drawable/ic_menu_day"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_bolt" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Tiền điện"
+                                android:text="@string/util_elec_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 2. Nước -->
                         <LinearLayout
                             android:id="@+id/util_water"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Tiền nước"
-                                    android:src="@android:drawable/ic_menu_mylocation"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_water_drop" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Tiền nước"
+                                android:text="@string/util_water_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 3. Nạp ĐT -->
                         <LinearLayout
                             android:id="@+id/util_topup_phone"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Nạp ĐT"
-                                    android:src="@android:drawable/ic_menu_call"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_smartphone"
+                                    app:tint="@color/tdt_brand_primary" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Nạp ĐT"
+                                android:text="@string/util_phone_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 4. Vé phim -->
                         <LinearLayout
                             android:id="@+id/util_movie_ticket"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Vé phim"
-                                    android:src="@android:drawable/ic_menu_slideshow"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_movie" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Vé phim"
+                                android:text="@string/util_movie_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
-                    </LinearLayout>
 
-                    <!-- Row 2: Máy bay, Khách sạn, Mua sắm, Chi nhánh -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
-                        android:orientation="horizontal"
-                        android:weightSum="4">
-
+                        <!-- 5. Máy bay -->
                         <LinearLayout
                             android:id="@+id/util_flight"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Máy bay"
-                                    android:src="@android:drawable/ic_menu_compass"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_flight" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Máy bay"
+                                android:text="@string/util_flight_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 6. Khách sạn -->
                         <LinearLayout
                             android:id="@+id/util_hotel"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Khách sạn"
-                                    android:src="@android:drawable/ic_menu_myplaces"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_hotel" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Khách sạn"
+                                android:text="@string/util_hotel_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 7. Mua sắm -->
                         <LinearLayout
                             android:id="@+id/util_shopping"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Mua sắm"
-                                    android:src="@android:drawable/ic_menu_gallery"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_shopping_cart_24"
+                                    app:tint="@color/tdt_brand_primary" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Mua sắm"
+                                android:text="@string/util_shop_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
 
+                        <!-- 8. Chi nhánh -->
                         <LinearLayout
                             android:id="@+id/util_branches"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_columnWeight="1"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:orientation="vertical">
+                            android:orientation="vertical"
+                            android:paddingVertical="8dp">
 
                             <FrameLayout
                                 android:layout_width="44dp"
                                 android:layout_height="44dp"
-                                android:background="@drawable/bg_utility_tile">
+                                android:background="@drawable/bg_circle_soft_pink">
 
                                 <ImageView
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:layout_gravity="center"
-                                    android:contentDescription="Chi nhánh"
-                                    android:src="@android:drawable/ic_dialog_map"
-                                    app:tint="@color/tdt_primary" />
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_store" />
                             </FrameLayout>
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Chi nhánh"
+                                android:text="@string/util_branch_label"
                                 android:textColor="@color/tdt_text_primary"
-                                android:textSize="11sp" />
+                                android:textSize="12sp" />
                         </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                    </GridLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
-            <!-- Section: Giao dịch gần đây -->
-            <RelativeLayout
+            <!-- SECTION 3: Giao dịch gần đây -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="10dp">
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="24dp"
+                android:orientation="vertical"
+                android:paddingHorizontal="16dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentStart="true"
-                    android:text="Giao dịch gần đây"
-                    android:textColor="@color/tdt_text_primary"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/btn_all_transactions"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:text="Xem tất cả ›"
-                    android:textColor="@color/tdt_secondary"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </RelativeLayout>
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                app:cardBackgroundColor="@color/tdt_neutral_surface"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:strokeColor="@color/tdt_neutral_border"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
+                <RelativeLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                    android:layout_marginBottom="12dp">
 
-                    <!-- TX 1 -->
-                    <RelativeLayout
-                        android:id="@+id/tx_item_1"
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_alignParentStart="true"
+                        android:text="@string/home_recent_tx_title"
+                        android:textColor="@color/tdt_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btn_all_transactions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_alignParentEnd="true"
+                        android:layout_centerVertical="true"
                         android:clickable="true"
                         android:focusable="true"
-                        android:paddingVertical="6dp">
+                        android:text="@string/home_view_history"
+                        android:textColor="@color/tdt_secondary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </RelativeLayout>
 
-                        <FrameLayout
-                            android:id="@+id/tx_icon_1"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_alignParentStart="true"
-                            android:layout_centerVertical="true"
-                            android:background="@drawable/bg_skeleton_pill"
-                            android:backgroundTint="@color/tdt_tertiary_fixed">
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:cardBackgroundColor="@color/tdt_neutral_surface"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="2dp"
+                    app:strokeColor="@color/tdt_neutral_border"
+                    app:strokeWidth="1dp">
 
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="Chuyển khoản"
-                                android:src="@android:drawable/ic_menu_send"
-                                app:tint="@color/tdt_primary" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:layout_marginStart="12dp"
-                            android:layout_toStartOf="@id/tx_right_1"
-                            android:layout_toEndOf="@id/tx_icon_1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="LÊ HOÀNG ĐẠT"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Chuyển khoản Napas 24/7"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="23/11/2026, 09:30"
-                                android:textColor="@color/tdt_outline"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/tx_right_1"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="-2.500.000 đ"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Thành công"
-                                android:textColor="@color/tdt_success"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </RelativeLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="@color/tdt_surface_container" />
-
-                    <!-- TX 2 -->
-                    <RelativeLayout
-                        android:id="@+id/tx_item_2"
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:paddingVertical="6dp">
+                        android:orientation="vertical">
 
-                        <FrameLayout
-                            android:id="@+id/tx_icon_2"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_alignParentStart="true"
-                            android:layout_centerVertical="true"
-                            android:background="@drawable/bg_soft_badge_green">
-
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="Nạp tiền VNPay"
-                                android:src="@android:drawable/ic_input_add"
-                                app:tint="@color/tdt_success" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <!-- Item 1: Chuyển tiền tới Nguyen Van A -->
+                        <RelativeLayout
+                            android:id="@+id/tx_item_1"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:layout_marginStart="12dp"
-                            android:layout_toStartOf="@id/tx_right_2"
-                            android:layout_toEndOf="@id/tx_icon_2"
-                            android:orientation="vertical">
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="14dp">
 
-                            <TextView
+                            <FrameLayout
+                                android:id="@+id/icon_tx_1"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_arrow_outward" />
+                            </FrameLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Nạp tiền từ VNPay"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:layout_centerVertical="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_toEndOf="@id/icon_tx_1"
+                                android:orientation="vertical">
 
-                            <TextView
+                                <TextView
+                                    android:id="@+id/tv_home_tx_1_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Nguyen Van A"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_home_tx_1_date"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Chuyển tiền • 10:30 Hôm nay"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Nạp tiền vào tài khoản"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:gravity="end"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="22/11/2026, 14:15"
-                                android:textColor="@color/tdt_outline"
-                                android:textSize="11sp" />
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_home_tx_1_amount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="-500.000 đ"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:id="@+id/tx_right_2"
-                            android:layout_width="wrap_content"
+                                <TextView
+                                    android:id="@+id/tv_home_tx_1_status"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Thành công"
+                                    android:textColor="#2E9E5B"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </RelativeLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/tdt_surface_container_low" />
+
+                        <!-- Item 2: Nhận tiền từ Cong ty TNHH Tech -->
+                        <RelativeLayout
+                            android:id="@+id/tx_item_2"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
-                            android:gravity="end"
-                            android:orientation="vertical">
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="14dp">
 
-                            <TextView
+                            <FrameLayout
+                                android:id="@+id/icon_tx_2"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/bg_circle_primary"
+                                android:backgroundTint="#1A2E9E5B">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_south_west" />
+                            </FrameLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="+5.000.000 đ"
-                                android:textColor="@color/tdt_success"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
+                                android:layout_centerVertical="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_toEndOf="@id/icon_tx_2"
+                                android:orientation="vertical">
 
-                            <TextView
+                                <TextView
+                                    android:id="@+id/tv_home_tx_2_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Cong ty TNHH Tech"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_home_tx_2_date"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Nhận tiền • Hôm qua"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Thành công"
-                                android:textColor="@color/tdt_success"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </RelativeLayout>
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:gravity="end"
+                                android:orientation="vertical">
 
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="8dp"
-                        android:background="@color/tdt_surface_container" />
+                                <TextView
+                                    android:id="@+id/tv_home_tx_2_amount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="+5.000.000 đ"
+                                    android:textColor="#2E9E5B"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
 
-                    <!-- TX 3 -->
-                    <RelativeLayout
-                        android:id="@+id/tx_item_3"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:paddingVertical="6dp">
+                                <TextView
+                                    android:id="@+id/tv_home_tx_2_status"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Thành công"
+                                    android:textColor="#2E9E5B"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </RelativeLayout>
 
-                        <FrameLayout
-                            android:id="@+id/tx_icon_3"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_alignParentStart="true"
-                            android:layout_centerVertical="true"
-                            android:background="@drawable/bg_soft_badge_amber">
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:background="@color/tdt_surface_container_low" />
 
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:layout_gravity="center"
-                                android:contentDescription="Tiền điện EVN"
-                                android:src="@android:drawable/ic_menu_day"
-                                app:tint="@color/tdt_warning" />
-                        </FrameLayout>
-
-                        <LinearLayout
-                            android:layout_width="wrap_content"
+                        <!-- Item 3: Thanh toán Điện lực EVN -->
+                        <RelativeLayout
+                            android:id="@+id/tx_item_3"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_centerVertical="true"
-                            android:layout_marginStart="12dp"
-                            android:layout_toStartOf="@id/tx_right_3"
-                            android:layout_toEndOf="@id/tx_icon_3"
-                            android:orientation="vertical">
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:padding="14dp">
 
-                            <TextView
+                            <FrameLayout
+                                android:id="@+id/icon_tx_3"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_alignParentStart="true"
+                                android:layout_centerVertical="true"
+                                android:background="@drawable/bg_circle_soft_pink">
+
+                                <ImageView
+                                    android:layout_width="20dp"
+                                    android:layout_height="20dp"
+                                    android:layout_gravity="center"
+                                    android:importantForAccessibility="no"
+                                    android:src="@drawable/ic_bolt" />
+                            </FrameLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Thanh toán tiền điện EVN"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="14sp"
-                                android:textStyle="bold" />
+                                android:layout_centerVertical="true"
+                                android:layout_marginStart="12dp"
+                                android:layout_toEndOf="@id/icon_tx_3"
+                                android:orientation="vertical">
 
-                            <TextView
+                                <TextView
+                                    android:id="@+id/tv_home_tx_3_title"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Điện lực EVN"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tv_home_tx_3_date"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Thanh toán hóa đơn • 24/10/2023"
+                                    android:textColor="@color/tdt_text_secondary"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+
+                            <LinearLayout
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Hóa đơn điện lực Miền Nam"
-                                android:textColor="@color/tdt_on_surface_variant"
-                                android:textSize="12sp" />
+                                android:layout_alignParentEnd="true"
+                                android:layout_centerVertical="true"
+                                android:gravity="end"
+                                android:orientation="vertical">
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="20/11/2026, 18:40"
-                                android:textColor="@color/tdt_outline"
-                                android:textSize="11sp" />
-                        </LinearLayout>
+                                <TextView
+                                    android:id="@+id/tv_home_tx_3_amount"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="-845.000 đ"
+                                    android:textColor="@color/tdt_text_primary"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
 
-                        <LinearLayout
-                            android:id="@+id/tx_right_3"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
-                            android:gravity="end"
-                            android:orientation="vertical">
+                                <TextView
+                                    android:id="@+id/tv_home_tx_3_status"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:text="Thành công"
+                                    android:textColor="#2E9E5B"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </RelativeLayout>
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum, zero"
-                                android:text="-845.000 đ"
-                                android:textColor="@color/tdt_text_primary"
-                                android:textSize="15sp"
-                                android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
 
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Thành công"
-                                android:textColor="@color/tdt_success"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </RelativeLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom Navigation Bar (5 Tabs) -->
+    <!-- Floating AI Assistant Chatbot Button -->
+    <FrameLayout
+        android:id="@+id/btn_chatbot_fab"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="80dp"
+        android:background="@drawable/bg_fab_ai_gradient"
+        android:clickable="true"
+        android:elevation="6dp"
+        android:focusable="true">
+
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:layout_gravity="center"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_smart_toy" />
+    </FrameLayout>
+
+    <!-- Bottom Navigation Bar -->
     <LinearLayout
         android:id="@+id/bottom_nav_customer"
         android:layout_width="match_parent"
         android:layout_height="64dp"
         android:layout_gravity="bottom"
         android:background="@color/tdt_neutral_surface"
-        android:elevation="12dp"
-        android:orientation="horizontal"
-        android:weightSum="5">
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
+        <!-- Tab 1: Trang chủ (Active) -->
         <LinearLayout
             android:id="@+id/nav_cust_home"
             android:layout_width="0dp"
@@ -1468,20 +1444,21 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="Trang chủ"
-                android:src="@android:drawable/ic_menu_myplaces"
-                app:tint="@color/tdt_primary" />
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_home"
+                app:tint="@color/tdt_brand_primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Trang chủ"
-                android:textColor="@color/tdt_primary"
+                android:text="@string/nav_home"
+                android:textColor="@color/tdt_brand_primary"
                 android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Tab 2: Tài khoản -->
         <LinearLayout
             android:id="@+id/nav_cust_accounts"
             android:layout_width="0dp"
@@ -1495,19 +1472,20 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="Tài khoản"
-                android:src="@android:drawable/ic_menu_agenda"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_account_balance_wallet_24"
                 app:tint="@color/tdt_outline" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Tài khoản"
+                android:text="@string/nav_accounts"
                 android:textColor="@color/tdt_outline"
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <!-- Tab 3: Tiện ích -->
         <LinearLayout
             android:id="@+id/nav_cust_utilities"
             android:layout_width="0dp"
@@ -1521,21 +1499,22 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="Tiện ích"
-                android:src="@android:drawable/ic_menu_sort_by_size"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_grid_view"
                 app:tint="@color/tdt_outline" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Tiện ích"
+                android:text="@string/nav_utilities"
                 android:textColor="@color/tdt_outline"
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <!-- Tab 4: Bản đồ -->
         <LinearLayout
-            android:id="@+id/nav_cust_chatbot"
+            android:id="@+id/nav_cust_map"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
@@ -1547,19 +1526,20 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="Chatbot"
-                android:src="@android:drawable/ic_dialog_info"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_near_me"
                 app:tint="@color/tdt_outline" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Chatbot"
+                android:text="@string/nav_map"
                 android:textColor="@color/tdt_outline"
                 android:textSize="11sp" />
         </LinearLayout>
 
+        <!-- Tab 5: Cá nhân -->
         <LinearLayout
             android:id="@+id/nav_cust_profile"
             android:layout_width="0dp"
@@ -1573,15 +1553,15 @@
             <ImageView
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:contentDescription="Cá nhân"
-                android:src="@android:drawable/ic_menu_my_calendar"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_person"
                 app:tint="@color/tdt_outline" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Cá nhân"
+                android:text="@string/nav_profile"
                 android:textColor="@color/tdt_outline"
                 android:textSize="11sp" />
         </LinearLayout>

@@ -8,9 +8,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.Toast;
 
 import com.example.ck_mobile.ui.customer.CustomerMainActivity;
-import com.example.ck_mobile.ui.auth.LoginActivity;
 import com.example.ck_mobile.ui.officer.OfficerMainActivity;
-import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.Locale;
 
@@ -93,13 +91,14 @@ public final class AuthSessionHelper {
     }
 
     public static void signOutAndGoLogin(Activity currentActivity, String message) {
-        FirebaseAuth.getInstance().signOut();
-        if (message != null && !message.isEmpty()) {
+        if (currentActivity == null || currentActivity.isFinishing() || currentActivity.isDestroyed()) {
+            return;
+        }
+        if (message != null && !message.trim().isEmpty()) {
             Toast.makeText(currentActivity, message, Toast.LENGTH_SHORT).show();
         }
-        Intent intent = new Intent(currentActivity, LoginActivity.class);
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        currentActivity.startActivity(intent);
+        // Clear the authenticated session, timeout service and task stack through one path.
+        SessionManager.getInstance(currentActivity).logoutAndRedirectToLogin(null);
         currentActivity.finish();
     }
 
