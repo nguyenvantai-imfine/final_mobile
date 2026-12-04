@@ -218,7 +218,7 @@ public class CustomerAccountsActivity extends BaseSecureActivity {
 
         View btnOpenSaving = findViewById(R.id.btn_open_saving_account);
         if (btnOpenSaving != null) {
-            btnOpenSaving.setOnClickListener(v -> AuthSessionHelper.showDevelopingToast(this));
+            btnOpenSaving.setOnClickListener(v -> startActivity(new Intent(this, SavingRequestActivity.class)));
         }
 
         View btnNotif = findViewById(R.id.btn_accounts_notifications);

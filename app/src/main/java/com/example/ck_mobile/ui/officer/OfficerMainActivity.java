@@ -234,6 +234,12 @@ public class OfficerMainActivity extends BaseSecureActivity {
         if (btnViewAllEkyc != null) btnViewAllEkyc.setOnClickListener(openEkyc);
         if (btnKpiEkyc != null) btnKpiEkyc.setOnClickListener(openEkyc);
 
+        View btnSavingRequests = findViewById(R.id.btn_officer_saving_requests);
+        if (btnSavingRequests != null) {
+            btnSavingRequests.setOnClickListener(v -> startActivity(
+                    new android.content.Intent(this, OfficerSavingRequestsActivity.class)));
+        }
+
         View btnRates = findViewById(R.id.btn_officer_interest_rates);
         if (btnRates != null) {
             btnRates.setOnClickListener(v ->

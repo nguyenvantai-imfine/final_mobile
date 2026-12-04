@@ -928,6 +928,18 @@
                 </LinearLayout>
             </LinearLayout>
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_officer_saving_requests"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="12dp"
+                android:layout_marginEnd="16dp"
+                android:text="Yêu cầu mở sổ tiết kiệm"
+                android:textAllCaps="false"
+                app:icon="@drawable/ic_account_balance_wallet_24"
+                app:iconGravity="textStart" />
+
             <!-- eKYC Pending Queue -->
             <LinearLayout
                 android:layout_width="match_parent"

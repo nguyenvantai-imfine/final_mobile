@@ -1388,6 +1388,274 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    function savingRequestPath(requestId) {
+      return /databases/$(database)/documents/saving_requests/$(requestId);
+    }
+
+    function savingDepositTransactionPath(txId) {
+      return /databases/$(database)/documents/transactions/$(txId);
+    }
+
+    function validOfficerSavingRequestDebitAccountUpdate(accountId) {
+      let txId = request.resource.data.lastTransactionId;
+      let tx = getAfter(savingDepositTransactionPath(txId)).data;
+      let requestId = tx.savingRequestId is string ? tx.savingRequestId : '__invalid__';
+      let requestBefore = get(savingRequestPath(requestId)).data;
+      let requestAfter = getAfter(savingRequestPath(requestId)).data;
+      let amount = requestBefore.amount;
+      return officer()
+        && resource.data.type == 'CHECKING'
+        && resource.data.status == 'ACTIVE'
+        && resource.data.ownerUid == requestBefore.ownerUid
+        && requestBefore.status == 'PENDING'
+        && requestAfter.status == 'APPROVED'
+        && requestBefore.sourceAccountId == accountId
+        && requestAfter.openedAccountId == tx.relatedAccountId
+        && requestAfter.transactionId == txId
+        && tx.txId == txId
+        && tx.type == 'SAVING_DEPOSIT'
+        && tx.accountId == accountId
+        && tx.ownerUid == resource.data.ownerUid
+        && tx.amount == amount
+        && tx.credit == false
+        && tx.status == 'SUCCESS'
+        && tx.balanceBefore == resource.data.balance
+        && tx.balanceAfter == request.resource.data.balance
+        && tx.availableBalanceBefore == resource.data.availableBalance
+        && tx.availableBalanceAfter == request.resource.data.availableBalance
+        && request.resource.data.balance == resource.data.balance - amount
+        && request.resource.data.availableBalance == resource.data.availableBalance - amount
+        && request.resource.data.balance >= 0
+        && request.resource.data.availableBalance >= 0
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['balance', 'availableBalance', 'lastTransactionId', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    function validOfficerSavingAccountFromRequestCreate(accountId) {
+      let data = request.resource.data;
+      let requestId = data.savingRequestId is string ? data.savingRequestId : '__invalid__';
+      let requestBefore = get(savingRequestPath(requestId)).data;
+      let requestAfter = getAfter(savingRequestPath(requestId)).data;
+      let rate = get(/databases/$(database)/documents/rates/$(requestBefore.rateId)).data;
+      let tx = getAfter(savingDepositTransactionPath(requestAfter.transactionId)).data;
+      return officer()
+        && data.keys().hasOnly([
+          'ownerUid', 'number', 'type', 'status', 'balance', 'annualRateBps',
+          'rateId', 'termMonths', 'startDate', 'maturityDate', 'savingRequestId',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid == requestBefore.ownerUid
+        && data.number is string && data.number.matches('^[0-9]{12}$')
+        && accountId == 'acc_' + data.number
+        && data.type == 'SAVING'
+        && data.status == 'ACTIVE'
+        && data.balance is int && data.balance == requestBefore.amount
+        && data.rateId == requestBefore.rateId
+        && data.termMonths == requestBefore.termMonths
+        && data.annualRateBps == requestBefore.annualRateBps
+        && data.annualRateBps == rate.annualRateBps
+        && rate.productType == 'SAVING' && rate.active == true && rate.isDemo == true
+        && rate.termMonths == requestBefore.termMonths
+        && data.savingRequestId is string
+        && requestBefore.status == 'PENDING'
+        && requestAfter.status == 'APPROVED'
+        && requestAfter.openedAccountId == accountId
+        && requestAfter.openedAccountNumber == data.number
+        && requestAfter.transactionId == tx.txId
+        && tx.relatedAccountId == accountId
+        && data.startDate is timestamp
+        && data.maturityDate is timestamp
+        && data.maturityDate > data.startDate
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOfficerSavingDepositTransactionCreate(txId) {
+      let data = request.resource.data;
+      let requestId = data.savingRequestId is string ? data.savingRequestId : '__invalid__';
+      let requestBefore = get(savingRequestPath(requestId)).data;
+      let requestAfter = getAfter(savingRequestPath(requestId)).data;
+      let sourceBefore = get(cashAccountPath(data.accountId)).data;
+      let sourceAfter = getAfter(cashAccountPath(data.accountId)).data;
+      let saving = getAfter(cashAccountPath(data.relatedAccountId)).data;
+      let rate = get(/databases/$(database)/documents/rates/$(requestBefore.rateId)).data;
+      return officer()
+        && !exists(savingDepositTransactionPath(txId))
+        && data.keys().hasOnly([
+          'txId', 'ownerUid', 'actorUid', 'actorRole', 'initiatedBy', 'accountId',
+          'accountNumber', 'type', 'credit', 'amount', 'fee', 'status', 'description',
+          'balanceBefore', 'balanceAfter', 'availableBalanceBefore', 'availableBalanceAfter',
+          'relatedAccountId', 'savingRequestId', 'channel', 'isDemo', 'createdAt'
+        ])
+        && data.txId == txId
+        && requestBefore.status == 'PENDING'
+        && requestAfter.status == 'APPROVED'
+        && requestBefore.ownerUid == data.ownerUid
+        && requestBefore.sourceAccountId == data.accountId
+        && requestBefore.amount == data.amount
+        && requestBefore.rateId == rate.rateId
+        && rate.active == true && rate.isDemo == true
+        && rate.productType == 'SAVING'
+        && rate.termMonths == requestBefore.termMonths
+        && rate.annualRateBps == requestBefore.annualRateBps
+        && sourceBefore.ownerUid == data.ownerUid
+        && sourceBefore.type == 'CHECKING'
+        && sourceBefore.status == 'ACTIVE'
+        && sourceBefore.balance is int
+        && sourceBefore.availableBalance is int
+        && sourceBefore.balance >= data.amount
+        && sourceBefore.availableBalance >= data.amount
+        && sourceAfter.balance == sourceBefore.balance - data.amount
+        && sourceAfter.availableBalance == sourceBefore.availableBalance - data.amount
+        && sourceAfter.lastTransactionId == txId
+        && saving.ownerUid == data.ownerUid
+        && saving.type == 'SAVING'
+        && saving.balance == data.amount
+        && saving.savingRequestId == data.savingRequestId
+        && requestAfter.openedAccountId == data.relatedAccountId
+        && requestAfter.openedAccountNumber == saving.number
+        && requestAfter.transactionId == txId
+        && data.actorUid == request.auth.uid
+        && data.actorRole == 'OFFICER'
+        && data.initiatedBy == 'OFFICER'
+        && data.accountNumber == sourceBefore.number
+        && data.type == 'SAVING_DEPOSIT'
+        && data.credit == false
+        && data.amount is int && data.amount >= 100000
+        && data.fee == 0
+        && data.status == 'SUCCESS'
+        && data.description is string
+        && data.description.size() <= 200
+        && data.balanceBefore == sourceBefore.balance
+        && data.balanceAfter == sourceAfter.balance
+        && data.availableBalanceBefore == sourceBefore.availableBalance
+        && data.availableBalanceAfter == sourceAfter.availableBalance
+        && data.relatedAccountId is string
+        && data.channel == 'TDT_DEMO'
+        && data.isDemo == true
+        && data.createdAt == request.time;
+    }
+
+    function validOfficerSavingRequestApproval(requestId) {
+      let before = resource.data;
+      let after = request.resource.data;
+      let sourceBefore = get(cashAccountPath(before.sourceAccountId)).data;
+      let sourceAfter = getAfter(cashAccountPath(before.sourceAccountId)).data;
+      let saving = getAfter(cashAccountPath(after.openedAccountId)).data;
+      let tx = getAfter(savingDepositTransactionPath(after.transactionId)).data;
+      let rate = get(/databases/$(database)/documents/rates/$(before.rateId)).data;
+      return officer()
+        && before.status == 'PENDING'
+        && after.status == 'APPROVED'
+        && after.diff(before).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'updatedAt', 'openedAccountId', 'openedAccountNumber', 'transactionId'
+        ])
+        && after.reviewedBy == request.auth.uid
+        && after.reviewedAt == request.time
+        && after.updatedAt == request.time
+        && after.openedAccountId is string
+        && after.openedAccountNumber is string
+        && after.openedAccountNumber.matches('^[0-9]{12}$')
+        && after.transactionId is string
+        && sourceBefore.ownerUid == before.ownerUid
+        && sourceBefore.type == 'CHECKING'
+        && sourceBefore.status == 'ACTIVE'
+        && sourceBefore.balance >= before.amount
+        && sourceBefore.availableBalance >= before.amount
+        && sourceAfter.balance == sourceBefore.balance - before.amount
+        && sourceAfter.availableBalance == sourceBefore.availableBalance - before.amount
+        && sourceAfter.lastTransactionId == after.transactionId
+        && saving.ownerUid == before.ownerUid
+        && saving.type == 'SAVING'
+        && saving.balance == before.amount
+        && saving.savingRequestId == requestId
+        && saving.number == after.openedAccountNumber
+        && saving.rateId == before.rateId
+        && saving.annualRateBps == before.annualRateBps
+        && rate.annualRateBps == before.annualRateBps
+        && tx.txId == after.transactionId
+        && tx.savingRequestId == requestId
+        && tx.relatedAccountId == after.openedAccountId
+        && tx.amount == before.amount
+        && tx.status == 'SUCCESS'
+        && rate.active == true && rate.isDemo == true
+        && rate.productType == 'SAVING'
+        && rate.termMonths == before.termMonths;
+    }
+
+    function validOfficerSavingRequestRejection() {
+      return officer()
+        && resource.data.status == 'PENDING'
+        && request.resource.data.status == 'REJECTED'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'reviewedBy', 'reviewedAt', 'updatedAt', 'rejectionReason'
+        ])
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.rejectionReason is string
+        && request.resource.data.rejectionReason.size() >= 5
+        && request.resource.data.rejectionReason.size() <= 200;
+    }
+
+    function validOfficerSavingRequestAuditCreate(logId) {
+      let data = request.resource.data;
+      let requestId = data.savingRequestId is string ? data.savingRequestId : '__invalid__';
+      let requestAfter = getAfter(savingRequestPath(requestId)).data;
+      let saving = getAfter(cashAccountPath(requestAfter.openedAccountId)).data;
+      let tx = getAfter(savingDepositTransactionPath(requestAfter.transactionId)).data;
+      return officer()
+        && data.keys().hasOnly([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId',
+          'detail', 'before', 'after', 'createdAt', 'savingRequestId'
+        ])
+        && data.logId == logId
+        && data.actorUid == request.auth.uid
+        && data.actorRole == 'OFFICER'
+        && data.action == 'OPEN_SAVING_FROM_REQUEST'
+        && data.targetType == 'USER'
+        && data.targetId == saving.ownerUid
+        && data.savingRequestId is string
+        && requestAfter.status == 'APPROVED'
+        && requestAfter.openedAccountId == tx.relatedAccountId
+        && requestAfter.openedAccountNumber == saving.number
+        && saving.savingRequestId == data.savingRequestId
+        && data.detail is string && data.detail.size() <= 300
+        && data.before is map && data.after is map
+        && data.before.checkingBalance == tx.balanceBefore
+        && data.after.checkingBalance == tx.balanceAfter
+        && data.after.savingAccountId == tx.relatedAccountId
+        && data.after.amount == tx.amount
+        && data.createdAt == request.time;
+    }
+
+    function validOfficerSavingRequestRejectionAuditCreate(logId) {
+      let data = request.resource.data;
+      let requestId = data.savingRequestId is string ? data.savingRequestId : '__invalid__';
+      let requestAfter = getAfter(savingRequestPath(requestId)).data;
+      return officer()
+        && data.keys().hasOnly([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId',
+          'detail', 'before', 'after', 'createdAt', 'savingRequestId'
+        ])
+        && data.logId == logId
+        && data.actorUid == request.auth.uid
+        && data.actorRole == 'OFFICER'
+        && data.action == 'REJECT_SAVING_REQUEST'
+        && data.targetType == 'USER'
+        && data.targetId == requestAfter.ownerUid
+        && data.savingRequestId == requestId
+        && requestAfter.status == 'REJECTED'
+        && requestAfter.reviewedBy == request.auth.uid
+        && requestAfter.reviewedAt == request.time
+        && data.detail is string && data.detail.size() >= 5 && data.detail.size() <= 200
+        && data.before is map && data.before.status == 'PENDING'
+        && data.after is map && data.after.status == 'REJECTED'
+        && data.after.rejectionReason == requestAfter.rejectionReason
+        && data.createdAt == request.time;
+    }
+
     function validOfficerLoginLookupCreate(lookupId) {
       let data = request.resource.data;
       return officer()
@@ -1496,19 +1764,64 @@ service cloud.firestore {
       allow list, update, delete: if false;
     }
 
+    // Customer saving requests. Funds move only in the Officer's atomic approval batch.
+    match /saving_requests/{requestId} {
+      allow create: if activeUser()
+        && currentUser().role == 'CUSTOMER'
+        && request.resource.data.keys().hasOnly([
+          'ownerUid', 'sourceAccountId', 'sourceAccountNumber', 'amount',
+          'termMonths', 'rateId', 'annualRateBps', 'status', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.sourceAccountId is string
+        && request.resource.data.sourceAccountNumber is string
+        && request.resource.data.sourceAccountNumber == get(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId)).data.number
+        && request.resource.data.amount is int
+        && request.resource.data.amount >= 100000
+        && request.resource.data.termMonths in [1, 3, 6, 12]
+        && request.resource.data.rateId is string
+        && request.resource.data.annualRateBps is int
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && exists(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId))
+        && get(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId)).data.ownerUid == request.auth.uid
+        && get(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId)).data.type == 'CHECKING'
+        && get(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId)).data.status == 'ACTIVE'
+        && request.resource.data.amount <= get(/databases/$(database)/documents/accounts/$(request.resource.data.sourceAccountId)).data.availableBalance
+        && exists(/databases/$(database)/documents/rates/$(request.resource.data.rateId))
+        && get(/databases/$(database)/documents/rates/$(request.resource.data.rateId)).data.productType == 'SAVING'
+        && get(/databases/$(database)/documents/rates/$(request.resource.data.rateId)).data.active == true
+        && get(/databases/$(database)/documents/rates/$(request.resource.data.rateId)).data.isDemo == true
+        && get(/databases/$(database)/documents/rates/$(request.resource.data.rateId)).data.termMonths == request.resource.data.termMonths
+        && get(/databases/$(database)/documents/rates/$(request.resource.data.rateId)).data.annualRateBps == request.resource.data.annualRateBps;
+      allow get, list: if officer() || (activeUser() && resource.data.ownerUid == request.auth.uid);
+      allow update: if request.resource.data.status == 'APPROVED'
+        ? validOfficerSavingRequestApproval(requestId)
+        : request.resource.data.status == 'REJECTED'
+          ? validOfficerSavingRequestRejection()
+          : false;
+      allow delete: if false;
+    }
+
     // Root-level account documents follow the approved ERD.
-    // Only an ACTIVE demo Checking account may change through a valid T25, T26 or T31 demo ledger pair.
+    // Checking updates require a valid customer ledger pair or an atomic Officer-approved savings-opening batch.
     match /accounts/{accountId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create: if validOfficerCheckingAccountCreate(accountId)
-        || validOfficerSavingAccountCreate(accountId)
-        || validOfficerMortgageAccountCreate(accountId);
+      allow create: if request.resource.data.type == 'CHECKING'
+        ? validOfficerCheckingAccountCreate(accountId)
+        : request.resource.data.type == 'SAVING'
+          ? validOfficerSavingAccountFromRequestCreate(accountId)
+          : request.resource.data.type == 'MORTGAGE'
+            ? validOfficerMortgageAccountCreate(accountId)
+            : false;
       allow delete: if false;
-      allow update: if activeUser()
+      allow update: if (activeUser()
         && currentUser().role == 'CUSTOMER'
         && request.resource.data.lastTransactionId is string
-        && validDemoCustomerAccountUpdate(accountId, request.resource.data.lastTransactionId);
+        && validDemoCustomerAccountUpdate(accountId, request.resource.data.lastTransactionId))
+        || validOfficerSavingRequestDebitAccountUpdate(accountId);
     }
 
     // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
@@ -1518,11 +1831,13 @@ service cloud.firestore {
       allow list, update, delete: if false;
     }
 
-    // Immutable ledger. Only narrowly validated T25/T26/T31 demo client writes are allowed; all other client mutations are denied.
+    // Immutable ledger. Customer demo flows and Officer-approved savings deposits use separate strict validators.
     match /transactions/{txId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create: if validDemoCustomerTransactionCreate(txId);
+      allow create: if request.resource.data.type == 'SAVING_DEPOSIT'
+        ? validOfficerSavingDepositTransactionCreate(txId)
+        : validDemoCustomerTransactionCreate(txId);
       allow update, delete: if false;
     }
 
@@ -1676,8 +1991,11 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow get, list: if officer();
-      allow create: if validSavingRateAuditCreate(logId)
-        || validOfficerCreateCustomerAudit(logId);
+      allow create: if request.resource.data.action == 'OPEN_SAVING_FROM_REQUEST'
+        ? validOfficerSavingRequestAuditCreate(logId)
+        : request.resource.data.action == 'REJECT_SAVING_REQUEST'
+          ? validOfficerSavingRequestRejectionAuditCreate(logId)
+          : validSavingRateAuditCreate(logId) || validOfficerCreateCustomerAudit(logId);
       allow update, delete: if false;
     }
 
