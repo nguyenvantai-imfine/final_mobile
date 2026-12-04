@@ -4127,3 +4127,14 @@ git pull origin feature/tv1-phase-1
 ```
 
 On device, open **Customer → Thông tin cá nhân → Cài đặt bảo mật và eKYC**. Confirm the consent screen appears, grant Camera permission, capture a selfie, submit it, and verify the app reports that the face record is pending Officer review. Then sign in as Officer and confirm the same customer appears in the pending review queue and can be approved/rejected.
+
+
+---
+
+## T44 — Transaction face-challenge action label (2026-12-04)
+
+- Changed only the primary action label in `CustomerEkycFaceActivity` when the Activity is launched with `PURPOSE_TRANSACTION_AUTH`: it now displays **“Xác nhận”** instead of **“Chụp ảnh và lưu tạm trên thiết bị”**.
+- Kept the original `ekyc_face_continue` label for the other shared Activity purposes, including Officer-assisted registration.
+- The click handler and capture/result behavior are unchanged: completing the face challenge and tapping the action still performs the existing temporary capture and returns the existing transaction face-check result.
+- Files changed: `activity_customer_ekyc_face.xml`, `CustomerEkycFaceActivity.java`, `strings.xml`, and this progress record.
+- Validation: source-level checks only. Android Gradle build, unit tests, and on-device transaction flow have not been run in this editing session.

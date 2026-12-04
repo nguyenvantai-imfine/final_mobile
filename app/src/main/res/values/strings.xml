@@ -1420,6 +1420,7 @@
     <string name="ekyc_face_anti_spoof">Xác minh danh tính</string>
     <string name="ekyc_face_pass">Chưa xác minh</string>
     <string name="ekyc_face_continue">Chụp ảnh và lưu tạm trên thiết bị</string>
+    <string name="face_challenge_confirm">Xác nhận</string>
     <string name="ekyc_face_retake">Chụp lại ảnh</string>
     <string name="ekyc_face_footer_note">Ảnh chỉ được lưu tạm trong bộ nhớ đệm riêng của ứng dụng và sẽ bị xóa khi đóng màn hình. Hồ sơ chưa được gửi lên máy chủ.</string>
 

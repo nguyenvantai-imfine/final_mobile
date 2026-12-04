@@ -183,6 +183,10 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                 : "Chưa đối chiếu CCCD hoặc danh tính");
         tvCameraBadge.setText("Đang mở camera");
         if (transactionAuthorizationMode) {
+            TextView captureAction = findViewById(R.id.tv_face_capture_action);
+            if (captureAction != null) {
+                captureAction.setText(R.string.face_challenge_confirm);
+            }
             TextView title = findViewById(R.id.tv_face_customer_name);
             if (title != null) title.setText("Xác thực giao dịch giá trị cao (demo)");
             tvCustomerCccd.setText("Kiểm tra thao tác khuôn mặt • Không xác minh danh tính");
