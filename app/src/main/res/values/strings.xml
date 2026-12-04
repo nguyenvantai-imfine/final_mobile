@@ -238,7 +238,7 @@
     <string name="transaction_amount_2">+6,800,000 đ</string>
     <string name="logout_dialog_title">Đăng xuất tài khoản?</string>
     <string name="logout_dialog_desc">Bạn sẽ cần đăng nhập lại hoặc xác thực sinh trắc học (FaceID / Vân tay) cho lần truy cập tiếp theo. Bạn có chắc chắn muốn đăng xuất phiên làm việc này?</string>
-    <string name="logout_security_note">Tài khoản tai.nv@tdtu.edu.vn sẽ được ngắt kết nối an toàn.</string>
+    <string name="logout_security_note">Phiên làm việc của bạn sẽ được ngắt kết nối an toàn.</string>
     <string name="cancel_button">Hủy bỏ</string>
     <string name="logout_button">Đăng xuất</string>
 

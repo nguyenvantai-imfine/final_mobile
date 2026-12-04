@@ -1,5 +1,6 @@
 package com.example.ck_mobile.ui.officer;
 
+import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageView;
@@ -20,11 +21,14 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
 
 public class OfficerEkycReviewActivity extends BaseSecureActivity {
@@ -115,30 +119,68 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         setDecisionButtonsEnabled(false);
     }
 
+    private ListenerRegistration pendingListener;
+    private final List<DocumentSnapshot> pendingFaces = new ArrayList<>();
+    private int currentIndex = 0;
+
     private void loadSelectedCustomer() {
         if (customerUid != null && !customerUid.trim().isEmpty()) {
             loadProfile(customerUid);
             return;
         }
-        FirebaseFirestore.getInstance().collection(COLLECTION)
+        listenPendingApplications();
+    }
+
+    private void listenPendingApplications() {
+        if (pendingListener != null) {
+            pendingListener.remove();
+        }
+        pendingListener = FirebaseFirestore.getInstance().collection(COLLECTION)
                 .whereEqualTo("kycStatus", "PENDING_REVIEW")
-                .limit(1)
-                .get()
-                .addOnSuccessListener(snapshot -> {
+                .addSnapshotListener((querySnapshot, error) -> {
                     if (isFinishing() || isDestroyed()) return;
-                    if (snapshot.isEmpty()) {
-                        setText(tvStatus, "Không có hồ sơ khuôn mặt đang chờ duyệt.");
-                        setText(tvApplicant, "Danh sách hiện không có hồ sơ PENDING_REVIEW.");
+                    if (error != null) {
+                        setText(tvStatus, "Không tải được danh sách hồ sơ khuôn mặt.");
                         return;
                     }
-                    customerUid = snapshot.getDocuments().get(0).getId();
+                    pendingFaces.clear();
+                    if (querySnapshot != null && !querySnapshot.isEmpty()) {
+                        pendingFaces.addAll(querySnapshot.getDocuments());
+                    }
+
+                    if (pendingFaces.isEmpty()) {
+                        setInitialState();
+                        setText(tvStatus, "Không có hồ sơ khuôn mặt nào đang chờ duyệt.");
+                        setText(tvApplicant, "Danh sách hiện không có hồ sơ PENDING_REVIEW.");
+                        if (ivSelfie != null) ivSelfie.setImageDrawable(null);
+                        setDecisionButtonsEnabled(false);
+                        return;
+                    }
+
+                    if (currentIndex >= pendingFaces.size()) {
+                        currentIndex = 0;
+                    }
+
+                    DocumentSnapshot currentDoc = pendingFaces.get(currentIndex);
+                    customerUid = currentDoc.getId();
+                    updateCounterLabel();
                     loadProfile(customerUid);
-                })
-                .addOnFailureListener(error -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    setText(tvStatus, "Không tải được danh sách hồ sơ khuôn mặt.");
-                    Toast.makeText(this, safeMessage(error), Toast.LENGTH_LONG).show();
                 });
+    }
+
+    private void updateCounterLabel() {
+        if (tvNeedsReview != null) {
+            tvNeedsReview.setText("Hồ sơ chờ duyệt (" + (currentIndex + 1) + " / " + pendingFaces.size() + ")");
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (pendingListener != null) {
+            pendingListener.remove();
+            pendingListener = null;
+        }
     }
 
     private void loadProfile(String uid) {
@@ -185,7 +227,7 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         setText(tvSubmittedAt, "Thời gian gửi: " + formatDate(submitted));
 
         String base64 = face.getString("faceBase64");
-        android.graphics.Bitmap bitmap = FaceFirestoreRepository.decodeFaceBase64(base64);
+        Bitmap bitmap = FaceFirestoreRepository.decodeFaceBase64(base64);
         if (bitmap == null) {
             faceImageLoaded = false;
             setText(tvSelfieStatus, "Ảnh Base64 trống, quá lớn hoặc không giải mã được.");
@@ -267,11 +309,12 @@ public class OfficerEkycReviewActivity extends BaseSecureActivity {
         batch.commit()
                 .addOnSuccessListener(unused -> {
                     if (isFinishing() || isDestroyed()) return;
+                    decisionInProgress = false;
+                    if (etReviewNote != null) etReviewNote.setText("");
                     Toast.makeText(this,
                             "Đã " + ("APPROVED".equals(decision) ? "phê duyệt" : "từ chối")
                                     + " hồ sơ khuôn mặt.",
                             Toast.LENGTH_LONG).show();
-                    finish();
                 })
                 .addOnFailureListener(error -> {
                     decisionInProgress = false;

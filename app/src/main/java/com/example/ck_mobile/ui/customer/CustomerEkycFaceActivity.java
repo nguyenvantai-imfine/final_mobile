@@ -3,6 +3,8 @@ package com.example.ck_mobile.ui.customer;
 import android.Manifest;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Rect;
+import android.media.Image;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -51,6 +53,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     public static final String EXTRA_PURPOSE = "face_challenge_purpose";
     public static final String PURPOSE_TRANSACTION_AUTH = "TRANSACTION_AUTH";
     public static final String PURPOSE_OFFICER_KYC_REGISTRATION = "OFFICER_KYC_REGISTRATION";
+    public static final String PURPOSE_LOGIN = "LOGIN";
     public static final String EXTRA_FACE_VERIFIED = "face_verified";
     public static final String EXTRA_FACE_CHECKED_AT = "face_checked_at";
     public static final String EXTRA_TARGET_CUSTOMER_UID = "face_target_customer_uid";
@@ -84,9 +87,17 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private volatile String lastUiKey = "";
     private boolean transactionAuthorizationMode;
     private boolean officerRegistrationMode;
+    private boolean loginMode;
     private boolean preserveCapturedImageForCaller;
     private String targetCustomerUid;
     private String targetCustomerName;
+
+    @Override
+    protected boolean allowUnauthenticatedSession() {
+        String capturePurpose = getIntent() != null ? getIntent().getStringExtra(EXTRA_PURPOSE) : null;
+        return PURPOSE_LOGIN.equals(capturePurpose)
+                || PURPOSE_TRANSACTION_AUTH.equals(capturePurpose);
+    }
 
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -131,6 +142,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         setContentView(R.layout.activity_customer_ekyc_face);
         AuthSessionHelper.applySystemBarInsets(findViewById(android.R.id.content));
         String capturePurpose = getIntent().getStringExtra(EXTRA_PURPOSE);
+        loginMode = PURPOSE_LOGIN.equals(capturePurpose);
         transactionAuthorizationMode = PURPOSE_TRANSACTION_AUTH.equals(capturePurpose);
         officerRegistrationMode = PURPOSE_OFFICER_KYC_REGISTRATION.equals(capturePurpose)
                 && getIntent().getStringExtra(EXTRA_TARGET_CUSTOMER_UID) != null
@@ -180,9 +192,17 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         tvChallengeResult.setText("Chưa hoàn thành");
         tvIdentityResult.setText(transactionAuthorizationMode
                 ? "Chưa hoàn tất kiểm tra khuôn mặt cho giao dịch"
-                : "Chưa đối chiếu CCCD hoặc danh tính");
+                : (loginMode ? "Chưa xác thực sinh trắc học để đăng nhập" : "Chưa đối chiếu CCCD hoặc danh tính"));
         tvCameraBadge.setText("Đang mở camera");
-        if (transactionAuthorizationMode) {
+        if (loginMode) {
+            TextView captureAction = findViewById(R.id.tv_face_capture_action);
+            if (captureAction != null) {
+                captureAction.setText("Đăng nhập bằng Sinh trắc học");
+            }
+            TextView title = findViewById(R.id.tv_face_customer_name);
+            if (title != null) title.setText("Đăng nhập Sinh trắc học eKYC");
+            tvCustomerCccd.setText("Xác thực thao tác khuôn mặt Face Liveness để đăng nhập");
+        } else if (transactionAuthorizationMode) {
             TextView captureAction = findViewById(R.id.tv_face_capture_action);
             if (captureAction != null) {
                 captureAction.setText(R.string.face_challenge_confirm);
@@ -309,7 +329,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
             return;
         }
 
-        android.media.Image mediaImage = imageProxy.getImage();
+        Image mediaImage = imageProxy.getImage();
         if (mediaImage == null || faceDetector == null) {
             imageProxy.close();
             processingFrame.set(false);
@@ -362,7 +382,7 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         int orientedHeight = (rotation == 90 || rotation == 270)
                 ? imageProxy.getWidth() : imageProxy.getHeight();
 
-        android.graphics.Rect bounds = face.getBoundingBox();
+        Rect bounds = face.getBoundingBox();
         float widthRatio = bounds.width() / (float) Math.max(1, orientedWidth);
         float centerX = bounds.exactCenterX() / (float) Math.max(1, orientedWidth);
         float centerY = bounds.exactCenterY() / (float) Math.max(1, orientedHeight);
@@ -457,13 +477,17 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
 
                         if (officerRegistrationMode) {
                             processAndSaveFaceImage(outputFile);
-                        } else if (transactionAuthorizationMode) {
+                        } else if (transactionAuthorizationMode || loginMode) {
                             Intent result = new Intent();
                             result.putExtra(EXTRA_FACE_VERIFIED, true);
                             result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
+                            result.putExtra(EXTRA_FACE_CHALLENGE_PASSED, true);
+                            if (targetCustomerUid != null) {
+                                result.putExtra(EXTRA_TARGET_CUSTOMER_UID, targetCustomerUid);
+                            }
                             setResult(RESULT_OK, result);
                             Toast.makeText(CustomerEkycFaceActivity.this,
-                                    "Kiểm tra khuôn mặt demo thành công. Tiếp tục xác nhận giao dịch.",
+                                    loginMode ? "Xác thực sinh trắc học eKYC thành công!" : "Kiểm tra khuôn mặt demo thành công. Tiếp tục xác nhận giao dịch.",
                                     Toast.LENGTH_LONG).show();
                             finish();
                         } else {

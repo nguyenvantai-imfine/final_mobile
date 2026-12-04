@@ -17,7 +17,9 @@ import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.FinancialCalculator;
+import com.example.ck_mobile.utils.SessionManager;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentSnapshot;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -119,13 +121,13 @@ public class CustomerMainActivity extends BaseSecureActivity {
 
     private void loadHomeData() {
         FirebaseUser user = auth.getCurrentUser();
-        if (user == null) return;
-        String uid = user.getUid();
+        String uid = user != null ? user.getUid() : SessionManager.getInstance(this).getActiveCustomerUid();
+        if (uid == null || uid.trim().isEmpty()) return;
 
         bankDataRepository.getProfile(uid, new BankDataRepository.ProfileCallback() {
             @Override
-            public void onSuccess(com.google.firebase.firestore.DocumentSnapshot profile,
-                                  com.google.firebase.firestore.DocumentSnapshot kyc) {
+            public void onSuccess(DocumentSnapshot profile,
+                                  DocumentSnapshot kyc) {
                 if (isFinishing() || isDestroyed()) return;
                 String name = profile.getString("fullName");
                 tvCustomerName.setText(name == null || name.trim().isEmpty()

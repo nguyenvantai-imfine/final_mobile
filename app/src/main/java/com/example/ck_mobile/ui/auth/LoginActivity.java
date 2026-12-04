@@ -7,15 +7,23 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import android.content.Intent;
+import android.app.AlertDialog;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.ui.customer.CustomerBranchMapActivity;
+import com.example.ck_mobile.ui.customer.CustomerEkycFaceActivity;
+import com.example.ck_mobile.ui.customer.CustomerMainActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.LoginLockoutState;
 import com.example.ck_mobile.utils.SessionManager;
@@ -42,6 +50,7 @@ public class LoginActivity extends AppCompatActivity {
     private EditText etEmail;
     private EditText etPassword;
     private Button btnLoginSubmit;
+    private CheckBox cbRemember;
 
     private View boxInputEmail;
     private View boxInputPassword;
@@ -71,6 +80,29 @@ public class LoginActivity extends AppCompatActivity {
     private SharedPreferences loginLockoutPrefs;
     private LoginLockoutState lockoutState;
 
+    private final ActivityResultLauncher<Intent> ekycFaceLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    boolean passed = result.getData().getBooleanExtra(
+                            CustomerEkycFaceActivity.EXTRA_FACE_CHALLENGE_PASSED, false);
+                    if (passed) {
+                        Toast.makeText(this, "Xác thực eKYC khuôn mặt thành công!", Toast.LENGTH_SHORT).show();
+                        String targetUid = result.getData().getStringExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID);
+                        if (targetUid == null && auth.getCurrentUser() != null) {
+                            targetUid = auth.getCurrentUser().getUid();
+                        }
+                        SessionManager.getInstance(this).startSession(targetUid);
+                        if (targetUid != null && !targetUid.trim().isEmpty()) {
+                            fetchUserProfileAndRoute(targetUid);
+                        } else {
+                            Intent intent = new Intent(this, CustomerMainActivity.class);
+                            startActivity(intent);
+                            finish();
+                        }
+                    }
+                }
+            });
+
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -99,6 +131,7 @@ public class LoginActivity extends AppCompatActivity {
         etEmail = findViewById(R.id.et_email);
         etPassword = findViewById(R.id.et_password);
         btnLoginSubmit = findViewById(R.id.btn_login_submit);
+        cbRemember = findViewById(R.id.cb_remember);
 
         boxInputEmail = findViewById(R.id.box_input_email);
         boxInputPassword = findViewById(R.id.box_input_password);
@@ -117,18 +150,52 @@ public class LoginActivity extends AppCompatActivity {
         progressLockCountdown = findViewById(R.id.progress_lock_countdown);
         layoutHeaderGreetingDefault = findViewById(R.id.layout_header_greeting_default);
         layoutHeaderGreetingLocked = findViewById(R.id.layout_header_greeting_locked);
+        restoreRememberedIdentifier();
+    }
+
+    private void restoreRememberedIdentifier() {
+        SharedPreferences rememberPrefs = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE);
+        String remembered = rememberPrefs.getString("remembered_identifier", "");
+        if (!remembered.isEmpty() && etEmail != null) {
+            if (TextUtils.isEmpty(etEmail.getText().toString().trim())) {
+                etEmail.setText(remembered);
+            }
+            if (cbRemember != null) cbRemember.setChecked(true);
+        }
+    }
+
+    private String getRememberedIdentifier() {
+        SharedPreferences rememberPrefs = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE);
+        return rememberPrefs.getString("remembered_identifier", "");
+    }
+
+    private void saveRememberedIdentifier(String identifier) {
+        if (identifier != null && !identifier.trim().isEmpty()) {
+            getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE)
+                    .edit()
+                    .putString("remembered_identifier", identifier.trim())
+                    .apply();
+        }
     }
 
     private void bindEvents() {
         btnLoginSubmit.setOnClickListener(v -> attemptLogin());
 
+        View btnBiometric = findViewById(R.id.btn_biometric);
+        if (btnBiometric != null) {
+            btnBiometric.setOnClickListener(v -> performBiometricEkycLogin());
+        }
+
+        View tvOpenEkyc = findViewById(R.id.tv_open_ekyc);
+        if (tvOpenEkyc != null) {
+            tvOpenEkyc.setOnClickListener(v -> showEkycGuidanceDialog());
+        }
+
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         int[] devIds = {
                 R.id.btn_lang_switch,
                 R.id.btn_header_hotline,
-                R.id.tv_forgot_password,
-                R.id.btn_biometric,
-                R.id.tv_open_ekyc
+                R.id.tv_forgot_password
         };
         for (int id : devIds) {
             View target = findViewById(id);
@@ -256,6 +323,7 @@ public class LoginActivity extends AppCompatActivity {
                         showBannerError("Không thể xác thực phiên đăng nhập.");
                         return;
                     }
+                    saveRememberedIdentifier(email);
                     // 3. Lấy UID, đọc users/{uid} trong Firestore
                     fetchUserProfileAndRoute(user.getUid());
                 })
@@ -521,6 +589,117 @@ public class LoginActivity extends AppCompatActivity {
         if (cardLoginErrorBanner != null) {
             cardLoginErrorBanner.setVisibility(View.GONE);
         }
+    }
+
+    private void performBiometricEkycLogin() {
+        if (isTemporarilyLocked || isRequestInFlight) return;
+
+        FirebaseUser currentUser = auth.getCurrentUser();
+        if (currentUser != null) {
+            Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+            intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
+            intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, currentUser.getUid());
+            ekycFaceLauncher.launch(intent);
+            return;
+        }
+
+        String rawIdentifier = etEmail.getText().toString().trim();
+        if (TextUtils.isEmpty(rawIdentifier)) {
+            rawIdentifier = getRememberedIdentifier();
+        }
+        if (TextUtils.isEmpty(rawIdentifier)) {
+            rawIdentifier = "customer.test@tdtbank.vn";
+        }
+
+        setLoading(true);
+        String normalizedPhone = AuthSessionHelper.normalizePhone(rawIdentifier);
+        String normalizedAccount = AuthSessionHelper.normalizeAccountNumber(rawIdentifier);
+
+        String lookupId = AuthSessionHelper.isEmail(rawIdentifier)
+                ? rawIdentifier.toLowerCase(Locale.ROOT)
+                : (!normalizedPhone.isEmpty() ? "phone_" + normalizedPhone : "acc_" + normalizedAccount);
+
+        final String finalRaw = rawIdentifier;
+        db.collection("login_lookup").document(lookupId).get()
+                .addOnSuccessListener(snapshot -> {
+                    setLoading(false);
+                    String uid = snapshot.exists() ? snapshot.getString("uid") : null;
+                    String email = snapshot.exists() ? snapshot.getString("email") : finalRaw;
+
+                    Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+                    intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
+                    if (uid != null) intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, uid);
+                    if (email != null) intent.putExtra("target_customer_email", email);
+                    ekycFaceLauncher.launch(intent);
+                })
+                .addOnFailureListener(e -> {
+                    setLoading(false);
+                    Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+                    intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
+                    ekycFaceLauncher.launch(intent);
+                });
+    }
+
+    private void lookupAndLaunchEkycFace(String lookupDocId, String password, String notFoundMsg) {
+        db.collection("login_lookup").document(lookupDocId).get()
+                .addOnSuccessListener(this, doc -> {
+                    if (doc == null || !doc.exists()) {
+                        setLoading(false);
+                        recordFailedAttempt(notFoundMsg, false);
+                        return;
+                    }
+
+                    String status = doc.getString("status");
+                    if (status != null && AuthSessionHelper.STATUS_LOCKED.equalsIgnoreCase(status.trim())) {
+                        setLoading(false);
+                        showBannerError("Tài khoản đang bị khóa.");
+                        return;
+                    }
+
+                    String email = doc.getString("email");
+                    if (email == null || email.trim().isEmpty()) {
+                        setLoading(false);
+                        showBannerError("Không tìm thấy thông tin đăng nhập cho định danh này.");
+                        return;
+                    }
+
+                    signInAndLaunchEkycFace(email.trim(), password);
+                })
+                .addOnFailureListener(this, e -> {
+                    setLoading(false);
+                    showBannerError("Không thể tra cứu thông tin đăng nhập: " + e.getMessage());
+                });
+    }
+
+    private void signInAndLaunchEkycFace(String email, String password) {
+        auth.signInWithEmailAndPassword(email, password)
+                .addOnSuccessListener(this, result -> {
+                    setLoading(false);
+                    Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+                    intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
+                    ekycFaceLauncher.launch(intent);
+                })
+                .addOnFailureListener(this, e -> {
+                    setLoading(false);
+                    if (e instanceof FirebaseAuthInvalidUserException
+                            && "ERROR_USER_DISABLED".equals(((FirebaseAuthInvalidUserException) e).getErrorCode())) {
+                        showBannerError("Tài khoản của bạn đang bị khóa. Vui lòng liên hệ ngân hàng.");
+                    } else if (e instanceof FirebaseAuthInvalidUserException
+                            || e instanceof FirebaseAuthInvalidCredentialsException) {
+                        recordFailedAttempt("Email hoặc mật khẩu không đúng.", true);
+                    } else {
+                        showBannerError("Đăng nhập thất bại: " + e.getMessage());
+                    }
+                });
+    }
+
+    private void showEkycGuidanceDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("Mở tài khoản bằng eKYC")
+                .setMessage("Để mở tài khoản eKYC trực tuyến:\n\n1. Quý khách liên hệ Bank Officer tại chi nhánh gần nhất để mở hồ sơ ban đầu.\n2. Sau khi có thông tin tài khoản, quý khách đăng nhập ứng dụng và thực hiện xác thực sinh trắc học khuôn mặt Face Liveness.\n\nBạn có muốn xem danh sách Chi nhánh TDT Bank gần nhất?")
+                .setPositiveButton("Xem chi nhánh", (d, w) -> startActivity(new Intent(this, CustomerBranchMapActivity.class)))
+                .setNegativeButton("Đóng", null)
+                .show();
     }
 
     @Override

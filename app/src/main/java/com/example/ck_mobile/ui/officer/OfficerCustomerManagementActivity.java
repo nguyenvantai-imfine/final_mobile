@@ -1,6 +1,7 @@
 package com.example.ck_mobile.ui.officer;
 
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -21,6 +22,8 @@ import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.functions.FirebaseFunctions;
 
 import java.util.ArrayList;
@@ -38,6 +41,17 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
     private TextView tvFilterLockedCount;
     private TextView tvFilterPendingCount;
     private EditText searchInput;
+    private View chipFilterAll;
+    private View chipFilterActive;
+    private View chipFilterLocked;
+    private View chipFilterPending;
+
+    private static final int FILTER_ALL = 0;
+    private static final int FILTER_ACTIVE = 1;
+    private static final int FILTER_LOCKED = 2;
+    private static final int FILTER_PENDING = 3;
+    private int currentFilterMode = FILTER_ALL;
+
     private final List<BankDataRepository.CustomerRecord> allCustomers = new ArrayList<>();
 
     @Override
@@ -57,6 +71,16 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         tvFilterActiveCount = findViewById(R.id.tv_customer_filter_active_count);
         tvFilterLockedCount = findViewById(R.id.tv_customer_filter_locked_count);
         tvFilterPendingCount = findViewById(R.id.tv_customer_filter_pending_count);
+        chipFilterAll = findViewById(R.id.chip_filter_all);
+        chipFilterActive = findViewById(R.id.chip_filter_active);
+        chipFilterLocked = findViewById(R.id.chip_filter_locked);
+        chipFilterPending = findViewById(R.id.chip_filter_pending);
+
+        if (chipFilterAll != null) chipFilterAll.setOnClickListener(v -> selectFilter(FILTER_ALL));
+        if (chipFilterActive != null) chipFilterActive.setOnClickListener(v -> selectFilter(FILTER_ACTIVE));
+        if (chipFilterLocked != null) chipFilterLocked.setOnClickListener(v -> selectFilter(FILTER_LOCKED));
+        if (chipFilterPending != null) chipFilterPending.setOnClickListener(v -> selectFilter(FILTER_PENDING));
+
         searchInput = findViewById(R.id.search_input);
         if (resultsContainer != null) resultsContainer.removeAllViews();
         if (tvTotalCount != null) tvTotalCount.setText("Đang tải...");
@@ -124,6 +148,20 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         });
     }
 
+    private void selectFilter(int mode) {
+        currentFilterMode = mode;
+        updateFilterChipStyles();
+        String query = searchInput == null ? "" : searchInput.getText().toString();
+        renderCustomers(query);
+    }
+
+    private void updateFilterChipStyles() {
+        if (chipFilterAll != null) chipFilterAll.setBackgroundResource(currentFilterMode == FILTER_ALL ? R.drawable.bg_filter_active : R.drawable.bg_filter_inactive);
+        if (chipFilterActive != null) chipFilterActive.setBackgroundResource(currentFilterMode == FILTER_ACTIVE ? R.drawable.bg_filter_active : R.drawable.bg_filter_inactive);
+        if (chipFilterLocked != null) chipFilterLocked.setBackgroundResource(currentFilterMode == FILTER_LOCKED ? R.drawable.bg_filter_active : R.drawable.bg_filter_inactive);
+        if (chipFilterPending != null) chipFilterPending.setBackgroundResource(currentFilterMode == FILTER_PENDING ? R.drawable.bg_filter_active : R.drawable.bg_filter_inactive);
+    }
+
     private void addCreateCustomerButton() {
         if (resultsContainer == null) return;
         MaterialButton createButton = new MaterialButton(this);
@@ -144,13 +182,19 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
             String searchable = (customer.fullName + " " + customer.phone + " "
                     + customer.email + " " + customer.accountNumber).toLowerCase(Locale.ROOT);
             if (!query.isEmpty() && !searchable.contains(query)) continue;
+
+            // Apply filter mode
+            if (currentFilterMode == FILTER_ACTIVE && !"ACTIVE".equalsIgnoreCase(customer.status)) continue;
+            if (currentFilterMode == FILTER_LOCKED && !"LOCKED".equalsIgnoreCase(customer.status)) continue;
+            if (currentFilterMode == FILTER_PENDING && !"PENDING".equalsIgnoreCase(customer.kycStatus) && !"PENDING_REVIEW".equalsIgnoreCase(customer.kycStatus)) continue;
+
             resultsContainer.addView(createCustomerCard(customer));
             visible++;
         }
         if (visible == 0) {
             addMessage(allCustomers.isEmpty()
                     ? "Firestore chưa có khách hàng nào."
-                    : "Không tìm thấy khách hàng phù hợp.");
+                    : "Không tìm thấy khách hàng phù hợp với bộ lọc.");
         }
     }
 
@@ -172,7 +216,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         name.setText(customer.fullName);
         name.setTextColor(ContextCompat.getColor(this, R.color.tdt_text_primary));
         name.setTextSize(16);
-        name.setTypeface(null, android.graphics.Typeface.BOLD);
+        name.setTypeface(null, Typeface.BOLD);
         content.addView(name);
 
         addDetail(content, "Điện thoại: " + customer.phone);
@@ -240,16 +284,18 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                 .setNegativeButton("Hủy", null)
                 .setPositiveButton("Lưu", (dialog, which) -> {
                     Map<String, Object> data = new HashMap<>();
-                    data.put("uid", customer.uid);
                     data.put("fullName", name.getText().toString().trim());
-                    data.put("email", email.getText().toString().trim());
                     data.put("phone", phone.getText().toString().trim());
                     data.put("address", address.getText().toString().trim());
-                    FirebaseFunctions.getInstance("asia-southeast1").getHttpsCallable("updateOfficerCustomer")
-                            .call(data).addOnSuccessListener(result -> {
+                    data.put("updatedAt", FieldValue.serverTimestamp());
+
+                    FirebaseFirestore.getInstance().collection("users").document(customer.uid)
+                            .update(data)
+                            .addOnSuccessListener(result -> {
                                 Toast.makeText(this, "Đã cập nhật hồ sơ khách hàng.", Toast.LENGTH_SHORT).show();
                                 loadCustomers();
-                            }).addOnFailureListener(error ->
+                            })
+                            .addOnFailureListener(error ->
                                     Toast.makeText(this, "Cập nhật thất bại: " + error.getMessage(), Toast.LENGTH_LONG).show());
                 }).show();
     }
@@ -271,14 +317,18 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                         return;
                     }
                     Map<String, Object> data = new HashMap<>();
-                    data.put("uid", customer.uid);
                     data.put("status", locking ? "LOCKED" : "ACTIVE");
-                    data.put("reason", note);
-                    FirebaseFunctions.getInstance("asia-southeast1").getHttpsCallable("setOfficerCustomerStatus")
-                            .call(data).addOnSuccessListener(result -> {
+                    data.put("statusReason", note);
+                    data.put("statusChangedAt", FieldValue.serverTimestamp());
+                    data.put("updatedAt", FieldValue.serverTimestamp());
+
+                    FirebaseFirestore.getInstance().collection("users").document(customer.uid)
+                            .update(data)
+                            .addOnSuccessListener(result -> {
                                 Toast.makeText(this, locking ? "Đã khóa khách hàng." : "Đã mở khóa khách hàng.", Toast.LENGTH_SHORT).show();
                                 loadCustomers();
-                            }).addOnFailureListener(error ->
+                            })
+                            .addOnFailureListener(error ->
                                     Toast.makeText(this, "Thao tác thất bại: " + error.getMessage(), Toast.LENGTH_LONG).show());
                 }).show();
     }

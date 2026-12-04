@@ -12,6 +12,7 @@ import com.example.ck_mobile.R;
 import com.example.ck_mobile.repository.BankDataRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 
@@ -133,16 +134,53 @@ public class CustomerProfileActivity extends BaseSecureActivity {
                         ? user.getString("email") : current.getEmail());
                 setText(tvPhone, user.getString("phone"));
                 setText(tvAddress, user.getString("address"));
-                String status = kyc != null && kyc.exists()
-                        ? kyc.getString("status") : user.getString("kycStatus");
-                setText(tvKyc, kycLabel(status));
+
+                String status = kyc != null && kyc.exists() && kyc.getString("kycStatus") != null
+                        ? kyc.getString("kycStatus") : user.getString("kycStatus");
+
+                if ("APPROVED".equalsIgnoreCase(status)) {
+                    setText(tvKyc, "Đã xác thực eKYC (Officer đã duyệt)");
+                    setText(tvSmartOtp, "Đã phê duyệt eKYC • Smart OTP an toàn");
+                    setText(tvBiometricStatus, "Sinh trắc học khuôn mặt eKYC đã kích hoạt");
+                } else if ("PENDING".equalsIgnoreCase(status) || "PENDING_REVIEW".equalsIgnoreCase(status)) {
+                    setText(tvKyc, "eKYC đang chờ Officer xét duyệt");
+                    setText(tvSmartOtp, "Đang chờ Officer xét duyệt hồ sơ eKYC");
+                    setText(tvBiometricStatus, "Đã gửi ảnh, đang chờ Officer xét duyệt");
+                } else if ("REJECTED".equalsIgnoreCase(status)) {
+                    setText(tvKyc, "Hồ sơ eKYC bị từ chối");
+                    setText(tvSmartOtp, "eKYC bị từ chối. Vui lòng gửi lại");
+                    setText(tvBiometricStatus, "Chưa kích hoạt (Hồ sơ bị từ chối)");
+                } else {
+                    setText(tvKyc, "Chưa xác thực eKYC");
+                    setText(tvSmartOtp, "Chưa thực hiện xác thực eKYC khuôn mặt");
+                    setText(tvBiometricStatus, "Chưa đăng ký sinh trắc học khuôn mặt");
+                }
+
+                String cccd = user.getString("idCardNumber");
+                if (cccd == null || cccd.isEmpty()) cccd = user.getString("cccd");
+                if (cccd != null && !cccd.isEmpty()) {
+                    setText(tvCccd, "CCCD: " + cccd);
+                } else if ("APPROVED".equalsIgnoreCase(status)) {
+                    setText(tvCccd, "Đã cập nhật dữ liệu CCCD theo eKYC");
+                }
+
+                String birthDate = user.getString("birthDate");
+                if (birthDate != null && !birthDate.isEmpty()) {
+                    setText(tvBirthDate, birthDate);
+                } else if ("APPROVED".equalsIgnoreCase(status)) {
+                    setText(tvBirthDate, "Đã xác thực ngày sinh theo eKYC");
+                }
+
+                setText(tvTierLabel, "Thành viên Vàng TDT Bank");
+                setText(tvTierBadge, "Hạng Vàng");
+
                 Object createdAt = user.get("createdAt");
-                if (createdAt instanceof com.google.firebase.Timestamp) {
-                    Date date = ((com.google.firebase.Timestamp) createdAt).toDate();
+                if (createdAt instanceof Timestamp) {
+                    Date date = ((Timestamp) createdAt).toDate();
                     setText(tvMemberSince, "Thành viên từ "
                             + new SimpleDateFormat("MM/yyyy", new Locale("vi", "VN")).format(date));
                 } else {
-                    setText(tvMemberSince, "Ngày tham gia chưa cập nhật");
+                    setText(tvMemberSince, "Thành viên TDT Bank");
                 }
             }
 

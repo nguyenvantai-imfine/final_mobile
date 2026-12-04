@@ -58,14 +58,32 @@ public final class SessionManager {
         this.timeoutCallback = callback;
     }
 
+    private static final String KEY_ACTIVE_CUSTOMER_UID = "active_customer_uid";
+
+    public boolean isSessionActive() {
+        return prefs.getBoolean(KEY_SESSION_ACTIVE, false);
+    }
+
+    @Nullable
+    public String getActiveCustomerUid() {
+        return prefs.getString(KEY_ACTIVE_CUSTOMER_UID, null);
+    }
+
     /** Gọi khi đăng nhập thành công */
     public void startSession() {
+        startSession(null);
+    }
+
+    public void startSession(@Nullable String uid) {
         logoutInProgress = false;
         long now = System.currentTimeMillis();
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit()
                 .putBoolean(KEY_SESSION_ACTIVE, true)
-                .putLong(KEY_LAST_ACTIVE_AT, now)
-                .apply();
+                .putLong(KEY_LAST_ACTIVE_AT, now);
+        if (uid != null && !uid.trim().isEmpty()) {
+            editor.putString(KEY_ACTIVE_CUSTOMER_UID, uid.trim());
+        }
+        editor.apply();
 
         SessionWatchService.start(appContext);
         rescheduleTimer();
@@ -119,6 +137,7 @@ public final class SessionManager {
         prefs.edit()
                 .putBoolean(KEY_SESSION_ACTIVE, false)
                 .remove(KEY_LAST_ACTIVE_AT)
+                .remove(KEY_ACTIVE_CUSTOMER_UID)
                 .apply();
 
         SessionWatchService.stop(appContext);

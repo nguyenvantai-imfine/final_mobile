@@ -215,10 +215,13 @@
 
                     <!-- All Filter (Active) -->
                     <LinearLayout
+                        android:id="@+id/chip_filter_all"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_filter_active"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="12dp"
@@ -251,10 +254,13 @@
 
                     <!-- Active Filter -->
                     <LinearLayout
+                        android:id="@+id/chip_filter_active"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_filter_inactive"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="12dp"
@@ -281,10 +287,13 @@
 
                     <!-- Blocked Filter -->
                     <LinearLayout
+                        android:id="@+id/chip_filter_locked"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_filter_inactive"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="12dp"
@@ -317,9 +326,12 @@
 
                     <!-- eKYC Pending Filter -->
                     <LinearLayout
+                        android:id="@+id/chip_filter_pending"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_filter_inactive"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="12dp"

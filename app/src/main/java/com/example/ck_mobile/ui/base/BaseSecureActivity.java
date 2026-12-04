@@ -40,18 +40,28 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
         );
     }
 
+    protected boolean allowUnauthenticatedSession() {
+        return false;
+    }
+
     @Override
     protected void onStart() {
         super.onStart();
         isRedirecting = false;
 
-        FirebaseUser currentUser = auth.getCurrentUser();
-        if (currentUser == null) {
-            redirectToLogin("Vui lòng đăng nhập để tiếp tục.");
+        if (allowUnauthenticatedSession()) {
             return;
         }
 
         SessionManager sessionManager = SessionManager.getInstance(this);
+        FirebaseUser currentUser = auth.getCurrentUser();
+        boolean isSessionActive = sessionManager.isSessionActive();
+
+        if (currentUser == null && !isSessionActive) {
+            redirectToLogin("Vui lòng đăng nhập để tiếp tục.");
+            return;
+        }
+
         if (sessionManager.isSessionExpired()) {
             sessionManager.logoutAndRedirectToLogin(SessionManager.REASON_TIMEOUT);
             isRedirecting = true;
@@ -68,13 +78,15 @@ public abstract class BaseSecureActivity extends AppCompatActivity {
         });
         sessionManager.touchActivity();
 
-        String uid = currentUser.getUid();
-        db.collection("users")
-                .document(uid)
-                .get()
-                .addOnSuccessListener(this, this::verifyUserAccess)
-                .addOnFailureListener(this, e ->
-                        redirectToLogin("Không thể xác thực quyền truy cập."));
+        if (currentUser != null) {
+            String uid = currentUser.getUid();
+            db.collection("users")
+                    .document(uid)
+                    .get()
+                    .addOnSuccessListener(this, this::verifyUserAccess)
+                    .addOnFailureListener(this, e ->
+                            redirectToLogin("Không thể xác thực quyền truy cập."));
+        }
     }
 
     private void redirectToLogin(String message) {
