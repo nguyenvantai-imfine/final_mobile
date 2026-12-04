@@ -346,6 +346,141 @@ function officerDb() {
   return testEnv.authenticatedContext("officer").firestore();
 }
 
+describe("Officer customer provisioning batch", () => {
+  function customerProvisionBatch(db, options = {}) {
+    const uid = options.uid || "new-customer";
+    const number = options.number || "123456789012";
+    const email = options.email || "newcustomer@tdtbank.demo";
+    const phone = options.phone || "0900000099";
+    const isDemo = options.isDemo !== false;
+    const accountId = "acc_" + number;
+    const batch = writeBatch(db);
+
+    batch.set(doc(db, "users/" + uid), {
+      fullName: "New Demo Customer",
+      email,
+      phone,
+      address: "99 New Customer Street",
+      accountNumber: number,
+      role: "CUSTOMER",
+      status: "ACTIVE",
+      kycStatus: "NONE",
+      createdBy: "officer",
+      isDemo,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    batch.set(doc(db, "accounts/" + accountId), {
+      ownerUid: uid,
+      number,
+      type: "CHECKING",
+      status: "ACTIVE",
+      isDemo,
+      balance: 0,
+      availableBalance: 0,
+      holdAmount: 0,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp()
+    });
+
+    if (isDemo) {
+      batch.set(doc(db, "login_lookup/phone_" + phone), {
+        uid,
+        email,
+        role: "CUSTOMER",
+        status: "ACTIVE",
+        identifierType: "PHONE",
+        normalizedValue: phone,
+        isDemo: true
+      });
+      batch.set(doc(db, "login_lookup/acc_" + number), {
+        uid,
+        email,
+        role: "CUSTOMER",
+        status: "ACTIVE",
+        identifierType: "ACCOUNT",
+        normalizedValue: number,
+        isDemo: true
+      });
+      batch.set(doc(db, "account_lookup/" + number), {
+        accountNumber: number,
+        accountId,
+        ownerUid: uid,
+        ownerNameMasked: "N*** D***",
+        status: "ACTIVE",
+        isDemo: true
+      });
+    }
+
+    const auditId = "audit-create-" + uid;
+    batch.set(doc(db, "audit_logs/" + auditId), {
+      logId: auditId,
+      actorUid: "officer",
+      actorRole: "OFFICER",
+      action: "CREATE_CUSTOMER",
+      targetType: "USER",
+      targetId: uid,
+      detail: "Officer created customer and default checking account.",
+      before: {},
+      after: {
+        fullName: "New Demo Customer",
+        email,
+        phone,
+        accountNumber: number,
+        status: "ACTIVE"
+      },
+      createdAt: serverTimestamp()
+    });
+
+    return { batch, uid, number, accountId };
+  }
+
+  it("allows the full demo customer + Checking + login lookup + audit batch", async () => {
+    const db = officerDb();
+    const { batch, uid, number, accountId } = customerProvisionBatch(db);
+
+    await assertSucceeds(batch.commit());
+
+    const customer = await assertSucceeds(getDoc(doc(db, "users/" + uid)));
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/" + accountId)));
+    const phoneLookup = await assertSucceeds(
+      getDoc(doc(db, "login_lookup/phone_0900000099"))
+    );
+    const accountLookup = await assertSucceeds(
+      getDoc(doc(db, "login_lookup/acc_" + number))
+    );
+    const recipientLookup = await assertSucceeds(
+      getDoc(doc(db, "account_lookup/" + number))
+    );
+
+    assert.equal(customer.get("isDemo"), true);
+    assert.equal(account.get("isDemo"), true);
+    assert.equal(phoneLookup.get("uid"), uid);
+    assert.equal(accountLookup.get("uid"), uid);
+    assert.equal(recipientLookup.get("accountId"), accountId);
+  });
+
+  it("allows email-only non-demo provisioning without demo login aliases", async () => {
+    const db = officerDb();
+    const { batch, uid, accountId } = customerProvisionBatch(db, {
+      uid: "email-only-customer",
+      number: "123456789013",
+      email: "customer@example.com",
+      phone: "0900000098",
+      isDemo: false
+    });
+
+    await assertSucceeds(batch.commit());
+
+    const customer = await assertSucceeds(getDoc(doc(db, "users/" + uid)));
+    const account = await assertSucceeds(getDoc(doc(db, "accounts/" + accountId)));
+    assert.equal(customer.get("isDemo"), false);
+    assert.equal(account.get("isDemo"), false);
+    await assertFails(getDoc(doc(db, "login_lookup/phone_0900000098")));
+  });
+});
+
 describe("T26 demo internal transfer", () => {
   it("allows one atomic paired debit, credit and immutable ledger write", async () => {
     const db = customerDb("alice");

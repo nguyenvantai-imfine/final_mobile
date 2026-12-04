@@ -1326,7 +1326,7 @@ service cloud.firestore {
       let data = request.resource.data;
       return officer()
         && data.keys().hasOnly([
-          'ownerUid', 'number', 'type', 'status',
+          'ownerUid', 'number', 'type', 'status', 'isDemo',
           'balance', 'availableBalance', 'holdAmount', 'createdAt', 'updatedAt'
         ])
         && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
@@ -1334,6 +1334,7 @@ service cloud.firestore {
         && accountId == 'acc_' + data.number
         && data.type == 'CHECKING'
         && data.status == 'ACTIVE'
+        && data.isDemo is bool
         && data.balance == 0
         && data.availableBalance == 0
         && data.holdAmount == 0

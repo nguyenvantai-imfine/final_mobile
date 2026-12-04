@@ -4235,3 +4235,44 @@ firebase deploy --only firestore:rules --project ebank-final
 ```
 
 Then test a low-value demo deposit (for example 500,000 VND) and check that the selected Checking balance and one `DEPOSIT` ledger row are updated atomically. Test 10,000,000 VND separately with the existing approved face-enrollment requirement.
+
+
+---
+
+## T48 — Đồng bộ Firestore Rules với luồng Officer tạo khách hàng (2026-12-04)
+
+### Root cause
+
+- `OfficerCreateCustomerActivity` creates a Checking document containing the `isDemo` boolean in the same batch as the new user profile, login aliases, recipient lookup and audit log.
+- `validOfficerCheckingAccountCreate(accountId)` previously omitted `isDemo` from its `keys().hasOnly([...])` allowlist. Firestore therefore rejected the account document and atomically rejected the entire batch with `PERMISSION_DENIED`.
+- T47 had added `isDemo` to the Android account payload but had not synchronized this Checking-account create allowlist.
+
+### Implemented in source
+
+- Added `isDemo` to the Checking-account create allowlist and require it to be a boolean.
+- Added Rules regression coverage reproducing the Officer provisioning batch: user profile, Checking account, phone login lookup, account-number login lookup, recipient account lookup and audit log.
+- Added a second regression case for an email-only non-demo customer, which creates only the profile, Checking account and audit log (no phone/account login aliases).
+
+### Validation status
+
+- [SOURCE CHECK] The Firestore Rules schema now accepts the exact `isDemo` field emitted by `OfficerCreateCustomerActivity`.
+- [SOURCE CHECK] Tests mirror the current Android batch field names and values for both demo and non-demo customer provisioning.
+- [NOT RUN] Firestore Rules Emulator tests and on-device Officer customer creation have not been executed in this editing session.
+- The checked-in Rules file is not automatically deployed to Firebase. Live creation remains permission-denied until the updated Rules are deployed to project `ebank-final`.
+
+### Owner verification
+
+```bash
+git pull --ff-only origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+After reviewing the Rules diff, deploy only the Firestore Rules:
+
+```bash
+firebase deploy --only firestore:rules --project ebank-final
+```
+
+Retest Officer → Tạo khách hàng using a unique email and phone. Verify the Auth user, `users/{uid}`, `accounts/acc_{12-digit-number}`, demo login aliases (when using `@tdtbank.demo`) and audit log are all created. Do not re-use identifiers left by earlier partial attempts without checking Firebase Authentication and Firestore first.
