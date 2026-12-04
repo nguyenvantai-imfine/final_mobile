@@ -109,15 +109,6 @@
                 android:layout_margin="16dp"
                 android:background="@drawable/bg_primary_container_rounded">
 
-                <!-- Ambient Decorative Circle -->
-                <View
-                    android:layout_width="160dp"
-                    android:layout_height="160dp"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="-32dp"
-                    android:layout_marginEnd="-32dp"
-                    android:background="@drawable/bg_ambient_circle_white" />
-
                 <!-- Large Background Icon -->
                 <ImageView
                     android:layout_width="110dp"
@@ -362,13 +353,6 @@
                         android:textColor="@color/tdt_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/today_time"
-                        android:textColor="@color/tdt_text_secondary"
-                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <!-- KPI Grid 2x2 -->
@@ -385,6 +369,7 @@
 
                         <!-- KPI 1: Total Customers -->
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_kpi_customers"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="4dp"
@@ -469,6 +454,7 @@
 
                         <!-- KPI 2: eKYC Pending -->
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_kpi_ekyc_pending"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
@@ -506,8 +492,8 @@
                                             android:layout_width="18dp"
                                             android:layout_height="18dp"
                                             android:layout_gravity="center"
-                                            android:src="@drawable/ic_verified_user"
-                                            app:tint="@color/tdt_amber" />
+                                            android:src="@drawable/ic_badge"
+                                            app:tint="@color/tdt_amber_dark" />
                                     </FrameLayout>
                                 </LinearLayout>
 
@@ -522,6 +508,7 @@
                                     android:textStyle="bold" />
 
                                 <LinearLayout
+                                    android:id="@+id/layout_kpi_needs_processing"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="4dp"
@@ -560,6 +547,7 @@
 
                         <!-- KPI 3: New Accounts -->
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_kpi_new_accounts"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="4dp"
@@ -644,6 +632,7 @@
 
                         <!-- KPI 4: Interest Rate -->
                         <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/card_kpi_interest_rate"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="4dp"
@@ -756,14 +745,6 @@
                         android:textColor="@color/tdt_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/shortcuts"
-                        android:textColor="@color/tdt_primary"
-                        android:textSize="11sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- Action Grid 4 columns -->
@@ -774,6 +755,7 @@
 
                     <!-- Action 1: Create Customer -->
                     <LinearLayout
+                        android:id="@+id/btn_officer_create_customer"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="4dp"
@@ -840,25 +822,11 @@
                             android:text="Hỗ trợ eKYC"
                             android:textColor="@color/tdt_text_primary"
                             android:textSize="11sp" />
-
-                        <!-- Badge Count -->
-                        <TextView
-                                android:id="@+id/tv_officer_quick_ekyc_count"
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="top|end"
-                            android:layout_marginTop="-8dp"
-                            android:layout_marginEnd="-8dp"
-                            android:background="@drawable/bg_badge_count"
-                            android:gravity="center"
-                            android:text="@string/badge_count"
-                            android:textColor="@color/tdt_on_primary"
-                            android:textSize="10sp"
-                            android:textStyle="bold" />
                     </LinearLayout>
 
                     <!-- Action 3: Adjust Interest -->
                     <LinearLayout
+                        android:id="@+id/btn_officer_interest_rates"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="2dp"
@@ -894,6 +862,7 @@
 
                     <!-- Action 4: Activity Log -->
                     <LinearLayout
+                        android:id="@+id/btn_officer_journal"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
@@ -974,24 +943,18 @@
                         android:textStyle="bold" />
 
                     <LinearLayout
+                        android:id="@+id/btn_view_all_ekyc"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:orientation="horizontal">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="@string/view_all"
-                            android:textColor="@color/tdt_primary"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                                android:id="@+id/tv_officer_pending_queue_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/count_14"
                             android:textColor="@color/tdt_primary"
                             android:textSize="12sp"
                             android:textStyle="bold" />

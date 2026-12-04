@@ -290,7 +290,6 @@
                         android:id="@+id/chip_filter_locked"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
                         android:background="@drawable/bg_filter_inactive"
                         android:clickable="true"
                         android:focusable="true"
@@ -320,44 +319,6 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:text="@string/customer_filter_blocked_count"
-                            android:textColor="@color/tdt_outline"
-                            android:textSize="11sp" />
-                    </LinearLayout>
-
-                    <!-- eKYC Pending Filter -->
-                    <LinearLayout
-                        android:id="@+id/chip_filter_pending"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_filter_inactive"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingStart="12dp"
-                        android:paddingTop="6dp"
-                        android:paddingEnd="12dp"
-                        android:paddingBottom="6dp">
-
-                        <View
-                            android:layout_width="8dp"
-                            android:layout_height="8dp"
-                            android:layout_marginEnd="6dp"
-                            android:background="@drawable/bg_dot_amber" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/customer_filter_ekyc_pending"
-                            android:textColor="@color/tdt_text_secondary"
-                            android:textSize="12sp" />
-
-                        <TextView
-                            android:id="@+id/tv_customer_filter_pending_count"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="@string/customer_filter_ekyc_count"
                             android:textColor="@color/tdt_outline"
                             android:textSize="11sp" />
                     </LinearLayout>

@@ -103,6 +103,7 @@ public class BankDataRepository {
         public String detail;
         public String actorUid;
         public String createdAt;
+        public long timestampMillis;
     }
 
     public static class OfficerDashboardData {
@@ -282,6 +283,7 @@ public class BankDataRepository {
                         item.detail = text(doc.getString("detail"), "");
                         item.actorUid = text(doc.getString("actorUid"), "");
                         item.createdAt = formatDateTime(doc.get("createdAt"));
+                        item.timestampMillis = millis(doc.get("createdAt"));
                         result.add(item);
                     }
                     callback.onSuccess(result);

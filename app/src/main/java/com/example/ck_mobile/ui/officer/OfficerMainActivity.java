@@ -1,6 +1,6 @@
 package com.example.ck_mobile.ui.officer;
 
-import android.graphics.Typeface;
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -18,8 +18,10 @@ import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 
-import java.text.NumberFormat;
+import java.util.List;
 import java.util.Locale;
 
 public class OfficerMainActivity extends BaseSecureActivity {
@@ -35,12 +37,13 @@ public class OfficerMainActivity extends BaseSecureActivity {
     private TextView tvAccountCount;
     private TextView tvInterestRate;
     private TextView tvWorkShift;
-    private TextView tvPendingQueueCount;
-    private TextView tvQuickEkycCount;
     private TextView tvInterestTerm;
     private LinearLayout kycQueueContainer;
+    private View layoutNeedsProcessing;
 
     private BankDataRepository repository;
+    private ListenerRegistration liveDashboardKycListener;
+    private ListenerRegistration liveSavingApprovedListener;
 
     @Override
     protected String getRequiredRole() {
@@ -64,25 +67,21 @@ public class OfficerMainActivity extends BaseSecureActivity {
         tvAccountCount = findViewById(R.id.tv_kpi_accounts_count);
         tvInterestRate = findViewById(R.id.tv_kpi_interest_rate);
         tvWorkShift = findViewById(R.id.tv_officer_work_shift);
-        tvPendingQueueCount = findViewById(R.id.tv_officer_pending_queue_count);
-        tvQuickEkycCount = findViewById(R.id.tv_officer_quick_ekyc_count);
         tvInterestTerm = findViewById(R.id.tv_kpi_interest_term);
         kycQueueContainer = findViewById(R.id.officer_kyc_queue_container);
+        layoutNeedsProcessing = findViewById(R.id.layout_kpi_needs_processing);
 
-        // These indicators are not stored in the current Firestore schema; do not show fabricated timers.
         setText(tvOfficerName, "Đang tải hồ sơ...");
         setText(tvOfficerEmail, "Đang tải...");
         setText(tvOfficerBranch, "Chưa có thông tin chi nhánh trong Firestore");
         setText(tvCustomerCount, "Đang tải...");
-        setText(tvPendingKycCount, "Đang tải...");
+        setText(tvPendingKycCount, "0");
         setText(tvAccountCount, "Đang tải...");
         setText(tvInterestRate, "Đang tải...");
         setText(tvSessionTimer, "Chưa có dữ liệu phiên");
         setText(tvTicketTimer, "Chưa có dữ liệu hàng chờ");
         setText(tvTicketNumber, "—");
         setText(tvWorkShift, "Ca làm chưa được lưu trên Firestore");
-        setText(tvPendingQueueCount, "0");
-        setText(tvQuickEkycCount, "0");
         setText(tvInterestTerm, "Kỳ hạn chưa cập nhật");
         if (kycQueueContainer != null) kycQueueContainer.removeAllViews();
 
@@ -96,6 +95,21 @@ public class OfficerMainActivity extends BaseSecureActivity {
         if (repository != null) {
             loadOfficerProfile();
             loadDashboardData();
+        }
+        listenRealtimePendingKyc();
+        listenRealtimeApprovedSavings();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (liveDashboardKycListener != null) {
+            liveDashboardKycListener.remove();
+            liveDashboardKycListener = null;
+        }
+        if (liveSavingApprovedListener != null) {
+            liveSavingApprovedListener.remove();
+            liveSavingApprovedListener = null;
         }
     }
 
@@ -129,46 +143,81 @@ public class OfficerMainActivity extends BaseSecureActivity {
             public void onSuccess(BankDataRepository.OfficerDashboardData data) {
                 if (isFinishing() || isDestroyed()) return;
                 setText(tvCustomerCount, String.valueOf(data.customerCount));
-                setText(tvPendingKycCount, String.valueOf(data.pendingKycCount));
-                setText(tvPendingQueueCount, String.valueOf(data.pendingKycCount));
-                setText(tvQuickEkycCount, String.valueOf(data.pendingKycCount));
                 setText(tvInterestTerm, data.highestTermMonths == 0
                         ? "Kỳ hạn chưa cập nhật" : "Kỳ hạn " + data.highestTermMonths + " tháng");
-                setText(tvAccountCount, String.valueOf(data.newAccountsThisMonth));
                 if (tvInterestRate != null) {
                     tvInterestRate.setText(data.highestTermMonths == 0 ? "—"
                             : String.format(Locale.US, "%.2f%%", data.highestTermRate));
                 }
-                renderPendingKyc(data.pendingCustomers, data.pendingKycCount);
             }
 
             @Override
             public void onError(String message) {
                 if (isFinishing() || isDestroyed()) return;
                 setText(tvCustomerCount, "—");
-                setText(tvPendingKycCount, "—");
                 setText(tvAccountCount, "—");
                 setText(tvInterestRate, "—");
-                setText(tvPendingQueueCount, "—");
-                setText(tvQuickEkycCount, "—");
                 setText(tvInterestTerm, "Không tải được dữ liệu");
-                if (kycQueueContainer != null) {
-                    kycQueueContainer.removeAllViews();
-                    addQueueMessage("Không thể tải hàng chờ eKYC: " + message);
-                }
-                Toast.makeText(OfficerMainActivity.this, message, Toast.LENGTH_LONG).show();
             }
         });
     }
 
-    private void renderPendingKyc(java.util.List<BankDataRepository.CustomerRecord> customers, int total) {
+    private void listenRealtimePendingKyc() {
+        if (liveDashboardKycListener != null) liveDashboardKycListener.remove();
+
+        liveDashboardKycListener = FirebaseFirestore.getInstance()
+                .collection("biometric_faces")
+                .whereEqualTo("kycStatus", "PENDING_REVIEW")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (error != null) {
+                        if (kycQueueContainer != null) {
+                            kycQueueContainer.removeAllViews();
+                            addQueueMessage("Không thể tải hàng chờ eKYC thời gian thực.");
+                        }
+                        return;
+                    }
+
+                    int count = (snapshot != null) ? snapshot.size() : 0;
+                    setText(tvPendingKycCount, String.valueOf(count));
+
+                    if (layoutNeedsProcessing != null) {
+                        layoutNeedsProcessing.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+                    }
+
+                    if (snapshot == null || snapshot.isEmpty()) {
+                        if (kycQueueContainer != null) {
+                            kycQueueContainer.removeAllViews();
+                            addQueueMessage("Không có hồ sơ eKYC nào đang chờ duyệt.");
+                        }
+                        return;
+                    }
+
+                    renderLivePendingKyc(snapshot.getDocuments());
+                });
+    }
+
+    private void listenRealtimeApprovedSavings() {
+        if (liveSavingApprovedListener != null) liveSavingApprovedListener.remove();
+
+        liveSavingApprovedListener = FirebaseFirestore.getInstance()
+                .collection("saving_requests")
+                .whereEqualTo("status", "APPROVED")
+                .addSnapshotListener((snapshot, error) -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (error != null || snapshot == null) return;
+                    int approvedSavingsCount = snapshot.size();
+                    setText(tvAccountCount, String.valueOf(approvedSavingsCount));
+                });
+    }
+
+    private void renderLivePendingKyc(List<DocumentSnapshot> faceDocs) {
         if (kycQueueContainer == null) return;
         kycQueueContainer.removeAllViews();
-        if (customers == null || customers.isEmpty()) {
-            addQueueMessage("Không có hồ sơ eKYC đang chờ duyệt.");
-            return;
-        }
-        for (BankDataRepository.CustomerRecord customer : customers) {
+
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        for (DocumentSnapshot faceDoc : faceDocs) {
+            String uid = faceDoc.getId();
             MaterialCardView card = new MaterialCardView(this);
             LinearLayout.LayoutParams cardParams = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -179,20 +228,29 @@ public class OfficerMainActivity extends BaseSecureActivity {
             card.setCardBackgroundColor(ContextCompat.getColor(this, R.color.tdt_surface_container_lowest));
 
             TextView detail = new TextView(this);
-            detail.setText(customer.fullName + "\n" + customer.phone + " • " + customer.kycStatus);
+            detail.setText("Khách hàng UID: " + uid.substring(Math.max(0, uid.length() - 8)) + "\nTrạng thái: ĐANG CHỜ PHÊ DUYỆT");
             detail.setTextColor(ContextCompat.getColor(this, R.color.tdt_text_primary));
             detail.setTextSize(14);
             detail.setPadding(dp(14), dp(12), dp(14), dp(12));
             card.addView(detail);
+
+            db.collection("users").document(uid).get().addOnSuccessListener(userDoc -> {
+                if (userDoc != null && userDoc.exists()) {
+                    String name = userDoc.getString("fullName");
+                    String phone = userDoc.getString("phone");
+                    String email = userDoc.getString("email");
+                    String title = (name != null ? name : (email != null ? email : "Khách hàng"))
+                            + "\n" + (phone != null ? phone : "Chưa có SĐT") + " • PENDING_REVIEW";
+                    detail.setText(title);
+                }
+            });
+
             card.setOnClickListener(v -> {
-                android.content.Intent intent = new android.content.Intent(this, OfficerEkycReviewActivity.class);
-                intent.putExtra(OfficerEkycReviewActivity.EXTRA_CUSTOMER_UID, customer.uid);
+                Intent intent = new Intent(this, OfficerEkycReviewActivity.class);
+                intent.putExtra(OfficerEkycReviewActivity.EXTRA_CUSTOMER_UID, uid);
                 startActivity(intent);
             });
             kycQueueContainer.addView(card);
-        }
-        if (total > customers.size()) {
-            addQueueMessage("Còn " + (total - customers.size()) + " hồ sơ đang chờ trong danh sách.");
         }
     }
 
@@ -225,38 +283,58 @@ public class OfficerMainActivity extends BaseSecureActivity {
             });
         }
 
+        View.OnClickListener openEkyc = v ->
+                startActivity(new Intent(this, OfficerEkycReviewActivity.class));
+
         View btnReviewEkyc = findViewById(R.id.btn_officer_review_ekyc);
         View btnViewAllEkyc = findViewById(R.id.btn_view_all_ekyc);
-        View btnKpiEkyc = findViewById(R.id.card_kpi_ekyc);
-        View.OnClickListener openEkyc = v ->
-                startActivity(new android.content.Intent(this, OfficerEkycReviewActivity.class));
+        View btnBiometricReg = findViewById(R.id.btn_officer_biometric_reg);
+        View cardKpiEkycPending = findViewById(R.id.card_kpi_ekyc_pending);
+
         if (btnReviewEkyc != null) btnReviewEkyc.setOnClickListener(openEkyc);
         if (btnViewAllEkyc != null) btnViewAllEkyc.setOnClickListener(openEkyc);
-        if (btnKpiEkyc != null) btnKpiEkyc.setOnClickListener(openEkyc);
+        if (btnBiometricReg != null) btnBiometricReg.setOnClickListener(openEkyc);
+        if (cardKpiEkycPending != null) cardKpiEkycPending.setOnClickListener(openEkyc);
 
+        View.OnClickListener openCustomers = v ->
+                startActivity(new Intent(this, OfficerCustomerManagementActivity.class));
+
+        View cardKpiCustomers = findViewById(R.id.card_kpi_customers);
+        View btnCreateCustomer = findViewById(R.id.btn_officer_create_customer);
+
+        if (cardKpiCustomers != null) cardKpiCustomers.setOnClickListener(openCustomers);
+
+        if (btnCreateCustomer != null) {
+            btnCreateCustomer.setOnClickListener(v ->
+                    startActivity(new Intent(this, OfficerCreateCustomerActivity.class)));
+        }
+
+        View.OnClickListener openSavingRequests = v ->
+                startActivity(new Intent(this, OfficerSavingRequestsActivity.class));
+
+        View cardKpiNewAccounts = findViewById(R.id.card_kpi_new_accounts);
         View btnSavingRequests = findViewById(R.id.btn_officer_saving_requests);
-        if (btnSavingRequests != null) {
-            btnSavingRequests.setOnClickListener(v -> startActivity(
-                    new android.content.Intent(this, OfficerSavingRequestsActivity.class)));
-        }
 
+        if (cardKpiNewAccounts != null) cardKpiNewAccounts.setOnClickListener(openSavingRequests);
+        if (btnSavingRequests != null) btnSavingRequests.setOnClickListener(openSavingRequests);
+
+        View.OnClickListener openProfile = v ->
+                startActivity(new Intent(this, OfficerProfileActivity.class));
+
+        View btnJournal = findViewById(R.id.btn_officer_journal);
+        if (btnJournal != null) btnJournal.setOnClickListener(openProfile);
+
+        View.OnClickListener openRates = v ->
+                startActivity(new Intent(this, OfficerInterestRateActivity.class));
+
+        View cardKpiInterestRate = findViewById(R.id.card_kpi_interest_rate);
         View btnRates = findViewById(R.id.btn_officer_interest_rates);
-        if (btnRates != null) {
-            btnRates.setOnClickListener(v ->
-                    startActivity(new android.content.Intent(this, OfficerInterestRateActivity.class)));
-        }
 
-        View btnBiometricRegistration = findViewById(R.id.btn_officer_biometric_reg);
-        if (btnBiometricRegistration != null) {
-            btnBiometricRegistration.setOnClickListener(v ->
-                    startActivity(new android.content.Intent(this, OfficerCustomerManagementActivity.class)));
-        }
+        if (cardKpiInterestRate != null) cardKpiInterestRate.setOnClickListener(openRates);
+        if (btnRates != null) btnRates.setOnClickListener(openRates);
 
         int[] developingIds = {
                 R.id.btn_officer_notifications,
-                R.id.card_kpi_customers,
-                R.id.card_kpi_deposit,
-                R.id.card_kpi_new_accounts,
                 R.id.btn_officer_open_account,
                 R.id.btn_approve_ekyc_1,
                 R.id.btn_check_ekyc_2,

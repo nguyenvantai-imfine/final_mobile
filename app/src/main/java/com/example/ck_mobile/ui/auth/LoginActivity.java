@@ -87,17 +87,37 @@ public class LoginActivity extends AppCompatActivity {
                             CustomerEkycFaceActivity.EXTRA_FACE_CHALLENGE_PASSED, false);
                     if (passed) {
                         Toast.makeText(this, "Xác thực eKYC khuôn mặt thành công!", Toast.LENGTH_SHORT).show();
-                        String targetUid = result.getData().getStringExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID);
-                        if (targetUid == null && auth.getCurrentUser() != null) {
-                            targetUid = auth.getCurrentUser().getUid();
-                        }
-                        SessionManager.getInstance(this).startSession(targetUid);
-                        if (targetUid != null && !targetUid.trim().isEmpty()) {
-                            fetchUserProfileAndRoute(targetUid);
+
+                        SharedPreferences rememberPrefs = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE);
+                        String activeEmail = rememberPrefs.getString("active_biometric_email", "");
+                        String activePassword = rememberPrefs.getString("active_biometric_password", "");
+                        String activeUid = rememberPrefs.getString("active_biometric_uid", "");
+
+                        if (auth.getCurrentUser() == null && !activeEmail.isEmpty() && !activePassword.isEmpty()) {
+                            setLoading(true);
+                            auth.signInWithEmailAndPassword(activeEmail, activePassword)
+                                    .addOnSuccessListener(authResult -> {
+                                        setLoading(false);
+                                        FirebaseUser user = authResult.getUser();
+                                        String uidToUse = (user != null) ? user.getUid() : activeUid;
+                                        SessionManager.getInstance(this).startSession(uidToUse);
+                                        if (uidToUse != null && !uidToUse.trim().isEmpty()) {
+                                            fetchUserProfileAndRoute(uidToUse, activeEmail, activePassword);
+                                        } else {
+                                            AuthSessionHelper.navigateByRole(this, AuthSessionHelper.ROLE_CUSTOMER);
+                                            finish();
+                                        }
+                                    })
+                                    .addOnFailureListener(e -> {
+                                        setLoading(false);
+                                        showBannerError("Không thể xác thực Firebase Auth: " + e.getMessage());
+                                    });
+                        } else if (auth.getCurrentUser() != null) {
+                            String uidToUse = auth.getCurrentUser().getUid();
+                            SessionManager.getInstance(this).startSession(uidToUse);
+                            fetchUserProfileAndRoute(uidToUse, activeEmail, activePassword);
                         } else {
-                            Intent intent = new Intent(this, CustomerMainActivity.class);
-                            startActivity(intent);
-                            finish();
+                            showBannerError("Không xác định được phiên đăng nhập. Vui lòng đăng nhập bằng mật khẩu.");
                         }
                     }
                 }
@@ -154,8 +174,7 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void restoreRememberedIdentifier() {
-        SharedPreferences rememberPrefs = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE);
-        String remembered = rememberPrefs.getString("remembered_identifier", "");
+        String remembered = getRememberedIdentifier();
         if (!remembered.isEmpty() && etEmail != null) {
             if (TextUtils.isEmpty(etEmail.getText().toString().trim())) {
                 etEmail.setText(remembered);
@@ -169,13 +188,39 @@ public class LoginActivity extends AppCompatActivity {
         return rememberPrefs.getString("remembered_identifier", "");
     }
 
-    private void saveRememberedIdentifier(String identifier) {
-        if (identifier != null && !identifier.trim().isEmpty()) {
-            getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE)
-                    .edit()
-                    .putString("remembered_identifier", identifier.trim())
-                    .apply();
+    private void saveActiveBiometricCredentials(String email, String password, String uid, String kycStatus) {
+        if (email == null || email.trim().isEmpty()) return;
+        String cleanEmail = email.trim().toLowerCase(Locale.ROOT);
+        SharedPreferences.Editor editor = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE).edit();
+
+        String statusStr = (kycStatus != null) ? kycStatus.trim().toUpperCase(Locale.ROOT) : "NOT_REGISTERED";
+        boolean isApproved = "APPROVED".equals(statusStr);
+
+        editor.putString("active_biometric_email", cleanEmail);
+        editor.putString("active_biometric_uid", uid != null ? uid.trim() : "");
+        editor.putString("active_biometric_kyc_status", statusStr);
+        editor.putString("remembered_identifier", cleanEmail);
+
+        if (isApproved && password != null && !password.isEmpty()) {
+            editor.putString("active_biometric_password", password);
+        } else {
+            editor.putString("active_biometric_password", "");
         }
+        editor.apply();
+    }
+
+    private String resolveKycStatus(String... statuses) {
+        if (statuses == null) return "NOT_REGISTERED";
+        for (String s : statuses) {
+            if ("APPROVED".equalsIgnoreCase(s)) return "APPROVED";
+        }
+        for (String s : statuses) {
+            if ("REJECTED".equalsIgnoreCase(s)) return "REJECTED";
+        }
+        for (String s : statuses) {
+            if ("PENDING".equalsIgnoreCase(s) || "PENDING_REVIEW".equalsIgnoreCase(s)) return "PENDING_REVIEW";
+        }
+        return "NOT_REGISTERED";
     }
 
     private void bindEvents() {
@@ -323,9 +368,7 @@ public class LoginActivity extends AppCompatActivity {
                         showBannerError("Không thể xác thực phiên đăng nhập.");
                         return;
                     }
-                    saveRememberedIdentifier(email);
-                    // 3. Lấy UID, đọc users/{uid} trong Firestore
-                    fetchUserProfileAndRoute(user.getUid());
+                    fetchUserProfileAndRoute(user.getUid(), email, password);
                 })
                 .addOnFailureListener(this, e -> {
                     setLoading(false);
@@ -345,6 +388,10 @@ public class LoginActivity extends AppCompatActivity {
     }
 
     private void fetchUserProfileAndRoute(String uid) {
+        fetchUserProfileAndRoute(uid, null, null);
+    }
+
+    private void fetchUserProfileAndRoute(String uid, @Nullable String email, @Nullable String password) {
         db.collection("users")
                 .document(uid)
                 .get()
@@ -382,11 +429,47 @@ public class LoginActivity extends AppCompatActivity {
                         return;
                     }
 
-                    // 5. Điều hướng theo role
-                    clearFailedAttemptState();
-                    setLoading(false);
-                    SessionManager.getInstance(this).startSession();
-                    AuthSessionHelper.navigateByRole(this, normalizedRole);
+                    String userKycStatus = snapshot.getString("kycStatus");
+                    String effectiveEmail = email != null ? email : snapshot.getString("email");
+
+                    db.collection("biometric_faces").document(uid).get()
+                            .addOnSuccessListener(this, faceDoc -> {
+                                String faceKycStatus = (faceDoc != null && faceDoc.exists()) ? faceDoc.getString("kycStatus") : null;
+                                db.collection("kyc").document(uid).get()
+                                        .addOnSuccessListener(this, kycDoc -> {
+                                            String kycDocStatus = (kycDoc != null && kycDoc.exists()) ? kycDoc.getString("status") : null;
+                                            String finalKycStatus = resolveKycStatus(userKycStatus, faceKycStatus, kycDocStatus);
+
+                                            if (effectiveEmail != null && !effectiveEmail.trim().isEmpty() && password != null && !password.isEmpty()) {
+                                                saveActiveBiometricCredentials(effectiveEmail, password, uid, finalKycStatus);
+                                            }
+
+                                            clearFailedAttemptState();
+                                            setLoading(false);
+                                            SessionManager.getInstance(this).startSession(uid);
+                                            AuthSessionHelper.navigateByRole(this, normalizedRole);
+                                        })
+                                        .addOnFailureListener(this, e -> {
+                                            String finalKycStatus = resolveKycStatus(userKycStatus, faceKycStatus, null);
+                                            if (effectiveEmail != null && !effectiveEmail.trim().isEmpty() && password != null && !password.isEmpty()) {
+                                                saveActiveBiometricCredentials(effectiveEmail, password, uid, finalKycStatus);
+                                            }
+                                            clearFailedAttemptState();
+                                            setLoading(false);
+                                            SessionManager.getInstance(this).startSession(uid);
+                                            AuthSessionHelper.navigateByRole(this, normalizedRole);
+                                        });
+                            })
+                            .addOnFailureListener(this, e -> {
+                                String finalKycStatus = resolveKycStatus(userKycStatus, null, null);
+                                if (effectiveEmail != null && !effectiveEmail.trim().isEmpty() && password != null && !password.isEmpty()) {
+                                    saveActiveBiometricCredentials(effectiveEmail, password, uid, finalKycStatus);
+                                }
+                                clearFailedAttemptState();
+                                setLoading(false);
+                                SessionManager.getInstance(this).startSession(uid);
+                                AuthSessionHelper.navigateByRole(this, normalizedRole);
+                            });
                 })
                 .addOnFailureListener(this, e -> {
                     Log.e("LoginActivity", "Cloud Firestore users/" + uid + " read failed", e);
@@ -594,50 +677,115 @@ public class LoginActivity extends AppCompatActivity {
     private void performBiometricEkycLogin() {
         if (isTemporarilyLocked || isRequestInFlight) return;
 
+        SharedPreferences rememberPrefs = getSharedPreferences("tdt_remembered_biometric_prefs", MODE_PRIVATE);
+        String activeEmail = rememberPrefs.getString("active_biometric_email", "");
+        String activePassword = rememberPrefs.getString("active_biometric_password", "");
+        String activeUid = rememberPrefs.getString("active_biometric_uid", "");
+        String activeKycStatus = rememberPrefs.getString("active_biometric_kyc_status", "NOT_REGISTERED");
+
         FirebaseUser currentUser = auth.getCurrentUser();
-        if (currentUser != null) {
+        if (currentUser != null && currentUser.getEmail() != null) {
+            String currentEmail = currentUser.getEmail().trim().toLowerCase(Locale.ROOT);
+            if (!currentEmail.equalsIgnoreCase(activeEmail)) {
+                showBannerError("Bạn đã chuyển sang tài khoản " + currentEmail + ". Vui lòng đăng nhập bằng mật khẩu để kích hoạt sinh trắc học.");
+                return;
+            }
+            if (!"APPROVED".equalsIgnoreCase(activeKycStatus)) {
+                showKycStatusErrorMessage(currentEmail, activeKycStatus);
+                return;
+            }
             Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
             intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
             intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, currentUser.getUid());
+            intent.putExtra("target_customer_email", currentEmail);
             ekycFaceLauncher.launch(intent);
             return;
         }
 
         String rawIdentifier = etEmail.getText().toString().trim();
         if (TextUtils.isEmpty(rawIdentifier)) {
-            rawIdentifier = getRememberedIdentifier();
+            rawIdentifier = activeEmail;
+            if (!activeEmail.isEmpty() && etEmail != null) {
+                etEmail.setText(activeEmail);
+            }
         }
+
         if (TextUtils.isEmpty(rawIdentifier)) {
-            rawIdentifier = "customer.test@tdtbank.vn";
+            showBannerError("Vui lòng nhập Email, SĐT hoặc Số tài khoản để đăng nhập sinh trắc học.");
+            return;
         }
 
         setLoading(true);
+
+        if (AuthSessionHelper.isEmail(rawIdentifier)) {
+            String targetEmail = rawIdentifier.trim().toLowerCase(Locale.ROOT);
+            validateAndLaunchBiometricForTargetEmail(targetEmail, activeEmail, activePassword, activeUid, activeKycStatus);
+            return;
+        }
+
         String normalizedPhone = AuthSessionHelper.normalizePhone(rawIdentifier);
         String normalizedAccount = AuthSessionHelper.normalizeAccountNumber(rawIdentifier);
+        String lookupId = !normalizedPhone.isEmpty() ? "phone_" + normalizedPhone : "acc_" + normalizedAccount;
 
-        String lookupId = AuthSessionHelper.isEmail(rawIdentifier)
-                ? rawIdentifier.toLowerCase(Locale.ROOT)
-                : (!normalizedPhone.isEmpty() ? "phone_" + normalizedPhone : "acc_" + normalizedAccount);
-
-        final String finalRaw = rawIdentifier;
         db.collection("login_lookup").document(lookupId).get()
                 .addOnSuccessListener(snapshot -> {
                     setLoading(false);
-                    String uid = snapshot.exists() ? snapshot.getString("uid") : null;
-                    String email = snapshot.exists() ? snapshot.getString("email") : finalRaw;
+                    if (snapshot == null || !snapshot.exists()) {
+                        showBannerError("Không tìm thấy thông tin tài khoản để xác thực sinh trắc học.");
+                        return;
+                    }
+                    String email = snapshot.getString("email");
+                    if (email == null || email.trim().isEmpty()) {
+                        showBannerError("Định danh chưa được liên kết Email.");
+                        return;
+                    }
 
-                    Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
-                    intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
-                    if (uid != null) intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, uid);
-                    if (email != null) intent.putExtra("target_customer_email", email);
-                    ekycFaceLauncher.launch(intent);
+                    String targetEmail = email.trim().toLowerCase(Locale.ROOT);
+                    validateAndLaunchBiometricForTargetEmail(targetEmail, activeEmail, activePassword, activeUid, activeKycStatus);
                 })
                 .addOnFailureListener(e -> {
                     setLoading(false);
-                    Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
-                    intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
-                    ekycFaceLauncher.launch(intent);
+                    showBannerError("Không thể tra cứu thông tin sinh trắc học. Vui lòng thử lại.");
                 });
+    }
+
+    private void validateAndLaunchBiometricForTargetEmail(
+            String targetEmail,
+            String activeEmail,
+            String activePassword,
+            String activeUid,
+            String activeKycStatus
+    ) {
+        setLoading(false);
+
+        if (TextUtils.isEmpty(activeEmail) || !targetEmail.equalsIgnoreCase(activeEmail)) {
+            showBannerError("Tài khoản " + targetEmail + " chưa kích hoạt sinh trắc học trên thiết bị này hoặc bạn vừa chuyển tài khoản. Vui lòng đăng nhập bằng mật khẩu một lần.");
+            return;
+        }
+
+        if (!"APPROVED".equalsIgnoreCase(activeKycStatus) || TextUtils.isEmpty(activePassword)) {
+            showKycStatusErrorMessage(targetEmail, activeKycStatus);
+            return;
+        }
+
+        Intent intent = new Intent(this, CustomerEkycFaceActivity.class);
+        intent.putExtra(CustomerEkycFaceActivity.EXTRA_PURPOSE, CustomerEkycFaceActivity.PURPOSE_LOGIN);
+        if (!activeUid.isEmpty()) {
+            intent.putExtra(CustomerEkycFaceActivity.EXTRA_TARGET_CUSTOMER_UID, activeUid);
+        }
+        intent.putExtra("target_customer_email", targetEmail);
+        ekycFaceLauncher.launch(intent);
+    }
+
+    private void showKycStatusErrorMessage(String email, String status) {
+        String statusUpper = (status != null) ? status.toUpperCase(Locale.ROOT) : "NOT_REGISTERED";
+        if ("PENDING".equals(statusUpper) || "PENDING_REVIEW".equals(statusUpper)) {
+            showBannerError("Hồ sơ sinh trắc học của tài khoản " + email + " đang chờ duyệt. Không thể đăng nhập bằng sinh trắc học.");
+        } else if ("REJECTED".equals(statusUpper)) {
+            showBannerError("Hồ sơ sinh trắc học của tài khoản " + email + " đã bị từ chối. Vui lòng đăng nhập bằng mật khẩu để đăng ký lại.");
+        } else {
+            showBannerError("Tài khoản " + email + " chưa đăng ký hoặc chưa hoàn tất sinh trắc học. Vui lòng đăng nhập bằng mật khẩu.");
+        }
     }
 
     private void lookupAndLaunchEkycFace(String lookupDocId, String password, String notFoundMsg) {

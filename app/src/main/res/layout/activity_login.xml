@@ -165,6 +165,17 @@
                     android:orientation="vertical"
                     android:padding="20dp">
 
+                    <!-- Username Label -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="@string/username_label"
+                        android:textColor="@color/tdt_text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
                     <!-- Username Input -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/box_input_email"
@@ -209,12 +220,14 @@
                         android:textSize="11sp"
                         android:visibility="gone" />
 
+                    <!-- Password Label -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/username_label"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="6dp"
+                        android:text="@string/password_label"
                         android:textColor="@color/tdt_text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -224,7 +237,6 @@
                         android:id="@+id/box_input_password"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
                         android:hint="@string/password_label"
                         app:boxBackgroundMode="none"
                         app:boxCornerRadiusBottomEnd="12dp"
@@ -256,16 +268,6 @@
                         android:textColor="@color/tdt_error"
                         android:textSize="11sp"
                         android:visibility="gone" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="12dp"
-                        android:layout_marginTop="4dp"
-                        android:text="@string/password_label"
-                        android:textColor="@color/tdt_text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
 
                     <!-- Remember Me & Forgot Password -->
                     <LinearLayout

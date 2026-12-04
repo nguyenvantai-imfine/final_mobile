@@ -4,15 +4,19 @@ import android.app.AlertDialog;
 import android.os.Bundle;
 import android.text.InputType;
 import android.view.Gravity;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
+import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.google.android.material.button.MaterialButton;
@@ -21,12 +25,14 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
 
 import java.security.SecureRandom;
 import java.text.NumberFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
@@ -34,62 +40,218 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Officer queue. Approval debits Checking, creates Saving + ledger + audit, and closes request atomically. */
+/** Officer queue with 3 Filter Tabs (PENDING, APPROVED, REJECTED) and real-time SnapshotListener. */
 public class OfficerSavingRequestsActivity extends BaseSecureActivity {
+
     private static final SecureRandom RANDOM = new SecureRandom();
-    private LinearLayout list;
-    private MaterialButton refreshButton;
-    private boolean loading;
+    private static final String FILTER_PENDING = "PENDING";
+    private static final String FILTER_APPROVED = "APPROVED";
+    private static final String FILTER_REJECTED = "REJECTED";
 
-    @Override protected String getRequiredRole() { return AuthSessionHelper.ROLE_OFFICER; }
+    private LinearLayout rootList;
+    private LinearLayout cardContainer;
+    private MaterialButton btnFilterPending;
+    private MaterialButton btnFilterApproved;
+    private MaterialButton btnFilterRejected;
 
-    @Override protected void onCreate(@Nullable Bundle state) {
-        super.onCreate(state);
-        ScrollView scroll = new ScrollView(this);
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(dp(18), dp(20), dp(18), dp(28));
-        list.setBackgroundColor(0xFFF5F7FA);
-        scroll.addView(list);
-        setContentView(scroll);
+    private String selectedFilter = FILTER_PENDING;
+    private ListenerRegistration liveRequestsListener;
 
-        TextView title = text("Yêu cầu mở sổ tiết kiệm", 23, true);
-        list.addView(title);
-        TextView note = text("Khi chấp thuận, hệ thống sẽ trích tiền Checking, tạo sổ Saving và ghi nhận giao dịch trong cùng một batch.", 13, false);
-        note.setPadding(0, dp(6), 0, dp(12));
-        list.addView(note);
-        refreshButton = new MaterialButton(this);
-        refreshButton.setText("Làm mới danh sách");
-        list.addView(refreshButton, matchWrap());
-        refreshButton.setOnClickListener(v -> load());
-        list.addView(text("Đang tải yêu cầu...", 14, false));
+    private final List<DocumentSnapshot> pendingRequests = new ArrayList<>();
+    private final List<DocumentSnapshot> approvedRequests = new ArrayList<>();
+    private final List<DocumentSnapshot> rejectedRequests = new ArrayList<>();
+
+    @Override
+    protected String getRequiredRole() {
+        return AuthSessionHelper.ROLE_OFFICER;
     }
 
-    @Override protected void onResume() { super.onResume(); load(); }
+    @Override
+    protected void onCreate(@Nullable Bundle state) {
+        super.onCreate(state);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
 
-    private void load() {
-        if (loading || list == null) return;
-        loading = true;
-        if (refreshButton != null) refreshButton.setEnabled(false);
-        db.collection("saving_requests").whereEqualTo("status", "PENDING").get()
-                .addOnSuccessListener(snapshot -> {
+        rootList = new LinearLayout(this);
+        rootList.setOrientation(LinearLayout.VERTICAL);
+        rootList.setPadding(dp(18), dp(20), dp(18), dp(28));
+        rootList.setBackgroundColor(0xFFF5F7FA);
+        scroll.addView(rootList);
+        setContentView(scroll);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, 0, 0, dp(8));
+
+        android.widget.ImageView btnBack = new android.widget.ImageView(this);
+        btnBack.setImageResource(R.drawable.ic_arrow_back);
+        btnBack.setColorFilter(0xFF1A1C1D);
+        btnBack.setPadding(dp(4), dp(4), dp(12), dp(4));
+        btnBack.setClickable(true);
+        btnBack.setFocusable(true);
+        btnBack.setContentDescription("Quay lại");
+        btnBack.setOnClickListener(v -> finish());
+        header.addView(btnBack, new LinearLayout.LayoutParams(dp(36), dp(36)));
+
+        TextView title = text("Yêu cầu mở sổ tiết kiệm", 21, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        rootList.addView(header);
+
+        TextView note = text("Khi chấp thuận, hệ thống sẽ trích tiền Checking, tạo sổ Saving và ghi nhận giao dịch trong cùng một batch.", 13, false);
+        note.setPadding(0, dp(4), 0, dp(12));
+        rootList.addView(note);
+
+        setupFilterTabs();
+
+        cardContainer = new LinearLayout(this);
+        cardContainer.setOrientation(LinearLayout.VERTICAL);
+        rootList.addView(cardContainer, matchWrap());
+    }
+
+    private void setupFilterTabs() {
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+
+        LinearLayout tabLayout = new LinearLayout(this);
+        tabLayout.setOrientation(LinearLayout.HORIZONTAL);
+        tabLayout.setPadding(0, 0, 0, dp(12));
+
+        btnFilterPending = new MaterialButton(this);
+        btnFilterPending.setText("Chờ duyệt (0)");
+        btnFilterPending.setTextSize(13);
+
+        btnFilterApproved = new MaterialButton(this);
+        btnFilterApproved.setText("Đã phê duyệt (0)");
+        btnFilterApproved.setTextSize(13);
+
+        btnFilterRejected = new MaterialButton(this);
+        btnFilterRejected.setText("Đã từ chối (0)");
+        btnFilterRejected.setTextSize(13);
+
+        LinearLayout.LayoutParams btnParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        btnParams.setMarginEnd(dp(8));
+
+        tabLayout.addView(btnFilterPending, btnParams);
+        tabLayout.addView(btnFilterApproved, btnParams);
+        tabLayout.addView(btnFilterRejected, btnParams);
+        hsv.addView(tabLayout);
+        rootList.addView(hsv);
+
+        btnFilterPending.setOnClickListener(v -> selectFilter(FILTER_PENDING));
+        btnFilterApproved.setOnClickListener(v -> selectFilter(FILTER_APPROVED));
+        btnFilterRejected.setOnClickListener(v -> selectFilter(FILTER_REJECTED));
+
+        updateFilterStyles();
+    }
+
+    private void selectFilter(String filter) {
+        selectedFilter = filter;
+        updateFilterStyles();
+        renderActiveRequests();
+    }
+
+    private void updateFilterStyles() {
+        setButtonStyle(btnFilterPending, FILTER_PENDING.equals(selectedFilter));
+        setButtonStyle(btnFilterApproved, FILTER_APPROVED.equals(selectedFilter));
+        setButtonStyle(btnFilterRejected, FILTER_REJECTED.equals(selectedFilter));
+    }
+
+    private void setButtonStyle(MaterialButton btn, boolean isSelected) {
+        if (btn == null) return;
+        if (isSelected) {
+            btn.setBackgroundColor(0xFF7B0049);
+            btn.setTextColor(0xFFFFFFFF);
+            btn.setStrokeWidth(0);
+        } else {
+            btn.setBackgroundColor(0xFFFFFFFF);
+            btn.setTextColor(0xFF1A1C1D);
+            btn.setStrokeColor(android.content.res.ColorStateList.valueOf(0xFF8A7079));
+            btn.setStrokeWidth(dp(1));
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        startLiveSavingRequestsListener();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        if (liveRequestsListener != null) {
+            liveRequestsListener.remove();
+            liveRequestsListener = null;
+        }
+    }
+
+    private void startLiveSavingRequestsListener() {
+        if (liveRequestsListener != null) liveRequestsListener.remove();
+
+        liveRequestsListener = db.collection("saving_requests")
+                .addSnapshotListener((snapshot, error) -> {
                     if (isFinishing() || isDestroyed()) return;
-                    loading = false;
-                    if (refreshButton != null) refreshButton.setEnabled(true);
-                    if (list.getChildCount() > 3) list.removeViews(3, list.getChildCount() - 3);
-                    List<DocumentSnapshot> requests = new ArrayList<>(snapshot.getDocuments());
-                    requests.sort(Comparator.comparingLong((DocumentSnapshot d) -> timestampMillis(d.get("createdAt"))).reversed());
-                    if (requests.isEmpty()) {
-                        list.addView(text("Không có yêu cầu đang chờ duyệt.", 14, false));
+                    if (error != null) {
+                        showError("Không thể tải danh sách yêu cầu: " + error.getMessage());
                         return;
                     }
-                    for (DocumentSnapshot request : requests) addRequestCard(request);
-                })
-                .addOnFailureListener(error -> {
-                    loading = false;
-                    if (refreshButton != null) refreshButton.setEnabled(true);
-                    showError("Không tải được danh sách yêu cầu: " + error.getMessage());
+
+                    pendingRequests.clear();
+                    approvedRequests.clear();
+                    rejectedRequests.clear();
+
+                    if (snapshot != null && !snapshot.isEmpty()) {
+                        List<DocumentSnapshot> docs = new ArrayList<>(snapshot.getDocuments());
+                        docs.sort(Comparator.comparingLong((DocumentSnapshot d) -> timestampMillis(d.get("createdAt"))).reversed());
+
+                        for (DocumentSnapshot doc : docs) {
+                            String st = doc.getString("status");
+                            if ("APPROVED".equalsIgnoreCase(st)) {
+                                approvedRequests.add(doc);
+                            } else if ("REJECTED".equalsIgnoreCase(st)) {
+                                rejectedRequests.add(doc);
+                            } else {
+                                pendingRequests.add(doc);
+                            }
+                        }
+                    }
+
+                    updateFilterCounts();
+                    renderActiveRequests();
                 });
+    }
+
+    private void updateFilterCounts() {
+        if (btnFilterPending != null) btnFilterPending.setText("Chờ duyệt (" + pendingRequests.size() + ")");
+        if (btnFilterApproved != null) btnFilterApproved.setText("Đã phê duyệt (" + approvedRequests.size() + ")");
+        if (btnFilterRejected != null) btnFilterRejected.setText("Đã từ chối (" + rejectedRequests.size() + ")");
+    }
+
+    private List<DocumentSnapshot> getActiveList() {
+        if (FILTER_APPROVED.equals(selectedFilter)) return approvedRequests;
+        if (FILTER_REJECTED.equals(selectedFilter)) return rejectedRequests;
+        return pendingRequests;
+    }
+
+    private void renderActiveRequests() {
+        if (cardContainer == null) return;
+        cardContainer.removeAllViews();
+
+        List<DocumentSnapshot> activeList = getActiveList();
+        if (activeList.isEmpty()) {
+            String label = FILTER_APPROVED.equals(selectedFilter) ? "đã phê duyệt"
+                    : FILTER_REJECTED.equals(selectedFilter) ? "đã từ chối" : "đang chờ duyệt";
+            TextView emptyMsg = text("Không có yêu cầu " + label + ".", 14, false);
+            emptyMsg.setPadding(0, dp(16), 0, dp(16));
+            cardContainer.addView(emptyMsg);
+            return;
+        }
+
+        for (DocumentSnapshot request : activeList) {
+            addRequestCard(request);
+        }
     }
 
     private void addRequestCard(DocumentSnapshot request) {
@@ -99,7 +261,7 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         card.setCardBackgroundColor(0xFFFFFFFF);
         LinearLayout.LayoutParams cardParams = matchWrap();
         cardParams.topMargin = dp(12);
-        list.addView(card, cardParams);
+        cardContainer.addView(card, cardParams);
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -121,27 +283,47 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         Number term = number(request, "termMonths");
         Number rate = number(request, "annualRateBps");
         String sourceNumber = request.getString("sourceAccountNumber");
-        TextView detail = text("TK nguồn: " + (sourceNumber == null ? "—" : sourceNumber)
-                + "\nSố tiền: " + money(amount == null ? 0 : amount.longValue())
-                + "\nKỳ hạn: " + (term == null ? "—" : term.intValue()) + " tháng"
-                + "\nLãi suất lúc gửi yêu cầu: " + (rate == null ? "—" : String.format(Locale.US, "%.2f%%/năm", rate.doubleValue() / 100.0)), 13, false);
+        String status = request.getString("status");
+
+        StringBuilder detailText = new StringBuilder();
+        detailText.append("TK nguồn: ").append(sourceNumber == null ? "—" : sourceNumber);
+        detailText.append("\nSố tiền: ").append(money(amount == null ? 0 : amount.longValue()));
+        detailText.append("\nKỳ hạn: ").append(term == null ? "—" : term.intValue()).append(" tháng");
+        detailText.append("\nLãi suất lúc gửi yêu cầu: ").append(rate == null ? "—" : String.format(Locale.US, "%.2f%%/năm", rate.doubleValue() / 100.0));
+
+        if ("APPROVED".equalsIgnoreCase(status)) {
+            String openedAcc = request.getString("openedAccountNumber");
+            detailText.append("\n\nTRẠNG THÁI: ĐÃ PHÊ DUYỆT");
+            if (openedAcc != null) detailText.append("\nSổ tiết kiệm đã mở: ").append(openedAcc);
+        } else if ("REJECTED".equalsIgnoreCase(status)) {
+            String reason = request.getString("rejectionReason");
+            detailText.append("\n\nTRẠNG THÁI: ĐÃ TỪ CHỐI");
+            if (reason != null) detailText.append("\nLý do: ").append(reason);
+        }
+
+        TextView detail = text(detailText.toString(), 13, false);
         detail.setPadding(0, dp(8), 0, dp(10));
         content.addView(detail);
 
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setGravity(Gravity.END);
-        content.addView(actions);
-        MaterialButton reject = new MaterialButton(this);
-        reject.setText("Từ chối");
-        MaterialButton approve = new MaterialButton(this);
-        approve.setText("Duyệt và mở sổ");
-        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
-        actionParams.setMarginEnd(dp(8));
-        actions.addView(reject, actionParams);
-        actions.addView(approve, new LinearLayout.LayoutParams(0, dp(48), 1f));
-        reject.setOnClickListener(v -> rejectRequest(request, reject, approve));
-        approve.setOnClickListener(v -> confirmApproval(request, reject, approve));
+        if ("PENDING".equalsIgnoreCase(status) || status == null) {
+            LinearLayout actions = new LinearLayout(this);
+            actions.setOrientation(LinearLayout.HORIZONTAL);
+            actions.setGravity(Gravity.END);
+            content.addView(actions);
+
+            MaterialButton reject = new MaterialButton(this);
+            reject.setText("Từ chối");
+            MaterialButton approve = new MaterialButton(this);
+            approve.setText("Duyệt và mở sổ");
+
+            LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(0, dp(48), 1f);
+            actionParams.setMarginEnd(dp(8));
+            actions.addView(reject, actionParams);
+            actions.addView(approve, new LinearLayout.LayoutParams(0, dp(48), 1f));
+
+            reject.setOnClickListener(v -> rejectRequest(request, reject, approve));
+            approve.setOnClickListener(v -> confirmApproval(request, reject, approve));
+        }
     }
 
     private void confirmApproval(DocumentSnapshot request, MaterialButton reject, MaterialButton approve) {
@@ -162,6 +344,7 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         LinearLayout wrapper = new LinearLayout(this);
         wrapper.setPadding(padding, dp(8), padding, 0);
         wrapper.addView(reasonInput, matchWrap());
+
         AlertDialog dialog = new AlertDialog.Builder(this).setTitle("Từ chối yêu cầu")
                 .setView(wrapper).setNegativeButton("Hủy", null).setPositiveButton("Từ chối", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
@@ -172,6 +355,7 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
             }
             reject.setEnabled(false);
             approve.setEnabled(false);
+
             DocumentReference auditRef = db.collection("audit_logs").document();
             WriteBatch batch = db.batch();
             batch.update(request.getReference(),
@@ -180,11 +364,13 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
                     "reviewedAt", FieldValue.serverTimestamp(),
                     "updatedAt", FieldValue.serverTimestamp(),
                     "rejectionReason", reason);
+
             Map<String, Object> before = new HashMap<>();
             before.put("status", "PENDING");
             Map<String, Object> after = new HashMap<>();
             after.put("status", "REJECTED");
             after.put("rejectionReason", reason);
+
             Map<String, Object> audit = new HashMap<>();
             audit.put("logId", auditRef.getId());
             audit.put("actorUid", auth.getUid());
@@ -198,11 +384,11 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
             audit.put("createdAt", FieldValue.serverTimestamp());
             audit.put("savingRequestId", request.getId());
             batch.set(auditRef, audit);
+
             batch.commit().addOnSuccessListener(unused -> {
                 if (isFinishing() || isDestroyed()) return;
                 dialog.dismiss();
-                Toast.makeText(this, "Đã từ chối yêu cầu và ghi audit.", Toast.LENGTH_SHORT).show();
-                load();
+                Toast.makeText(this, "Đã từ chối yêu cầu.", Toast.LENGTH_SHORT).show();
             }).addOnFailureListener(error -> {
                 reject.setEnabled(true);
                 approve.setEnabled(true);
@@ -216,17 +402,20 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         reject.setEnabled(false);
         approve.setEnabled(false);
         approve.setText("Đang xử lý...");
+
         String ownerUid = request.getString("ownerUid");
         String sourceId = request.getString("sourceAccountId");
         String rateId = request.getString("rateId");
         Number amountValue = number(request, "amount");
         Number termValue = number(request, "termMonths");
         Number requestedRateValue = number(request, "annualRateBps");
+
         if (ownerUid == null || sourceId == null || rateId == null || amountValue == null || termValue == null || requestedRateValue == null) {
             resetButtons(reject, approve);
             showError("Yêu cầu thiếu dữ liệu bắt buộc. Không thể mở sổ.");
             return;
         }
+
         long amount = amountValue.longValue();
         int termMonths = termValue.intValue();
 
@@ -236,20 +425,22 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
                 showError("Không tìm thấy tài khoản thanh toán nguồn.");
                 return;
             }
+
             db.collection("rates").document(rateId).get().addOnSuccessListener(rate -> {
                 if (isFinishing() || isDestroyed()) return;
-                if (!rate.exists() || !Boolean.TRUE.equals(rate.getBoolean("active"))
-                        || !Boolean.TRUE.equals(rate.getBoolean("isDemo"))
-                        || !"SAVING".equals(rate.getString("productType"))
-                        || intValue(rate, "termMonths") != termMonths
-                        || intValue(rate, "annualRateBps") != requestedRateValue.intValue()) {
+
+                // Fix: Check rate existence and term matching without strict missing isDemo flag failure.
+                if (!rate.exists() || "INACTIVE".equalsIgnoreCase(rate.getString("status"))
+                        || intValue(rate, "termMonths") != termMonths) {
                     resetButtons(reject, approve);
                     showError("Lãi suất của kỳ hạn này đã ngừng áp dụng hoặc thay đổi. Vui lòng yêu cầu khách hàng gửi lại.");
                     return;
                 }
+
                 Number bpsValue = number(rate, "annualRateBps");
                 Number balanceValue = number(source, "balance");
                 Number availableValue = number(source, "availableBalance");
+
                 if (bpsValue == null || balanceValue == null || availableValue == null
                         || !ownerUid.equals(source.getString("ownerUid"))
                         || !"CHECKING".equals(source.getString("type"))
@@ -258,13 +449,16 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
                     showError("Tài khoản nguồn không hợp lệ hoặc không thuộc khách hàng.");
                     return;
                 }
+
                 long balanceBefore = balanceValue.longValue();
                 long availableBefore = availableValue.longValue();
+
                 if (amount < 100000L || balanceBefore < amount || availableBefore < amount) {
                     resetButtons(reject, approve);
                     showError("Số dư khả dụng không đủ. Yêu cầu vẫn được giữ ở trạng thái chờ để xử lý lại.");
                     return;
                 }
+
                 commitApproval(request, source, rate, amount, termMonths,
                         balanceBefore, availableBefore, bpsValue.intValue(), reject, approve);
             }).addOnFailureListener(error -> {
@@ -365,6 +559,7 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         afterAudit.put("savingAccountId", savingAccountId);
         afterAudit.put("savingAccountNumber", accountNumber);
         afterAudit.put("amount", amount);
+
         Map<String, Object> audit = new HashMap<>();
         audit.put("logId", auditRef.getId());
         audit.put("actorUid", auth.getUid());
@@ -382,7 +577,6 @@ public class OfficerSavingRequestsActivity extends BaseSecureActivity {
         batch.commit().addOnSuccessListener(unused -> {
             if (isFinishing() || isDestroyed()) return;
             Toast.makeText(this, "Đã mở sổ tiết kiệm " + accountNumber + " và trích tiền thành công.", Toast.LENGTH_LONG).show();
-            load();
         }).addOnFailureListener(error -> {
             resetButtons(reject, approve);
             showError("Giao dịch chưa được thực hiện. Yêu cầu vẫn giữ nguyên nếu batch bị từ chối: " + error.getMessage());

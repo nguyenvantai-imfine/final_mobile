@@ -70,16 +70,13 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         tvFilterAllCount = findViewById(R.id.tv_customer_filter_all_count);
         tvFilterActiveCount = findViewById(R.id.tv_customer_filter_active_count);
         tvFilterLockedCount = findViewById(R.id.tv_customer_filter_locked_count);
-        tvFilterPendingCount = findViewById(R.id.tv_customer_filter_pending_count);
         chipFilterAll = findViewById(R.id.chip_filter_all);
         chipFilterActive = findViewById(R.id.chip_filter_active);
         chipFilterLocked = findViewById(R.id.chip_filter_locked);
-        chipFilterPending = findViewById(R.id.chip_filter_pending);
 
         if (chipFilterAll != null) chipFilterAll.setOnClickListener(v -> selectFilter(FILTER_ALL));
         if (chipFilterActive != null) chipFilterActive.setOnClickListener(v -> selectFilter(FILTER_ACTIVE));
         if (chipFilterLocked != null) chipFilterLocked.setOnClickListener(v -> selectFilter(FILTER_LOCKED));
-        if (chipFilterPending != null) chipFilterPending.setOnClickListener(v -> selectFilter(FILTER_PENDING));
 
         searchInput = findViewById(R.id.search_input);
         if (resultsContainer != null) resultsContainer.removeAllViews();
