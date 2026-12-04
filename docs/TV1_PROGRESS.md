@@ -4138,3 +4138,14 @@ On device, open **Customer → Thông tin cá nhân → Cài đặt bảo mật 
 - The click handler and capture/result behavior are unchanged: completing the face challenge and tapping the action still performs the existing temporary capture and returns the existing transaction face-check result.
 - Files changed: `activity_customer_ekyc_face.xml`, `CustomerEkycFaceActivity.java`, `strings.xml`, and this progress record.
 - Validation: source-level checks only. Android Gradle build, unit tests, and on-device transaction flow have not been run in this editing session.
+
+
+---
+
+## T45 — Remove accidental Git diff/ANSI text from SavingRequestActivity (2026-12-04)
+
+- Build log reported Java parser errors in `SavingRequestActivity.java` beginning around line 329, including illegal ANSI escape character U+001B, diff hunk headers, `diff --git`, and +/- patch lines.
+- Verified the remote source contained a complete Java class ending at line 328, followed by accidentally appended colored Git diff output. Kept the original Java source intact and removed only the appended diff/ANSI payload.
+- No saving-request behavior, Firestore reads/writes, account selection, rate selection, or Officer approval logic was rewritten.
+- Validation performed: source ends at the class closing brace; no ANSI escape characters, `diff --git` headers, or patch hunk markers remain in the repaired file.
+- Android Gradle assemble and unit tests still require Owner-side execution; do not mark build as passing until verified locally.
