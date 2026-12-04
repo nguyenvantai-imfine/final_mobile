@@ -930,7 +930,8 @@ service cloud.firestore {
         && before.ownerUid == request.auth.uid
         && before.type == 'CHECKING'
         && before.status == 'ACTIVE'
-        && before.isDemo == true
+        // Legacy Checking documents created by older app builds may omit isDemo.
+        // The paired immutable ledger is still required to carry isDemo=true and TDT_DEMO.
         && before.balance == request.resource.data.balanceBefore
         && before.availableBalance == request.resource.data.availableBalanceBefore
         && after.lastTransactionId == txId

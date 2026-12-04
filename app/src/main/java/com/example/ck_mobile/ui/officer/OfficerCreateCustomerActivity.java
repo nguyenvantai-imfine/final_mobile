@@ -211,6 +211,7 @@ public class OfficerCreateCustomerActivity extends BaseSecureActivity {
         accountData.put("number", accountNumber);
         accountData.put("type", "CHECKING");
         accountData.put("status", "ACTIVE");
+        accountData.put("isDemo", isDemo);
         accountData.put("balance", 0L);
         accountData.put("availableBalance", 0L);
         accountData.put("holdAmount", 0L);

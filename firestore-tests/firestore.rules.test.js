@@ -1817,6 +1817,26 @@ describe("T30 high-value transaction face-check gate", () => {
     await assertSucceeds(cashDepositBatch(db, false, "t30-cash-low-value-no-face", 100000).commit());
   });
 
+  it("allows a demo cash deposit on a legacy Checking account without the account-level isDemo field", async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), "accounts/alice-checking"), {
+        accountId: "alice-checking",
+        number: "100000000001",
+        ownerUid: "alice",
+        type: "CHECKING",
+        status: "ACTIVE",
+        balance: 1000000,
+        availableBalance: 900000,
+        holdAmount: 100000
+      });
+    });
+
+    const db = customerDb("alice");
+    await assertSucceeds(
+      cashDepositBatch(db, false, "t30-cash-legacy-account-no-demo-flag", 100000).commit()
+    );
+  });
+
   it("denies a high-value internal transfer without the face-check result on both ledger rows", async () => {
     await seedLargeTransferBalances();
     const db = customerDb("alice");

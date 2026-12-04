@@ -4188,3 +4188,50 @@ git pull --ff-only origin feature/tv1-phase-1
 ```
 
 Test deposits at **9,999,000 VND**, **10,000,000 VND**, and **10,001,000 VND**. Verify that the first uses demo OTP, while the latter two use face verification; after successful authorization, confirm only the selected Checking account balance changes and one `DEPOSIT` transaction appears with the chosen provider in its description.
+
+
+---
+
+## T47 — Sửa từ chối nạp tiền do thiếu cờ isDemo trên Checking account (2026-12-04)
+
+### Root cause confirmed
+
+- Screenshot showed the exact application error emitted by `CashTransactionRepository`: `Chức năng này chỉ hỗ trợ tài khoản demo.`
+- Root cause: `OfficerCreateCustomerActivity` marked the new `users/{uid}` profile as demo when the email ended in `@tdtbank.demo`, but omitted the corresponding `isDemo` field from the new `accounts/{accountId}` Checking document.
+- The client repository then interpreted the missing account-level boolean as false and stopped before attempting the Firestore transaction. Older Checking documents from that flow therefore could not use the demo cash path.
+
+### Implemented in source
+
+- Removed the incorrect account-level `isDemo == true` client guard from `CashTransactionRepository`. Ownership, Checking type, ACTIVE status, positive integer amount, and balance validation remain.
+- Removed the redundant `before.isDemo == true` account-field requirement from the paired demo cash Firestore Rules validator. The ledger itself must still be `isDemo == true`, `channel == TDT_DEMO`, and pass the existing customer ownership, immutable ledger, amount, balance-pair, and OTP/face threshold checks.
+- Fixed `OfficerCreateCustomerActivity` so all newly created Checking account documents consistently include the same `isDemo` value as their customer profile.
+- Added a Firestore Rules regression test for a legacy Checking account without an account-level `isDemo` field, proving a low-value demo deposit remains possible while the paired ledger stays demo-only.
+
+### Safety and deployment status
+
+- This product remains a simulation: no bank API, external payment provider, real transfer, or merchant settlement was added.
+- All cash ledger entries continue to be marked `isDemo=true` and `channel=TDT_DEMO`.
+- No live account or balance was modified. Root `firestore.rules` was updated in the repository only; the Firebase project's deployed Rules were not changed. The updated Rules must be deployed before the legacy account case can pass on the live Firestore project.
+
+### Validation status
+
+- [SOURCE CHECK] Confirmed the exact error condition and its missing-field origin in Officer-created Checking accounts.
+- [SOURCE CHECK] Updated repository, account creation, Rules validator, regression test and this progress entry.
+- [NOT RUN] Android Gradle build, Firestore Rules Emulator test, and real-device/live-Firestore deposit acceptance have not been run. Do not claim successful deposit until these complete.
+
+### Owner verification
+
+```bash
+git pull --ff-only origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+After Android checks, deploy the reviewed Rules from repository root only when ready:
+
+```bash
+firebase deploy --only firestore:rules --project ebank-final
+```
+
+Then test a low-value demo deposit (for example 500,000 VND) and check that the selected Checking balance and one `DEPOSIT` ledger row are updated atomically. Test 10,000,000 VND separately with the existing approved face-enrollment requirement.

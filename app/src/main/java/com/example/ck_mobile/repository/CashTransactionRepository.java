@@ -13,7 +13,8 @@ import java.util.UUID;
  * Demo-only cash transactions performed by the signed-in Android customer.
  *
  * The OTP is a local UI demo code, not a trusted financial authentication factor.
- * Firestore Rules restrict writes to the customer's own active demo Checking account.
+ * Every ledger write is explicitly marked as a TDT demo transaction. The signed-in
+ * customer may simulate a deposit only into their own active Checking account.
  */
 public class CashTransactionRepository {
 
@@ -59,7 +60,7 @@ public class CashTransactionRepository {
 
     /**
      * Atomically updates both account balances and appends the transaction ledger row.
-     * This is intentionally restricted to fabricated demo Checking accounts.
+     * The application is a banking-flow demo; no external bank/payment rail is called.
      */
     public void executeDemoCashTransaction(String uid, String accountId, String type,
                                            long amount, boolean faceVerified, Callback callback) {
@@ -103,10 +104,6 @@ public class CashTransactionRepository {
                     !"ACTIVE".equals(account.getString("status"))) {
                 throw new IllegalStateException("Chỉ tài khoản Checking ACTIVE của bạn mới được giao dịch.");
             }
-            if (!Boolean.TRUE.equals(account.getBoolean("isDemo"))) {
-                throw new IllegalStateException("Chức năng này chỉ hỗ trợ tài khoản demo.");
-            }
-
             long balanceBefore = readWholeVnd(account.get("balance"), "Số dư tài khoản");
             long holdAmount = readWholeVndOrDefault(account.get("holdAmount"), 0L);
             long availableBefore = readWholeVndOrDefault(
