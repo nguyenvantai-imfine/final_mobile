@@ -115,6 +115,7 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (resultsContainer != null) {
                     resultsContainer.removeAllViews();
+                    addCreateCustomerButton();
                     addMessage("Không thể tải danh sách khách hàng: " + message);
                 }
                 if (tvTotalCount != null) tvTotalCount.setText("—");
@@ -123,15 +124,20 @@ public class OfficerCustomerManagementActivity extends BaseSecureActivity {
         });
     }
 
-    private void renderCustomers(String rawQuery) {
+    private void addCreateCustomerButton() {
         if (resultsContainer == null) return;
-        resultsContainer.removeAllViews();
         MaterialButton createButton = new MaterialButton(this);
         createButton.setText("＋  Tạo khách hàng mới");
         LinearLayout.LayoutParams createParams = new LinearLayout.LayoutParams(-1, dp(48));
         createParams.bottomMargin = dp(12);
         resultsContainer.addView(createButton, createParams);
         createButton.setOnClickListener(v -> startActivity(new Intent(this, OfficerCreateCustomerActivity.class)));
+    }
+
+    private void renderCustomers(String rawQuery) {
+        if (resultsContainer == null) return;
+        resultsContainer.removeAllViews();
+        addCreateCustomerButton();
         String query = rawQuery == null ? "" : rawQuery.trim().toLowerCase(Locale.ROOT);
         int visible = 0;
         for (BankDataRepository.CustomerRecord customer : allCustomers) {

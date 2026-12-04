@@ -67,6 +67,7 @@
 
         <activity android:name=".ui.officer.OfficerCustomerManagementActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerCreateCustomerActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.officer.OfficerOpenAccountActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.officer.OfficerInterestRateActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerProfileActivity" android:exported="false" />
         <activity android:name=".ui.officer.OfficerEkycReviewActivity" android:exported="false" />

@@ -25,9 +25,12 @@ import androidx.core.content.ContextCompat;
 import androidx.lifecycle.Lifecycle;
 
 import com.example.ck_mobile.R;
+import com.example.ck_mobile.repository.FaceFirestoreRepository;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
 import com.example.ck_mobile.utils.AuthSessionHelper;
 import com.example.ck_mobile.utils.FaceChallengeState;
+import com.example.ck_mobile.utils.FaceImageData;
+import com.example.ck_mobile.utils.FaceImageProcessor;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
@@ -69,6 +72,8 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
     private ProcessCameraProvider cameraProvider;
     private ImageCapture imageCapture;
     private FaceDetector faceDetector;
+    private FaceImageProcessor faceImageProcessor;
+    private FaceFirestoreRepository faceFirestoreRepository;
     private ExecutorService cameraExecutor;
     private final AtomicBoolean processingFrame = new AtomicBoolean(false);
     private final FaceChallengeState challengeState = new FaceChallengeState();
@@ -144,6 +149,8 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         tvCustomerCccd = findViewById(R.id.tv_face_customer_cccd);
 
         cameraExecutor = Executors.newSingleThreadExecutor();
+        faceImageProcessor = new FaceImageProcessor();
+        faceFirestoreRepository = new FaceFirestoreRepository();
         FaceDetectorOptions detectorOptions = new FaceDetectorOptions.Builder()
                 .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST)
                 .setClassificationMode(FaceDetectorOptions.CLASSIFICATION_MODE_ALL)
@@ -218,6 +225,9 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
         }
         if (faceDetector != null) {
             faceDetector.close();
+        }
+        if (faceImageProcessor != null) {
+            faceImageProcessor.close();
         }
         if (cameraExecutor != null) {
             cameraExecutor.shutdown();
@@ -434,24 +444,15 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                         }
                         capturedImageFile = outputFile;
                         tvDetectionStatus.setText(
-                                "Ảnh đã được chụp và lưu tạm trong vùng cache riêng của ứng dụng."
+                                "Ảnh đã được chụp. Đang xử lý khuôn mặt..."
                         );
                         tvChallengeResult.setText("Chuỗi thao tác camera đã hoàn thành.");
                         tvIdentityResult.setText(transactionAuthorizationMode
                                 ? "Kiểm tra khuôn mặt demo hoàn tất; danh tính chưa được xác minh."
-                                : "Ảnh chưa được tải lên; danh tính/CCCD chưa được xác minh.");
+                                : "Đang xử lý ảnh khuôn mặt...");
 
                         if (officerRegistrationMode) {
-                            Intent result = new Intent();
-                            result.putExtra(EXTRA_CAPTURED_IMAGE_PATH, outputFile.getAbsolutePath());
-                            result.putExtra(EXTRA_FACE_CHALLENGE_PASSED, challengeState.isReady());
-                            result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
-                            preserveCapturedImageForCaller = true;
-                            setResult(RESULT_OK, result);
-                            Toast.makeText(CustomerEkycFaceActivity.this,
-                                    "Đã chụp ảnh và hoàn tất chuỗi thao tác demo. Ảnh tạm được trả về màn hình Officer.",
-                                    Toast.LENGTH_LONG).show();
-                            finish();
+                            processAndSaveFaceImage(outputFile);
                         } else if (transactionAuthorizationMode) {
                             Intent result = new Intent();
                             result.putExtra(EXTRA_FACE_VERIFIED, true);
@@ -477,6 +478,90 @@ public class CustomerEkycFaceActivity extends BaseSecureActivity {
                                 Toast.LENGTH_LONG).show();
                     }
                 });
+    }
+
+    private void processAndSaveFaceImage(File imageFile) {
+        if (faceImageProcessor == null || faceFirestoreRepository == null) {
+            Toast.makeText(this, "Không thể xử lý ảnh khuôn mặt.", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        tvDetectionStatus.setText("Đang phát hiện và cắt khuôn mặt...");
+        tvIdentityResult.setText("Đang xử lý ảnh khuôn mặt...");
+
+        faceImageProcessor.process(
+                imageFile,
+                cameraExecutor,
+                ContextCompat.getMainExecutor(this),
+                new FaceImageProcessor.Callback() {
+                    @Override
+                    public void onSuccess(@NonNull FaceImageData faceData) {
+                        if (isFinishing() || isDestroyed()) {
+                            if (faceData.previewBitmap != null && !faceData.previewBitmap.isRecycled()) {
+                                faceData.previewBitmap.recycle();
+                            }
+                            return;
+                        }
+
+                        tvDetectionStatus.setText("Đã xử lý ảnh. Đang lưu vào Firestore...");
+                        tvIdentityResult.setText("Đang lưu hồ sơ khuôn mặt...");
+
+                        FirebaseUser currentUser = auth.getCurrentUser();
+                        if (currentUser == null) {
+                            Toast.makeText(CustomerEkycFaceActivity.this,
+                                    "Phiên đăng nhập đã hết hạn.", Toast.LENGTH_LONG).show();
+                            return;
+                        }
+
+                        String uid = officerRegistrationMode && targetCustomerUid != null
+                                ? targetCustomerUid : currentUser.getUid();
+
+                        faceFirestoreRepository.savePendingFace(
+                                uid,
+                                faceData,
+                                "FACE_ONLY_V3_2026-12",
+                                unused -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    tvDetectionStatus.setText("Đã lưu hồ sơ khuôn mặt thành công.");
+                                    tvIdentityResult.setText("Hồ sơ đang chờ Officer xét duyệt.");
+                                    tvChallengeResult.setText("Hoàn tất");
+
+                                    Intent result = new Intent();
+                                    result.putExtra(EXTRA_FACE_CHALLENGE_PASSED, challengeState.isReady());
+                                    result.putExtra(EXTRA_FACE_CHECKED_AT, System.currentTimeMillis());
+                                    preserveCapturedImageForCaller = false;
+                                    setResult(RESULT_OK, result);
+                                    Toast.makeText(CustomerEkycFaceActivity.this,
+                                            "Đã lưu ảnh khuôn mặt vào Firestore. Hồ sơ đang chờ Officer xét duyệt.",
+                                            Toast.LENGTH_LONG).show();
+                                    finish();
+                                },
+                                error -> {
+                                    if (isFinishing() || isDestroyed()) return;
+                                    tvDetectionStatus.setText("Không thể lưu ảnh khuôn mặt: " + safeMessage(error));
+                                    tvIdentityResult.setText("Lưu thất bại");
+                                    Toast.makeText(CustomerEkycFaceActivity.this,
+                                            "Không thể lưu ảnh khuôn mặt: " + safeMessage(error),
+                                            Toast.LENGTH_LONG).show();
+                                    btnCapture.setEnabled(true);
+                                    btnCapture.setAlpha(1.0f);
+                                }
+                        );
+                    }
+
+                    @Override
+                    public void onError(@NonNull Exception error) {
+                        if (isFinishing() || isDestroyed()) return;
+                        tvDetectionStatus.setText("Không xử lý được khuôn mặt: " + safeMessage(error));
+                        tvIdentityResult.setText("Xử lý thất bại");
+                        Toast.makeText(CustomerEkycFaceActivity.this,
+                                "Không xử lý được khuôn mặt: " + safeMessage(error),
+                                Toast.LENGTH_LONG).show();
+                        btnCapture.setEnabled(true);
+                        btnCapture.setAlpha(1.0f);
+                    }
+                }
+        );
     }
 
     private void resetCaptureAndChallenge() {

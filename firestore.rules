@@ -1299,12 +1299,156 @@ service cloud.firestore {
             && tx.availableBalanceAfter == request.resource.data.availableBalance));
     }
 
+    function validOfficerCustomerCreate(uid) {
+      let data = request.resource.data;
+      return officer()
+        && uid is string && uid.size() > 0 && uid.size() <= 128
+        && data.keys().hasOnly([
+          'fullName', 'email', 'phone', 'address', 'accountNumber',
+          'role', 'status', 'kycStatus', 'createdBy', 'createdAt', 'updatedAt', 'isDemo'
+        ])
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.phone is string && data.phone.matches('^0[0-9]{9,10}$')
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 200
+        && data.accountNumber is string && data.accountNumber.matches('^[0-9]{12}$')
+        && data.role == 'CUSTOMER'
+        && data.status == 'ACTIVE'
+        && data.kycStatus == 'NONE'
+        && data.createdBy == request.auth.uid
+        && data.isDemo is bool
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOfficerCheckingAccountCreate(accountId) {
+      let data = request.resource.data;
+      return officer()
+        && data.keys().hasOnly([
+          'ownerUid', 'number', 'type', 'status',
+          'balance', 'availableBalance', 'holdAmount', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.number is string && data.number.matches('^[0-9]{12}$')
+        && accountId == 'acc_' + data.number
+        && data.type == 'CHECKING'
+        && data.status == 'ACTIVE'
+        && data.balance == 0
+        && data.availableBalance == 0
+        && data.holdAmount == 0
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOfficerSavingAccountCreate(accountId) {
+      let data = request.resource.data;
+      return officer()
+        && data.keys().hasOnly([
+          'ownerUid', 'number', 'type', 'status',
+          'balance', 'annualRateBps', 'termMonths',
+          'startDate', 'maturityDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.number is string && data.number.matches('^[0-9]{12}$')
+        && accountId == 'acc_' + data.number
+        && data.type == 'SAVING'
+        && data.status == 'ACTIVE'
+        && data.balance is int && data.balance > 0
+        && data.annualRateBps is int && data.annualRateBps >= 1 && data.annualRateBps <= 3000
+        && data.termMonths is int && data.termMonths >= 1 && data.termMonths <= 120
+        && data.startDate is timestamp
+        && data.maturityDate is timestamp
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOfficerMortgageAccountCreate(accountId) {
+      let data = request.resource.data;
+      return officer()
+        && data.keys().hasOnly([
+          'ownerUid', 'number', 'type', 'status',
+          'balance', 'loanAmount', 'outstandingPrincipal',
+          'annualRateBps', 'termYears', 'termMonths',
+          'startDate', 'maturityDate', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.number is string && data.number.matches('^[0-9]{12}$')
+        && accountId == 'acc_' + data.number
+        && data.type == 'MORTGAGE'
+        && data.status == 'ACTIVE'
+        && data.loanAmount is int && data.loanAmount > 0
+        && data.outstandingPrincipal == data.loanAmount
+        && data.balance == data.loanAmount
+        && data.annualRateBps is int && data.annualRateBps >= 1 && data.annualRateBps <= 3000
+        && data.termYears is int && data.termYears >= 1 && data.termYears <= 50
+        && data.termMonths == data.termYears * 12
+        && data.startDate is timestamp
+        && data.maturityDate is timestamp
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function validOfficerLoginLookupCreate(lookupId) {
+      let data = request.resource.data;
+      return officer()
+        && data.keys().hasOnly([
+          'uid', 'email', 'role', 'status', 'identifierType', 'normalizedValue', 'isDemo'
+        ])
+        && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+        && data.email is string && data.email.matches('^[A-Za-z0-9._%+-]+@tdtbank[.]demo$')
+        && data.role == 'CUSTOMER'
+        && data.status == 'ACTIVE'
+        && data.isDemo == true
+        && data.normalizedValue is string
+        && ((data.identifierType == 'PHONE'
+              && data.normalizedValue.matches('^0[0-9]{9,10}$')
+              && lookupId == 'phone_' + data.normalizedValue)
+          || (data.identifierType == 'ACCOUNT'
+              && data.normalizedValue.matches('^[0-9]{12}$')
+              && lookupId == 'acc_' + data.normalizedValue));
+    }
+
+    function validOfficerAccountLookupCreate(accountNumber) {
+      let data = request.resource.data;
+      return officer()
+        && accountNumber.matches('^[0-9]{12}$')
+        && data.keys().hasOnly([
+          'accountNumber', 'accountId', 'ownerUid', 'ownerNameMasked', 'status', 'isDemo'
+        ])
+        && data.accountNumber == accountNumber
+        && data.accountId == 'acc_' + accountNumber
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.ownerNameMasked is string && data.ownerNameMasked.size() >= 1 && data.ownerNameMasked.size() <= 80
+        && data.status == 'ACTIVE'
+        && data.isDemo == true;
+    }
+
+    function validOfficerCreateCustomerAudit(logId) {
+      let data = request.resource.data;
+      return officer()
+        && data.keys().hasOnly([
+          'logId', 'actorUid', 'actorRole', 'action', 'targetType', 'targetId',
+          'detail', 'before', 'after', 'createdAt'
+        ])
+        && data.logId == logId
+        && data.actorUid == request.auth.uid
+        && data.actorRole == 'OFFICER'
+        && data.action in ['CREATE_CUSTOMER', 'OPEN_CUSTOMER_ACCOUNT']
+        && data.targetType == 'USER'
+        && data.targetId is string && data.targetId.size() > 0
+        && data.detail is string && data.detail.size() <= 300
+        && data.before is map
+        && data.after is map
+        && data.createdAt == request.time;
+    }
+
     // USER PROFILE: only an active customer may update their own fullName/address.
-    // Account creation/deletion and all privileged profile fields remain server-only.
+    // Active officers may create new customer profiles directly in Spark mode.
     match /users/{uid} {
       allow get: if self(uid) || officer();
       allow list: if officer();
-      allow create, delete: if false;
+      allow create: if validOfficerCustomerCreate(uid);
+      allow delete: if false;
       allow update: if customerProfileUpdate(uid)
         || customerFaceKycPendingMirrorUpdate(uid)
         || officerFaceKycMirrorUpdate(uid);
@@ -1322,6 +1466,22 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 2000;
         allow update, delete: if false;
       }
+
+      // Customer AI chatbot history stored by AiChatbotActivity.
+      match /chatbot_messages/{messageId} {
+        allow get, list: if self(uid) && activeUser();
+        allow create: if self(uid)
+          && activeUser()
+          && request.resource.data.keys().hasOnly([
+            'text', 'isUser', 'timeLabel', 'timestamp'
+          ])
+          && request.resource.data.text is string
+          && request.resource.data.text.size() <= 4000
+          && request.resource.data.isUser is bool
+          && request.resource.data.timeLabel is string
+          && request.resource.data.timestamp is int;
+        allow update, delete: if false;
+      }
     }
 
     // DEMO-ONLY pre-auth resolver for the current LoginActivity.
@@ -1332,7 +1492,8 @@ service cloud.firestore {
         && resource.data.status in ['ACTIVE', 'LOCKED']
         && resource.data.email is string
         && resource.data.email.matches('^[A-Za-z0-9._%+-]+@tdtbank[.]demo$');
-      allow list, create, update, delete: if false;
+      allow create: if validOfficerLoginLookupCreate(lookupId);
+      allow list, update, delete: if false;
     }
 
     // Root-level account documents follow the approved ERD.
@@ -1340,7 +1501,10 @@ service cloud.firestore {
     match /accounts/{accountId} {
       allow get, list: if officer()
         || (activeUser() && resource.data.ownerUid == request.auth.uid);
-      allow create, delete: if false;
+      allow create: if validOfficerCheckingAccountCreate(accountId)
+        || validOfficerSavingAccountCreate(accountId)
+        || validOfficerMortgageAccountCreate(accountId);
+      allow delete: if false;
       allow update: if activeUser()
         && currentUser().role == 'CUSTOMER'
         && request.resource.data.lastTransactionId is string
@@ -1350,7 +1514,8 @@ service cloud.firestore {
     // Recipient lookup: direct get only, authenticated demo users, no collection enumeration.
     match /account_lookup/{accountNumber} {
       allow get: if activeUser() && resource.data.isDemo == true;
-      allow list, create, update, delete: if false;
+      allow create: if validOfficerAccountLookupCreate(accountNumber);
+      allow list, update, delete: if false;
     }
 
     // Immutable ledger. Only narrowly validated T25/T26/T31 demo client writes are allowed; all other client mutations are denied.
@@ -1511,7 +1676,8 @@ service cloud.firestore {
 
     match /audit_logs/{logId} {
       allow get, list: if officer();
-      allow create: if validSavingRateAuditCreate(logId);
+      allow create: if validSavingRateAuditCreate(logId)
+        || validOfficerCreateCustomerAudit(logId);
       allow update, delete: if false;
     }
 
