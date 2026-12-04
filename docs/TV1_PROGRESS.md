@@ -4088,3 +4088,42 @@ Then install the freshly built APK and test sign-in using an existing Firebase A
 - `74edd44f9d7d0c8b1323dae8d1a50d0826f9085b` — documented live validation policy.
 - `14c5f60da0c40420f00dae58f4fa9b2bf6839ee5` — removed Emulator CI workflow.
 - `fa5b00f95523b3824aad2a8b90cba94c85c5039f` — removed nested Emulator config.
+
+
+---
+
+## T43 — Customer Profile entry point for Face-only eKYC (2026-12-04)
+
+### Implemented in source
+
+- Added the `btn_security_ekyc_settings` ID to the Customer Profile screen's existing **Cài đặt bảo mật và eKYC** row and made the row keyboard/accessibility-focusable and clickable.
+- Wired the row in `CustomerProfileActivity` to open `CustomerFaceKycActivity`, the existing Customer-only FACE-ONLY flow.
+- Reused the existing enrollment process without changing camera capture, consent, ML Kit cropping/compression, Base64 storage, Firestore status updates, or Officer review/approval.
+- The flow continues to create/update `biometric_faces/{uid}` with `PENDING_REVIEW` and mirror `users/{uid}.kycStatus = PENDING`; the existing Officer review screen remains responsible for APPROVED/REJECTED decisions.
+- Kept `CustomerEkycFaceActivity` unchanged because it serves the separate face-challenge paths for transaction authorization and Officer-assisted registration.
+
+### Files changed
+
+- `app/src/main/res/layout/activity_customer_profile.xml`
+- `app/src/main/java/com/example/ck_mobile/ui/customer/CustomerProfileActivity.java`
+- `docs/TV1_PROGRESS.md`
+
+### Validation status
+
+- [CODE CHECK] Confirmed the target menu row now has a stable view ID and its click listener launches the existing Customer face-only enrollment Activity.
+- [CODE CHECK] Confirmed `CustomerFaceKycActivity` is already declared in the Android Manifest and enforces the Customer role.
+- [NOT RUN] Android Gradle assemble/unit tests, camera permission/capture, live Firestore submission/read-back, and end-to-end Officer approval have not been run in this editing session. Do not mark these as passed until Owner device testing is complete.
+- No Firestore Rules, live database documents, Firebase Functions, Storage configuration, or Officer review logic were changed.
+
+### Owner verification
+
+From repository root:
+
+```bash
+git pull origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+On device, open **Customer → Thông tin cá nhân → Cài đặt bảo mật và eKYC**. Confirm the consent screen appears, grant Camera permission, capture a selfie, submit it, and verify the app reports that the face record is pending Officer review. Then sign in as Officer and confirm the same customer appears in the pending review queue and can be approved/rejected.

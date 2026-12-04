@@ -78,6 +78,16 @@ public class CustomerProfileActivity extends BaseSecureActivity {
                     startActivity(new Intent(CustomerProfileActivity.this, EditProfileActivity.class)));
         }
 
+        // Customer face-only eKYC enrollment: selfie capture, consent and Firestore submission.
+        View securityEkyc = findViewById(R.id.btn_security_ekyc_settings);
+        if (securityEkyc != null) {
+            securityEkyc.setOnClickListener(v ->
+                    startActivity(new Intent(
+                            CustomerProfileActivity.this,
+                            CustomerFaceKycActivity.class
+                    )));
+        }
+
         View changePassword = findViewById(R.id.btn_change_password);
         if (changePassword != null) {
             changePassword.setOnClickListener(v ->
