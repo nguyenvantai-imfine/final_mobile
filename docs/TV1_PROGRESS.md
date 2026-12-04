@@ -4149,3 +4149,42 @@ On device, open **Customer → Thông tin cá nhân → Cài đặt bảo mật 
 - No saving-request behavior, Firestore reads/writes, account selection, rate selection, or Officer approval logic was rewritten.
 - Validation performed: source ends at the class closing brace; no ANSI escape characters, `diff --git` headers, or patch hunk markers remain in the repaired file.
 - Android Gradle assemble and unit tests still require Owner-side execution; do not mark build as passing until verified locally.
+
+
+---
+
+## T46 — Tự động hoàn tất nạp tiền demo sau xác thực (2026-12-04)
+
+### Implemented in source
+
+- Simplified the payment-provider screen to show only active Firestore-configured demo providers. Removed the manual SUCCESS/PENDING/FAILED/CANCELLED scenario selector.
+- Selecting a provider and pressing **Nạp tiền ngay (Demo)** now simulates a successful provider response and routes to the existing shared `CashTransactionOtpActivity`.
+- Preserved the existing shared authorization policy: the Activity reads `config/limits.highValueThreshold`; the repository seed sets this value to **10,000,000 VND**. Amounts below the threshold use the demo OTP flow; amounts at/above the threshold use the existing face-verification flow.
+- The demo balance and ledger are still updated only after the required authorization step succeeds, using the existing `CashTransactionRepository` atomic account/transaction write. The selected provider name is retained in the transaction description.
+- Updated the payment screen disclaimer to clearly state that no real payment is collected and that the resulting balance is demo data.
+
+### Scope and safety
+
+- No real payment SDK, bank API, merchant credentials, external payment callback, or live payment was added.
+- No live Firestore document, account balance, Firestore Rules, Firebase Functions, or seed data was changed. The existing `config/limits` document remains at the configured 10,000,000 VND threshold when seeded.
+- Existing Face-only KYC enrollment/approval requirements remain in force for high-value demo deposits.
+
+### Validation status
+
+- [SOURCE CHECK] Payment screen no longer presents scenario outcomes and routes provider selection into the shared authorization Activity.
+- [SOURCE CHECK] Existing authorization code routes amounts below the configured threshold to demo OTP and amounts at/above threshold to face authorization.
+- [SOURCE CHECK] Existing cash repository writes the account balance and transaction ledger in one Firestore transaction, marking entries `isDemo=true` and `channel=TDT_DEMO`.
+- [NOT RUN] Android Gradle assemble/unit tests, device OTP/face scenarios, and live Firestore reads/writes have not been run in this editing session. No build or device-test pass is claimed.
+
+### Owner verification
+
+From repository root:
+
+```bash
+git pull --ff-only origin feature/tv1-phase-1
+./gradlew --stop
+./gradlew --no-configuration-cache :app:assembleDebug
+./gradlew :app:testDebugUnitTest
+```
+
+Test deposits at **9,999,000 VND**, **10,000,000 VND**, and **10,001,000 VND**. Verify that the first uses demo OTP, while the latter two use face verification; after successful authorization, confirm only the selected Checking account balance changes and one `DEPOSIT` transaction appears with the chosen provider in its description.

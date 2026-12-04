@@ -9,7 +9,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.ui.base.BaseSecureActivity;
@@ -25,6 +24,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+/**
+ * Demo payment-provider selection. A successful simulated provider response
+ * continues to the shared transaction authorization flow; the account is not
+ * credited until OTP (below the configured threshold) or face verification
+ * (at/above the configured threshold) completes successfully.
+ */
 public class PaymentGatewayActivity extends BaseSecureActivity {
     private static final String CONFIG_DOCUMENT = "payment_providers";
 
@@ -36,12 +41,10 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
     private TextView accountView;
     private TextView statusView;
     private RadioGroup providerGroup;
-    private RadioGroup scenarioGroup;
     private MaterialButton continueButton;
 
     private final List<ProviderOption> providerOptions = new ArrayList<>();
     private ProviderOption selectedProvider;
-    private ScenarioOption selectedScenario;
 
     @Override
     protected String getRequiredRole() {
@@ -67,7 +70,6 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         accountView = findViewById(R.id.tv_payment_account);
         statusView = findViewById(R.id.tv_gateway_status);
         providerGroup = findViewById(R.id.radio_payment_providers);
-        scenarioGroup = findViewById(R.id.radio_payment_scenarios);
         continueButton = findViewById(R.id.btn_continue_payment);
 
         amountView.setText(formatVnd(amount));
@@ -77,15 +79,8 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
             View checked = group.findViewById(checkedId);
             if (checked != null && checked.getTag() instanceof ProviderOption) {
                 selectedProvider = (ProviderOption) checked.getTag();
-                renderScenarios();
                 updateContinueState();
             }
-        });
-        scenarioGroup.setOnCheckedChangeListener((group, checkedId) -> {
-            View checked = group.findViewById(checkedId);
-            selectedScenario = checked != null && checked.getTag() instanceof ScenarioOption
-                    ? (ScenarioOption) checked.getTag() : null;
-            updateContinueState();
         });
 
         loadProviderConfiguration();
@@ -98,7 +93,7 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
                 .addOnSuccessListener(this, this::onProviderConfigurationLoaded)
                 .addOnFailureListener(this, error -> {
                     if (isFinishing() || isDestroyed()) return;
-                    statusView.setText("Không tải được cấu hình. Hãy chạy seed-payment-providers.js.");
+                    statusView.setText("Không tải được cấu hình nhà cung cấp demo.");
                     Toast.makeText(this,
                             "Không đọc được config/payment_providers. Kiểm tra Firestore Rules và dữ liệu seed.",
                             Toast.LENGTH_LONG).show();
@@ -139,13 +134,12 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         for (ProviderOption provider : providerOptions) {
             RadioButton button = createRadioButton(
                     provider.providerName + "\n" + provider.description
-                            + "\nPhí: " + formatVnd(provider.feeVnd),
+                            + "\nPhí mô phỏng: " + formatVnd(provider.feeVnd),
                     provider);
             providerGroup.addView(button, radioLayoutParams());
         }
 
-        statusView.setText("Đã tải " + providerOptions.size()
-                + " nhà cung cấp mô phỏng. Không kết nối dịch vụ bên ngoài.");
+        statusView.setText("Chọn một nhà cung cấp. Thanh toán demo sẽ tự động hoàn tất sau khi bạn xác thực giao dịch.");
         RadioButton firstProvider = (RadioButton) providerGroup.getChildAt(0);
         if (firstProvider != null) providerGroup.check(firstProvider.getId());
     }
@@ -165,39 +159,13 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         if (isBlank(code) || isBlank(name) || isBlank(description)
                 || fee < 0L || minimum <= 0L || maximum < minimum) return null;
 
-        Object rawScenarios = values.get("scenarios");
-        if (!(rawScenarios instanceof List<?>)) return null;
-        List<ScenarioOption> scenarios = new ArrayList<>();
-        for (Object rawScenario : (List<?>) rawScenarios) {
-            if (!(rawScenario instanceof Map<?, ?>)) continue;
-            @SuppressWarnings("unchecked")
-            Map<String, Object> scenarioValues = (Map<String, Object>) rawScenario;
-            ScenarioOption scenario = parseScenario(scenarioValues);
-            if (scenario != null) scenarios.add(scenario);
-        }
-        if (scenarios.isEmpty()) return null;
-
-        return new ProviderOption(code, name, description, fee,
-                minimum, maximum, order, scenarios);
-    }
-
-    private ScenarioOption parseScenario(Map<String, Object> values) {
-        String code = readString(values.get("scenarioCode"));
-        String title = readString(values.get("title"));
-        String outcome = readString(values.get("outcome"));
-        String message = readString(values.get("message"));
-        if (isBlank(code) || isBlank(title) || isBlank(message)) return null;
-        if (!"SUCCESS".equals(outcome) && !"PENDING".equals(outcome)
-                && !"FAILED".equals(outcome) && !"CANCELLED".equals(outcome)) return null;
-        return new ScenarioOption(code, title, outcome, message);
+        return new ProviderOption(code, name, description, fee, minimum, maximum, order);
     }
 
     private void showMissingConfiguration() {
         providerOptions.clear();
         providerGroup.removeAllViews();
-        scenarioGroup.removeAllViews();
         selectedProvider = null;
-        selectedScenario = null;
         statusView.setText("Chưa có cấu hình nhà cung cấp demo hoặc cấu hình không hợp lệ.");
         continueButton.setEnabled(false);
         Toast.makeText(this,
@@ -205,33 +173,7 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
                 Toast.LENGTH_LONG).show();
     }
 
-    private void renderScenarios() {
-        scenarioGroup.removeAllViews();
-        selectedScenario = null;
-        if (selectedProvider == null) return;
-
-        for (ScenarioOption scenario : selectedProvider.scenarios) {
-            RadioButton button = createRadioButton(
-                    scenario.title + "\n" + scenario.message,
-                    scenario);
-            scenarioGroup.addView(button, radioLayoutParams());
-        }
-
-        // The success route is the default for a normal demonstration.
-        for (int index = 0; index < scenarioGroup.getChildCount(); index++) {
-            View child = scenarioGroup.getChildAt(index);
-            if (child.getTag() instanceof ScenarioOption
-                    && "SUCCESS".equals(((ScenarioOption) child.getTag()).outcome)) {
-                scenarioGroup.check(child.getId());
-                return;
-            }
-        }
-        if (scenarioGroup.getChildCount() > 0) {
-            scenarioGroup.check(scenarioGroup.getChildAt(0).getId());
-        }
-    }
-
-    private RadioButton createRadioButton(String text, Object tag) {
+    private RadioButton createRadioButton(String text, ProviderOption tag) {
         RadioButton button = new RadioButton(this);
         button.setId(View.generateViewId());
         button.setText(text);
@@ -253,21 +195,27 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         boolean amountInRange = selectedProvider != null
                 && amount >= selectedProvider.minAmount
                 && amount <= selectedProvider.maxAmount;
-        boolean valid = amountInRange && selectedScenario != null;
-        continueButton.setEnabled(valid);
-        if (selectedProvider != null && !amountInRange) {
+        continueButton.setEnabled(amountInRange);
+        if (selectedProvider == null) {
+            statusView.setText("Vui lòng chọn nhà cung cấp thanh toán mô phỏng.");
+        } else if (!amountInRange) {
             statusView.setText("Số tiền phải nằm trong khoảng "
                     + formatVnd(selectedProvider.minAmount) + " – "
                     + formatVnd(selectedProvider.maxAmount) + ".");
-        } else if (selectedProvider != null && selectedScenario != null) {
+        } else {
             statusView.setText("Đã chọn " + selectedProvider.providerName
-                    + " • " + selectedScenario.title + " • Mô phỏng offline");
+                    + ". Sau khi xác thực, số tiền sẽ được cộng vào tài khoản demo.");
         }
     }
 
+    /**
+     * Choosing a provider simulates a successful payment response immediately.
+     * The shared OTP Activity enforces OTP below 10,000,000 VND and face
+     * authorization at/above 10,000,000 VND before writing the demo ledger.
+     */
     private void handlePaymentAttempt() {
-        if (selectedProvider == null || selectedScenario == null) {
-            Toast.makeText(this, "Hãy chọn nhà cung cấp và tình huống demo.", Toast.LENGTH_SHORT).show();
+        if (selectedProvider == null) {
+            Toast.makeText(this, "Hãy chọn nhà cung cấp thanh toán.", Toast.LENGTH_SHORT).show();
             return;
         }
         if (amount < selectedProvider.minAmount || amount > selectedProvider.maxAmount) {
@@ -275,30 +223,8 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
             return;
         }
 
-        String message = selectedScenario.message
-                + "\n\nSố tiền: " + formatVnd(amount)
-                + "\nPhí mô phỏng: " + formatVnd(selectedProvider.feeVnd)
-                + "\nSố dư tài khoản chưa thay đổi ở bước này.";
-
-        if ("SUCCESS".equals(selectedScenario.outcome)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Thanh toán mô phỏng thành công")
-                    .setMessage(message + "\n\nTiếp theo, TDT Bank sẽ yêu cầu xác thực giao dịch demo.")
-                    .setNegativeButton("Hủy", null)
-                    .setPositiveButton("Tiếp tục xác thực", (dialog, which) -> openDemoOtp())
-                    .show();
-            return;
-        }
-
-        String title = "PENDING".equals(selectedScenario.outcome)
-                ? "Giao dịch đang chờ"
-                : "FAILED".equals(selectedScenario.outcome)
-                    ? "Giao dịch thất bại" : "Giao dịch đã hủy";
-        new AlertDialog.Builder(this)
-                .setTitle(title)
-                .setMessage(message + "\nKhông có giao dịch ghi có nào được tạo.")
-                .setPositiveButton("Đã hiểu", null)
-                .show();
+        continueButton.setEnabled(false);
+        openDemoOtp();
     }
 
     private void openDemoOtp() {
@@ -308,7 +234,7 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         intent.putExtra(CashTransactionOtpActivity.EXTRA_TYPE, "DEPOSIT");
         intent.putExtra(CashTransactionOtpActivity.EXTRA_AMOUNT, amount);
         intent.putExtra(CashTransactionOtpActivity.EXTRA_DESCRIPTION,
-                "Nạp tiền demo qua " + selectedProvider.providerName);
+                "Nạp tiền mô phỏng qua " + selectedProvider.providerName);
         startActivity(intent);
         finish();
     }
@@ -350,11 +276,9 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
         final long minAmount;
         final long maxAmount;
         final int displayOrder;
-        final List<ScenarioOption> scenarios;
 
         ProviderOption(String providerCode, String providerName, String description,
-                       long feeVnd, long minAmount, long maxAmount, int displayOrder,
-                       List<ScenarioOption> scenarios) {
+                       long feeVnd, long minAmount, long maxAmount, int displayOrder) {
             this.providerCode = providerCode;
             this.providerName = providerName;
             this.description = description;
@@ -362,21 +286,6 @@ public class PaymentGatewayActivity extends BaseSecureActivity {
             this.minAmount = minAmount;
             this.maxAmount = maxAmount;
             this.displayOrder = displayOrder;
-            this.scenarios = scenarios;
-        }
-    }
-
-    private static class ScenarioOption {
-        final String scenarioCode;
-        final String title;
-        final String outcome;
-        final String message;
-
-        ScenarioOption(String scenarioCode, String title, String outcome, String message) {
-            this.scenarioCode = scenarioCode;
-            this.title = title;
-            this.outcome = outcome;
-            this.message = message;
         }
     }
 }

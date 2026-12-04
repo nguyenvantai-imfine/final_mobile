@@ -87,7 +87,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="22dp"
-                android:text="1. Nhà cung cấp mô phỏng"
+                android:text="Nhà cung cấp thanh toán"
                 android:textColor="@color/tdt_text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
@@ -102,26 +102,10 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="22dp"
-                android:text="2. Tình huống kiểm thử"
-                android:textColor="@color/tdt_text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/radio_payment_scenarios"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
                 android:layout_marginTop="18dp"
                 android:background="@drawable/bg_account_selector"
                 android:padding="14dp"
-                android:text="Lưu ý: Đây là cổng thanh toán giả lập bằng dữ liệu Firestore. Không có yêu cầu gửi đến VNPay, Stripe, ngân hàng hoặc ví thật. Chỉ tình huống Thành công và xác thực ngân hàng hoàn tất mới ghi nhận nạp tiền vào tài khoản demo."
+                android:text="Lưu ý: Nhà cung cấp chỉ mô phỏng thanh toán thành công, không kết nối ngân hàng hoặc ví thật và không thu tiền. Giao dịch dưới 10.000.000đ cần OTP demo; từ 10.000.000đ trở lên cần xác thực khuôn mặt. Chỉ sau khi xác thực thành công, hệ thống mới cộng tiền vào tài khoản demo."
                 android:textColor="@color/tdt_text_secondary"
                 android:textSize="12sp" />
 
@@ -136,7 +120,7 @@
         android:layout_marginEnd="20dp"
         android:layout_marginBottom="18dp"
         android:enabled="false"
-        android:text="Tiếp tục thanh toán mô phỏng"
+        android:text="Nạp tiền ngay (Demo)"
         android:textAllCaps="false"
         android:textSize="15sp"
         app:backgroundTint="@color/tdt_brand_primary"
