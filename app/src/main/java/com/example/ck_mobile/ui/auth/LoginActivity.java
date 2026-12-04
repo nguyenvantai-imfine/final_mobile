@@ -2,13 +2,12 @@ package com.example.ck_mobile.ui.auth;
 
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.content.SharedPreferences;
 import android.text.TextUtils;
-import android.text.method.HideReturnsTransformationMethod;
-import android.text.method.PasswordTransformationMethod;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -18,6 +17,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.ck_mobile.R;
 import com.example.ck_mobile.utils.AuthSessionHelper;
+import com.example.ck_mobile.utils.LoginLockoutState;
+import com.example.ck_mobile.utils.SessionManager;
 import com.google.android.material.progressindicator.LinearProgressIndicator;
 import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
@@ -26,6 +27,7 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.Locale;
 
@@ -33,10 +35,12 @@ public class LoginActivity extends AppCompatActivity {
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCKOUT_DURATION_MS = 30_000L;
+    private static final String PREF_LOGIN_LOCKOUT = "tdt_login_lockout_prefs";
+    private static final String KEY_FAILED_ATTEMPTS = "failed_attempts";
+    private static final String KEY_LOCKED_UNTIL = "locked_until_epoch_ms";
 
     private EditText etEmail;
     private EditText etPassword;
-    private ImageButton btnTogglePassword;
     private Button btnLoginSubmit;
 
     private View boxInputEmail;
@@ -60,11 +64,12 @@ public class LoginActivity extends AppCompatActivity {
     private FirebaseAuth auth;
     private FirebaseFirestore db;
 
-    private boolean isPasswordVisible = false;
     private boolean isRequestInFlight = false;
     private boolean isTemporarilyLocked = false;
     private int failedAttempts = 0;
     private CountDownTimer lockCountDownTimer;
+    private SharedPreferences loginLockoutPrefs;
+    private LoginLockoutState lockoutState;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -77,12 +82,22 @@ public class LoginActivity extends AppCompatActivity {
 
         bindViews();
         bindEvents();
+        restoreLockoutState();
+        String logoutReason = getIntent().getStringExtra(SessionManager.EXTRA_LOGOUT_REASON);
+        if (SessionManager.REASON_TIMEOUT.equals(logoutReason)) {
+            showBannerError("Phiên làm việc đã hết hạn sau 10 phút. Vui lòng đăng nhập lại.");
+        } else if (SessionManager.REASON_TASK_REMOVED.equals(logoutReason)) {
+            showBannerError("Phiên đăng nhập đã kết thúc do ứng dụng bị đóng khỏi bộ nhớ tạm.");
+        } else if (SessionManager.REASON_PASSWORD_CHANGED.equals(logoutReason)) {
+            showBannerError("Mật khẩu đã được thay đổi. Vui lòng đăng nhập bằng mật khẩu mới.");
+        } else if (SessionManager.REASON_MANUAL_LOGOUT.equals(logoutReason)) {
+            Toast.makeText(this, "Bạn đã đăng xuất thành công.", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void bindViews() {
         etEmail = findViewById(R.id.et_email);
         etPassword = findViewById(R.id.et_password);
-        btnTogglePassword = findViewById(R.id.btn_toggle_password);
         btnLoginSubmit = findViewById(R.id.btn_login_submit);
 
         boxInputEmail = findViewById(R.id.box_input_email);
@@ -106,18 +121,6 @@ public class LoginActivity extends AppCompatActivity {
 
     private void bindEvents() {
         btnLoginSubmit.setOnClickListener(v -> attemptLogin());
-
-        btnTogglePassword.setOnClickListener(v -> {
-            isPasswordVisible = !isPasswordVisible;
-            if (isPasswordVisible) {
-                etPassword.setTransformationMethod(HideReturnsTransformationMethod.getInstance());
-                btnTogglePassword.setAlpha(1f);
-            } else {
-                etPassword.setTransformationMethod(PasswordTransformationMethod.getInstance());
-                btnTogglePassword.setAlpha(0.75f);
-            }
-            etPassword.setSelection(etPassword.getText().length());
-        });
 
         View.OnClickListener devListener = v -> AuthSessionHelper.showDevelopingToast(this);
         int[] devIds = {
@@ -219,7 +222,23 @@ public class LoginActivity extends AppCompatActivity {
                 })
                 .addOnFailureListener(this, e -> {
                     setLoading(false);
-                    if (e instanceof FirebaseNetworkException) {
+                    Log.e("LoginActivity", "Cloud Firestore login_lookup read failed", e);
+                    if (e instanceof FirebaseFirestoreException) {
+                        FirebaseFirestoreException firestoreError = (FirebaseFirestoreException) e;
+                        if (firestoreError.getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            showBannerError(
+                                    "Firebase Cloud Firestore từ chối đọc login_lookup. "
+                                            + "Kiểm tra Rules trên project ebank-final và document "
+                                            + "có isDemo=true, status ACTIVE/LOCKED, email @tdtbank.demo."
+                            );
+                        } else if (firestoreError.getCode() == FirebaseFirestoreException.Code.UNAVAILABLE
+                                || e instanceof FirebaseNetworkException) {
+                            showBannerError("Cloud Firestore tạm thời không khả dụng. Vui lòng kiểm tra Internet.");
+                        } else {
+                            showBannerError("Lỗi Cloud Firestore khi tra cứu đăng nhập: "
+                                    + firestoreError.getCode().name());
+                        }
+                    } else if (e instanceof FirebaseNetworkException) {
                         showBannerError("Không có kết nối mạng. Vui lòng kiểm tra lại Internet.");
                     } else {
                         showBannerError("Không thể tra cứu thông tin đăng nhập. Vui lòng thử lại.");
@@ -244,6 +263,10 @@ public class LoginActivity extends AppCompatActivity {
                     setLoading(false);
                     if (e instanceof FirebaseNetworkException) {
                         showBannerError("Lỗi kết nối mạng. Vui lòng thử lại.");
+                    } else if (e instanceof FirebaseAuthInvalidUserException
+                            && "ERROR_USER_DISABLED".equals(((FirebaseAuthInvalidUserException) e).getErrorCode())) {
+                        // Officer locked this customer: Auth account is disabled. Not a wrong-password attempt.
+                        showBannerError("Tài khoản của bạn đang bị khóa. Vui lòng liên hệ ngân hàng.");
                     } else if (e instanceof FirebaseAuthInvalidUserException
                             || e instanceof FirebaseAuthInvalidCredentialsException) {
                         recordFailedAttempt("Email hoặc mật khẩu không đúng.", true);
@@ -292,19 +315,67 @@ public class LoginActivity extends AppCompatActivity {
                     }
 
                     // 5. Điều hướng theo role
-                    failedAttempts = 0;
+                    clearFailedAttemptState();
                     setLoading(false);
+                    SessionManager.getInstance(this).startSession();
                     AuthSessionHelper.navigateByRole(this, normalizedRole);
                 })
                 .addOnFailureListener(this, e -> {
+                    Log.e("LoginActivity", "Cloud Firestore users/" + uid + " read failed", e);
                     auth.signOut();
                     setLoading(false);
-                    if (e instanceof FirebaseNetworkException) {
+                    if (e instanceof FirebaseFirestoreException) {
+                        FirebaseFirestoreException firestoreError = (FirebaseFirestoreException) e;
+                        if (firestoreError.getCode() == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                            showBannerError(
+                                    "Firebase Cloud Firestore từ chối đọc users/" + uid
+                                            + ". Kiểm tra Rules live đã cho phép người dùng đọc hồ sơ của chính UID này."
+                            );
+                        } else if (firestoreError.getCode() == FirebaseFirestoreException.Code.UNAVAILABLE) {
+                            showBannerError("Cloud Firestore không khả dụng. Vui lòng kiểm tra Internet.");
+                        } else {
+                            showBannerError("Lỗi Cloud Firestore khi tải hồ sơ: "
+                                    + firestoreError.getCode().name());
+                        }
+                    } else if (e instanceof FirebaseNetworkException) {
                         showBannerError("Lỗi kết nối mạng khi đọc hồ sơ.");
                     } else {
                         showBannerError("Không đọc được hồ sơ người dùng.");
                     }
                 });
+    }
+
+    private void restoreLockoutState() {
+        loginLockoutPrefs = getSharedPreferences(PREF_LOGIN_LOCKOUT, MODE_PRIVATE);
+        long now = System.currentTimeMillis();
+        lockoutState = LoginLockoutState.restore(
+                loginLockoutPrefs.getInt(KEY_FAILED_ATTEMPTS, 0),
+                loginLockoutPrefs.getLong(KEY_LOCKED_UNTIL, 0L),
+                now,
+                MAX_FAILED_ATTEMPTS,
+                LOCKOUT_DURATION_MS
+        );
+        failedAttempts = lockoutState.getFailedAttempts();
+        persistLockoutState();
+
+        long remainingMs = lockoutState.getRemainingLockMs(now);
+        if (remainingMs > 0L) {
+            startTemporaryLockout(remainingMs);
+        }
+    }
+
+    private void persistLockoutState() {
+        if (loginLockoutPrefs == null || lockoutState == null) return;
+        loginLockoutPrefs.edit()
+                .putInt(KEY_FAILED_ATTEMPTS, lockoutState.getFailedAttempts())
+                .putLong(KEY_LOCKED_UNTIL, lockoutState.getLockedUntilEpochMs())
+                .apply();
+    }
+
+    private void clearFailedAttemptState() {
+        if (lockoutState != null) lockoutState.reset();
+        failedAttempts = 0;
+        persistLockoutState();
     }
 
     private void recordFailedAttempt(String baseMessage, boolean countTowardsLockout) {
@@ -313,9 +384,16 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        failedAttempts++;
-        if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
-            startTemporaryLockout();
+        if (lockoutState == null) {
+            restoreLockoutState();
+        }
+        boolean locked = lockoutState.recordFailure(
+                System.currentTimeMillis(), MAX_FAILED_ATTEMPTS, LOCKOUT_DURATION_MS);
+        failedAttempts = lockoutState.getFailedAttempts();
+        persistLockoutState();
+
+        if (locked) {
+            startTemporaryLockout(lockoutState.getRemainingLockMs(System.currentTimeMillis()));
             return;
         }
 
@@ -323,7 +401,7 @@ public class LoginActivity extends AppCompatActivity {
         showBannerError(baseMessage + ". Bạn còn " + remaining + " lần thử trước khi tài khoản bị tạm khóa.");
     }
 
-    private void startTemporaryLockout() {
+    private void startTemporaryLockout(long remainingMs) {
         isTemporarilyLocked = true;
         btnLoginSubmit.setVisibility(View.GONE);
         layoutLockoutCountdown.setVisibility(View.VISIBLE);
@@ -333,12 +411,11 @@ public class LoginActivity extends AppCompatActivity {
 
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.VISIBLE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.VISIBLE);
-        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_locker);
-        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_locker);
+        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_locked_field);
+        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_locked_field);
 
         etEmail.setEnabled(false);
         etPassword.setEnabled(false);
-        btnTogglePassword.setEnabled(false);
 
         if (tvLockoutAttemptsBadge != null) {
             tvLockoutAttemptsBadge.setText(failedAttempts + "/" + MAX_FAILED_ATTEMPTS + " lần lỗi");
@@ -350,16 +427,22 @@ public class LoginActivity extends AppCompatActivity {
             );
         }
 
+        long safeRemainingMs = Math.max(1L, remainingMs);
+        int initialSecondsLeft = (int) Math.ceil(safeRemainingMs / 1000.0);
         if (progressLockCountdown != null) {
             progressLockCountdown.setMax(30);
-            progressLockCountdown.setProgress(30);
+            progressLockCountdown.setProgress(initialSecondsLeft);
+        }
+        if (btnCountdownLock != null) {
+            btnCountdownLock.setText(String.format(Locale.US,
+                    "Vui lòng thử lại sau 00:%02d", initialSecondsLeft));
         }
 
         if (lockCountDownTimer != null) {
             lockCountDownTimer.cancel();
         }
 
-        lockCountDownTimer = new CountDownTimer(LOCKOUT_DURATION_MS, 1000L) {
+        lockCountDownTimer = new CountDownTimer(safeRemainingMs, 1000L) {
             @Override
             public void onTick(long millisUntilFinished) {
                 int secondsLeft = (int) Math.ceil(millisUntilFinished / 1000.0);
@@ -380,7 +463,7 @@ public class LoginActivity extends AppCompatActivity {
 
     private void endTemporaryLockout() {
         isTemporarilyLocked = false;
-        failedAttempts = 0;
+        clearFailedAttemptState();
 
         layoutLockoutCountdown.setVisibility(View.GONE);
         cardLockoutAlert.setVisibility(View.GONE);
@@ -389,12 +472,11 @@ public class LoginActivity extends AppCompatActivity {
 
         if (tvEmailLockedBadge != null) tvEmailLockedBadge.setVisibility(View.GONE);
         if (tvPasswordLockedBadge != null) tvPasswordLockedBadge.setVisibility(View.GONE);
-        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_normal);
-        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_normal);
+        if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_field);
+        if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_field);
 
         etEmail.setEnabled(true);
         etPassword.setEnabled(true);
-        btnTogglePassword.setEnabled(true);
         btnLoginSubmit.setVisibility(View.VISIBLE);
         btnLoginSubmit.setEnabled(true);
         clearErrorState();
@@ -407,7 +489,6 @@ public class LoginActivity extends AppCompatActivity {
             btnLoginSubmit.setText(loading ? "Đang đăng nhập..." : "Đăng nhập");
             etEmail.setEnabled(!loading);
             etPassword.setEnabled(!loading);
-            btnTogglePassword.setEnabled(!loading);
         }
     }
 
@@ -433,8 +514,8 @@ public class LoginActivity extends AppCompatActivity {
 
     private void clearErrorState() {
         if (!isTemporarilyLocked) {
-            if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_normal);
-            if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_normal);
+            if (boxInputEmail != null) boxInputEmail.setBackgroundResource(R.drawable.bg_input_field);
+            if (boxInputPassword != null) boxInputPassword.setBackgroundResource(R.drawable.bg_input_field);
             if (tvEmailErrorBadge != null) tvEmailErrorBadge.setVisibility(View.GONE);
         }
         if (cardLoginErrorBanner != null) {

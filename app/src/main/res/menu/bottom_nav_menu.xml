@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_cust_home" android:icon="@drawable/ic_home" android:title="@string/nav_home" />
+    <item android:id="@+id/nav_cust_accounts" android:icon="@drawable/ic_account_balance_wallet_24" android:title="@string/nav_accounts" />
+    <item android:id="@+id/nav_cust_utilities" android:icon="@drawable/ic_grid_view" android:title="@string/nav_utilities" />
+    <item android:id="@+id/nav_cust_map" android:icon="@drawable/ic_near_me" android:title="@string/nav_map" android:checked="true" />
+    <item android:id="@+id/nav_cust_profile" android:icon="@drawable/ic_person" android:title="@string/nav_profile" />
+</menu>

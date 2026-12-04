@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="500dp"
+    android:viewportWidth="400"
+    android:viewportHeight="500">
+
+    <!-- Map Base Background (Light Gray Map Theme) -->
+    <path
+        android:fillColor="#EAECEE"
+        android:pathData="M0,0h400v500h-400z"/>
+
+    <!-- Green Park Zone (Công viên KĐT Phú Mỹ Hưng / Q.7) -->
+    <path
+        android:fillColor="#C8E6C9"
+        android:pathData="M40,30 C80,10 150,50 180,20 C220,10 280,40 320,10 L350,100 C300,130 200,90 140,140 Z"/>
+
+    <path
+        android:fillColor="#DCEDC8"
+        android:pathData="M10,320 C60,300 120,340 180,310 C240,290 300,330 380,300 L390,450 C320,480 220,440 150,470 Z"/>
+
+    <!-- Blue River Waterway (Sông Rạch Đĩa / Sông Sài Gòn Q.7) -->
+    <path
+        android:fillColor="#B3E5FC"
+        android:strokeColor="#81D4FA"
+        android:strokeWidth="2"
+        android:pathData="M0,180 Q80,220 160,190 T320,230 T400,200 L400,240 Q320,270 160,230 T0,220 Z"/>
+
+    <!-- Secondary Streets (Đường giao thông nhỏ - Trắng) -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="8"
+        android:pathData="M50,0 L50,500 M120,0 L120,500 M260,0 L260,500 M340,0 L340,500 M0,90 L400,90 M0,280 L400,280 M0,380 L400,380 M0,440 L400,440"/>
+
+    <!-- Main Avenues (Đại lộ Nguyễn Hữu Thọ & Nguyễn Văn Linh - Vàng nhạt) -->
+    <path
+        android:strokeColor="#FFE082"
+        android:strokeWidth="14"
+        android:pathData="M200,0 L200,500 M0,150 L400,150 M0,350 L400,350"/>
+
+    <!-- Road Center Lines (Vạch kẻ đường) -->
+    <path
+        android:strokeColor="#FFB300"
+        android:strokeWidth="2"
+        android:pathData="M200,0 L200,500 M0,150 L400,150 M0,350 L400,350"/>
+
+    <!-- Bridge Over River -->
+    <path
+        android:strokeColor="#78909C"
+        android:strokeWidth="16"
+        android:pathData="M190,190 L210,230"/>
+    <path
+        android:strokeColor="#FFE082"
+        android:strokeWidth="12"
+        android:pathData="M190,190 L210,230"/>
+
+</vector>

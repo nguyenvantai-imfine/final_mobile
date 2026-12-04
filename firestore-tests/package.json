@@ -1,0 +1,17 @@
+{
+  "name": "tdt-bank-firestore-rules-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prepare:rules": "node sync-firestore-rules.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^2.0.7",
+    "firebase": "^9.14.0",
+    "firebase-tools": "^15.37.0"
+  }
+}

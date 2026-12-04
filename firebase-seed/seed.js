@@ -514,7 +514,7 @@ async function runSeed(admin) {
     highValueThreshold: 10000000,
     dailyLimit: 500000000,
     maxOtpAttempts: 3,
-    otpValiditySeconds: 300,
+    otpValiditySeconds: 60,
     updatedAt: stamp(now),
     isDemo: true,
   });
@@ -1067,8 +1067,11 @@ async function main() {
       "Hãy đặt DEMO_DEFAULT_PASSWORD riêng trong .env (ít nhất 10 ký tự; không dùng mật khẩu mẫu).",
     );
   }
-  if (!/^[a-z0-9.-]+$/i.test(EMAIL_DOMAIN))
-    throw new Error("DEMO_EMAIL_DOMAIN không hợp lệ.");
+  if (EMAIL_DOMAIN !== "tdtbank.demo") {
+    throw new Error(
+      "DEMO_EMAIL_DOMAIN phải là tdtbank.demo để tương thích với Firestore Rules hiện tại.",
+    );
+  }
   if (PROJECT_ID !== "ebank-final") {
     throw new Error(
       "Project ID không khớp project demo đã duyệt: " + PROJECT_ID,

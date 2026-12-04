@@ -1,0 +1,25 @@
+{
+  "name": "tdt-bank-functions",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.js",
+    "serve": "npm run build && firebase emulators:start --only auth,firestore,functions,storage",
+    "deploy": "npm run build && firebase deploy --only functions:updateCustomerProfile,functions:registerCustomerKyc,functions:createOfficerCustomerProfile,functions:updateOfficerCustomer,functions:setOfficerCustomerStatus"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  }
+}
